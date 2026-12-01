@@ -1,0 +1,31 @@
+# Ready-to-use `omp` client profile for local Inkling-2-Mini.
+# Explicitly sets `defaultLevel: high` (native 0.9 reasoning effort) and
+# `maxTokens: 65536` to avoid silent truncation on long thinking/tool-call turns.
+providers:
+  local-inkling:
+    baseUrl: http://127.0.0.1:8000/v1
+    api: openai-completions
+    apiKey: local-dummy-key
+    models:
+      - id: thinkingmachines/Inkling-2-Mini
+        name: Inkling-2-Mini (Local)
+        reasoning: true
+        input:
+          - text
+        contextWindow: 200000  # Set to 262144 when running the 262k profile
+        maxTokens: 65536
+        compat:
+          maxTokensField: max_tokens
+          supportsStore: false
+          supportsDeveloperRole: false
+          supportsReasoningEffort: true
+          reasoningEffortMap:
+            minimal: minimal
+            low: low
+            medium: medium
+            high: high
+            xhigh: xhigh
+        thinking:
+          minLevel: minimal
+          maxLevel: xhigh
+          defaultLevel: high

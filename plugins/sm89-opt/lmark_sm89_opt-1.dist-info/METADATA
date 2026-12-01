@@ -1,0 +1,4 @@
+Metadata-Version: 2.1
+Name: lmark-sm89-opt
+Version: 1
+Summary: Non-destructive vLLM SM89 kernel overlays (ll_gemm_sm120 + Hopper TMA guard)

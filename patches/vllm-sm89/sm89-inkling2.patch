@@ -1,0 +1,130 @@
+--- a/triton/backends/nvidia/compiler.py
++++ b/triton/backends/nvidia/compiler.py
+@@ -193,6 +193,9 @@
+         args.update({k: opts[k] for k in CUDAOptions.__dataclass_fields__.keys() if k in opts if opts[k] is not None})
+         capability = int(self._parse_arch(args["arch"]))
+ 
++        if capability < 90:  # sm89 recipe: programmatic dependent launch needs SM90+
++            args["launch_pdl"] = False
++
+         if args.get("num_ctas", 1) > 1 and capability < 90:
+             raise ValueError((f"num_ctas > 1 requires NVIDIA SM90+ (Hopper). "
+                               f"Current target is sm_{capability}. This configuration will fail. "
+--- a/triton/language/extra/cuda/gdc.py
++++ b/triton/language/extra/cuda/gdc.py
+@@ -6,8 +6,13 @@
+ For PTX reference on grid dependency control see https://docs.nvidia.com/cuda/parallel-thread-execution/index.html#parallel-synchronization-and-communication-instructions-griddepcontrol.
+ """
+ 
++import os
++
+ from triton.language import core
+ 
++# sm89 recipe: griddepcontrol requires SM90+; TRITON_NO_PDL=1 makes both calls no-ops.
++_NO_PDL = os.environ.get("TRITON_NO_PDL") == "1"
++
+ 
+ @core.extern
+ def gdc_wait(_semantic=None):
+@@ -20,6 +25,8 @@
+ 
+     See https://docs.nvidia.com/cuda/parallel-thread-execution/index.html#parallel-synchronization-and-communication-instructions-griddepcontrol for more details.
+     """
++    if _NO_PDL:
++        return
+     core.inline_asm_elementwise("griddepcontrol.wait; // dummy $0", "=r", [], dtype=core.int32, is_pure=False, pack=1,
+                                 _semantic=_semantic)
+ 
+@@ -38,5 +45,7 @@
+ 
+     See https://docs.nvidia.com/cuda/parallel-thread-execution/index.html#parallel-synchronization-and-communication-instructions-griddepcontrol for more details.
+     """
++    if _NO_PDL:
++        return
+     core.inline_asm_elementwise("griddepcontrol.launch_dependents; // dummy $0", "=r", [], dtype=core.int32, is_pure=False, pack=1,
+                                 _semantic=_semantic)
+--- a/vllm/models/inkling/nvidia/sconv_swa_attn.py
++++ b/vllm/models/inkling/nvidia/sconv_swa_attn.py
+@@ -32,7 +32,12 @@
+     AttentionMetadataBuilder,
+     CommonAttentionMetadata,
+ )
+-from vllm.v1.core.single_type_kv_cache_manager import SlidingWindowManager
++import os
++
++from vllm.v1.core.single_type_kv_cache_manager import (
++    DFlashSlidingWindowManager,
++    SlidingWindowManager,
++)
+ from vllm.v1.kv_cache_interface import AttentionSpec, KVCacheLayerConfig
+ 
+ from .ops.sconv import sconv_seq_metadata
+@@ -203,6 +208,29 @@
+             head_size_v=0,  # all 4 streams packed into head_size
+             dtype=self._dtype,
+         )
++        if os.environ.get("INKLING_CONV_TAIL", "0") == "1":
++            # sm89 recipe: conv kernels read this cache only for the W - 1 positions
++            # before a step's first token, so back only each allocation's tail.
++            return _ConvTailManager.layer_config(
++                spec,
++                sliding_window=self.sliding_window,
++                num_speculative_tokens=vllm_config.num_speculative_tokens,
++                max_in_flight_steps=vllm_config.max_concurrent_batches,
++                num_lookahead_tokens=vllm_config.num_lookahead_tokens,
++            )
+         return SlidingWindowManager.layer_config(
+             spec, sliding_window=self.sliding_window
+         )
++
++
++class _ConvTailManager(DFlashSlidingWindowManager):
++    """Tail-only sliding window for the conv-state cache.
++
++    Pair with plugins/conv-tail-fix on PYTHONPATH so prefix-cache hits work at
++    all prompt lengths (not only residues 0-2 mod 64).
++    """
++
++    @classmethod
++    def find_longest_cache_hit(cls, *args, **kwargs):
++        kwargs["num_request_tokens"] = None
++        return super().find_longest_cache_hit(*args, **kwargs)
+--- a/vllm/models/inkling2/nvidia/ops/conv_mix.py
++++ b/vllm/models/inkling2/nvidia/ops/conv_mix.py
+@@ -89,7 +89,11 @@
+     )
+     if sp is None:
+         assert halo == 0 and positions.shape[0] == num_tokens and x.dim() == 2
+-        if current_platform.is_device_capability_family(120):
++        # sm89 recipe: Ada (SM89) uses the same Triton fallback as SM12x.
++        if not (
++            current_platform.is_device_capability_family(90)
++            or current_platform.is_device_capability_family(100)
++        ):
+             # Native conv/mix kernels require Hopper or SM10x. Keep the
+             # loop executor's cache writes and residual rounding on SM12x.
+             short_conv(
+--- a/vllm/models/inkling2/nvidia/vision.py
++++ b/vllm/models/inkling2/nvidia/vision.py
+@@ -91,7 +91,8 @@
+         else:
+             from vllm.vllm_flash_attn import flash_attn_varlen_func
+ 
+-            version = 2 if current_platform.is_device_capability_family(120) else 3
++            # sm89 recipe: FA3 is Hopper-only; SM89 and SM120 use FA2.
++            version = 3 if current_platform.is_device_capability_family(90) else 2
+             out = flash_attn_varlen_func(q, k, v, fa_version=version, **kwargs)
+         return self.out_proj(out.view(hidden.shape))
+ 
+--- a/vllm/models/inkling2/quant_config.py
++++ b/vllm/models/inkling2/quant_config.py
+@@ -43,7 +43,8 @@
+ 
+     @classmethod
+     def get_min_capability(cls) -> int:
+-        return 90
++        # sm89 recipe: Ada (SM89) uses the same non-SM100 NVFP4/MXFP8 path.
++        return 89
+ 
+     @staticmethod
+     def get_config_filenames() -> list[str]:

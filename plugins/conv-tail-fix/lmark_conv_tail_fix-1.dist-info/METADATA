@@ -1,0 +1,4 @@
+Metadata-Version: 2.1
+Name: lmark-conv-tail-fix
+Version: 1
+Summary: Non-destructive vLLM plugin fixing conv-tail prefix-cache hit boundaries
