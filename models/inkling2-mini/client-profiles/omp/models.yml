@@ -12,7 +12,7 @@ providers:
         reasoning: true
         input:
           - text
-        contextWindow: 200000  # Set to 262144 when running the 262k profile
+        contextWindow: 262144  # Set to 262144 when running the 262k profile
         maxTokens: 65536
         compat:
           maxTokensField: max_tokens

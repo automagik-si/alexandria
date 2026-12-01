@@ -970,7 +970,7 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     report = {
-        "schema": "rfc-0060-throughput/1",
+        "schema": "inference-recipes-throughput/1",
         "arm": args.arm,
         "base_url": args.base_url,
         "model": args.model,

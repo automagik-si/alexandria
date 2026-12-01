@@ -22,21 +22,22 @@ Preview the exact command without launching:
 
 | Model Family | Status | Verified Consumer GPU Rigs | Best Verified Throughput | Folder |
 |---|---|---|---|---|
-| **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark)* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **86.7 / 89.3 tok/s** (1s @ 4k/95k) · **298.5 tok/s** steady *(peak 310.6)* (16s) | [models/inkling2-mini](models/inkling2-mini/README.md) |
+| **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **334.05 tok/s** steady (`201.7` batch @ 16s, 200k) · **263.5 tok/s** (@ 8s, full 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
 | **Qwen4 Family** *(upcoming recipes)* | **Open for Benchmarks & PRs** | Template ready | — | [models/qwen4](models/qwen4/README.md) |
 
 ---
 
 ## Featured Leaderboard — Inkling-2-Mini (BF16 KV only)
 
-All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temperature=1.0`, `reasoning_effort=high`, full-context admission proofs `PASS`) and 95k long-context coding prompts, with `<= 200 ms` `nvidia-smi` telemetry.
+All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temperature=1.0`, `reasoning_effort=high`, full-context admission proofs `PASS` at `>= 150 MiB` headroom) and 95k long-context coding prompts, with `<= 200 ms` `nvidia-smi` telemetry.
 
 | GPU Rig | Profile | Context | Max Seqs | Spec Decode | 1-stream (4k / 95k) | Peak Steady (Streams) | Peak Batch | Card Power (steady / peak) | Recipe |
 |---|---|---:|---:|---|---:|---:|---:|---:|---|
+| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `200k-dspark-s16-dynspec` | 200,000 | 16 | Dyn DSpark `7/5/3` + CG trim + Ada 2-stage | **86.4 / 85.5 tok/s** | **334.05 tok/s** (16) | **201.68 tok/s** | 83–86 W / 103 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-dspark-s8-dynspec` *(default)* | **262,144** | **8** | Dyn DSpark `7/5` + CG trim + Ada 2-stage | **85.4 / 74.6 tok/s** *(83.6 peak)* | **263.48 tok/s** (8) | **171.81 tok/s** | 86–88 W / 103 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `200k-dspark-s16-b2048` | 200,000 | 16 | DSpark (7) + TMA guard | **86.7 / 89.3 tok/s** | **298.5 tok/s** *(peak 310.6)* (16) | **185.2 tok/s** | 82–92 W / 103 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `200k-dspark-s16` | 200,000 | 16 | DSpark (7) | **85.8 / 71.0 tok/s** | **285.0 tok/s** (16) | **183.5 tok/s** | 82–94 W / 105 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-dspark-s4` | 262,144 | 4 | DSpark (7) | **85.8 / 73.1 tok/s** | **175.0 tok/s** (4) | 128.4 tok/s | 84–94 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-nospec-s16` | 262,144 | 16 | None | 56.9 / 41.3 tok/s | **256.8 tok/s** (16) | 173.5 tok/s | 81–91 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-dspark-s4` | 262,144 | 4 | DSpark (7) | 85.8 / 73.1 tok/s | 175.0 tok/s (4) | 128.4 tok/s | 84–94 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-nospec-s16` | 262,144 | 16 | None | 56.9 / 41.3 tok/s | 256.8 tok/s (16) | 173.5 tok/s | 81–91 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 
 > **Have a different GPU rig** (2× RTX 3090, 1× RTX 4090, 2× RTX 4070 Ti Super, 2× RTX 5060 Ti, 1× RTX 5090, 2× RTX 5070 Ti) or a **Qwen4** recipe? Copy `models/<model>/gpus/_template/`, run the benchmark, and open a PR — see [CONTRIBUTING.md](CONTRIBUTING.md).
 

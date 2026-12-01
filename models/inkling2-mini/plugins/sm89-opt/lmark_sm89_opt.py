@@ -1,6 +1,7 @@
-"""Non-destructive vLLM SM89 kernel optimization plugin overlay (`vllm.general_plugins`).
+"""non-destructive vLLM SM89 kernel optimization plugin overlay.
 
-Loaded via PYTHONPATH with zero edits to vLLM site-packages. Each lever is opt-in via
+Loaded exclusively via PYTHONPATH (`vllm.general_plugins`) by transient
+units; zero files in vLLM site-packages are modified. Each lever is opt-in via
 environment variables so it can be benchmarked independently:
 
 - `LMARK_SM89_LL_GEMM=1`: enables `use_qkv_bmm` and `use_sm12x_bf16_ll_gemm`
@@ -9,6 +10,8 @@ environment variables so it can be benchmarked independently:
 - `LMARK_SM89_NO_TMA=1`: raises `vllm.models.inkling2.nvidia.ops.linear.TMA_MIN_TOKENS`
   to `1 << 30` on GPUs below SM90 so `BATCH >= 2048` uses `_k_group_kernel`
   instead of crashing on Hopper TMA (`TensorDescriptor`).
+- `LMARK_SM89_ADA_STAGES=1`: caps `_k_group_kernel` `num_stages` to `2` on SM89
+  (Ada Lovelace 99 KiB shared memory per block, matching SM120's cap).
 """
 from __future__ import annotations
 
@@ -100,11 +103,71 @@ def apply_no_tma_below_sm90(linear_mod, platform) -> bool:
     return False
 
 
+def _is_sm89(platform) -> bool:
+    return bool(
+        platform.is_device_capability_family(89)
+        or (platform.has_device_capability(89) and not platform.has_device_capability(90))
+    )
+
+
+def apply_ada_two_stage(linear_mod, platform) -> bool:
+    """Cap `_k_group_kernel` pipeline stages to 2 on SM89 (Ada 99 KiB shmem)."""
+    if not _is_sm89(platform):
+        return False
+
+    def _k_group_partials_sm89(
+        x, weight, out_dtype=None, launch_dependents: bool = False
+    ):
+        import torch
+        from vllm.triton_utils import triton
+
+        if out_dtype is None:
+            out_dtype = torch.float32
+        assert x.is_contiguous() and weight.is_contiguous()
+        tokens, hidden = x.shape
+        n = weight.shape[0]
+        block_m = 16 if tokens <= 128 else 64
+        block_n = 32 if tokens <= 16 else 64 if tokens <= 256 else 128
+        groups = triton.cdiv(hidden, 1024)
+        split = groups > 1 and tokens < 4096
+        num_warps = 4 if block_n <= 64 else 8
+        out = torch.empty(
+            (groups if split else 1, tokens, n),
+            dtype=torch.float32 if split else out_dtype,
+            device=x.device,
+        )
+        grid = (
+            triton.cdiv(n, block_n),
+            triton.cdiv(tokens, block_m),
+            groups if split else 1,
+        )
+        linear_mod._k_group_kernel[grid](
+            x,
+            weight,
+            out,
+            tokens,
+            n,
+            hidden,
+            block_m,
+            block_n,
+            split,
+            num_warps=num_warps,
+            num_stages=2,
+            enable_fp_fusion=False,
+            launch_pdl=True,
+        )
+        return out
+
+    linear_mod.k_group_partials = _k_group_partials_sm89
+    return True
+
+
 def install() -> None:
     """`vllm.general_plugins` entry point invoked in API server, EngineCore, and workers."""
     want_ll = os.environ.get("LMARK_SM89_LL_GEMM", "0") == "1"
     want_no_tma = os.environ.get("LMARK_SM89_NO_TMA", "0") == "1"
-    if not (want_ll or want_no_tma):
+    want_ada_stages = os.environ.get("LMARK_SM89_ADA_STAGES", "0") == "1"
+    if not (want_ll or want_no_tma or want_ada_stages):
         return
     from vllm.logger import init_logger
     from vllm.platforms import current_platform
@@ -115,10 +178,12 @@ def install() -> None:
         ll_mod = importlib.import_module("vllm.models.inkling2.nvidia.ops.ll_gemm_sm120")
         apply_ll_gemm_sm89(ll_mod, current_platform)
         applied.append("ll_gemm_sm89")
-    if want_no_tma:
+    if want_no_tma or want_ada_stages:
         linear_mod = importlib.import_module("vllm.models.inkling2.nvidia.ops.linear")
-        if apply_no_tma_below_sm90(linear_mod, current_platform):
+        if want_no_tma and apply_no_tma_below_sm90(linear_mod, current_platform):
             applied.append("no_tma_below_sm90")
+        if want_ada_stages and apply_ada_two_stage(linear_mod, current_platform):
+            applied.append("ada_stages_2")
     logger.info(
         "lmark sm89-opt %s installed in pid %d: levers=%s",
         SHA256,

@@ -6,6 +6,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODEL_DIR="${MODEL_DIR:-}"
+SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-thinkingmachines/Inkling-2-Mini}"
 VENV_DIR="${VENV_DIR:-}"
 GPU_SLUG="${GPU_SLUG:-auto}"
 PROFILE_NAME="${PROFILE_NAME:-default}"
@@ -19,10 +20,11 @@ usage() {
 Usage: ./deploy.sh --model-dir <path> --venv <path> [options]
 
 Options:
-  --model-dir PATH     Path to Inkling-2-Mini NVFP4 checkpoint directory (required)
-  --venv PATH          Path to vLLM Python virtualenv (required)
-  --gpu SLUG           GPU profile folder under gpus/ (default: auto-detect)
-  --profile NAME       Profile variant inside gpus/<slug>/ (e.g. 200k-dspark-s16, 262k-dspark-s4, 262k-nospec-s16)
+  --model-dir PATH           Path to Inkling-2-Mini NVFP4 checkpoint directory (required)
+  --served-model-name NAME   OpenAI served model ID (default: thinkingmachines/Inkling-2-Mini)
+  --venv PATH                Path to vLLM Python virtualenv (required)
+  --gpu SLUG                 GPU profile folder under gpus/ (default: auto-detect)
+  --profile NAME             Profile variant inside gpus/<slug>/ (e.g. 262k-dspark-s8-dynspec, 200k-dspark-s16-dynspec)
   --host ADDR          Bind host (default: 127.0.0.1)
   --port PORT          Bind port (default: 8000)
   --no-patch           Do not modify vLLM site-packages (check only)
@@ -34,6 +36,7 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --model-dir) MODEL_DIR="$2"; shift 2 ;;
+    --served-model-name) SERVED_MODEL_NAME="$2"; shift 2 ;;
     --venv) VENV_DIR="$2"; shift 2 ;;
     --gpu) GPU_SLUG="$2"; shift 2 ;;
     --profile) PROFILE_NAME="$2"; shift 2 ;;
@@ -116,22 +119,22 @@ OVERLAY_PATH=""
 if [[ "${USE_CONV_TAIL_FIX:-0}" == "1" ]]; then
   OVERLAY_PATH="$ROOT/plugins/conv-tail-fix"
 fi
-if [[ "${LMARK_SM89_LL_GEMM:-0}" == "1" || "${LMARK_SM89_NO_TMA:-0}" == "1" ]]; then
+if [[ "${LMARK_SM89_LL_GEMM:-0}" == "1" || "${LMARK_SM89_NO_TMA:-0}" == "1" || "${LMARK_SM89_ADA_STAGES:-0}" == "1" ]]; then
   OVERLAY_PATH="${OVERLAY_PATH:+${OVERLAY_PATH}:}$ROOT/plugins/sm89-opt"
 fi
 
 CMD=(
   "$PY" "$VLLM_BIN" serve "$MODEL_DIR"
-  --served-model-name "thinkingmachines/Inkling-2-Mini"
+  --served-model-name "$SERVED_MODEL_NAME"
   --host "$HOST" --port "$PORT"
   --tensor-parallel-size "${TP_SIZE:-2}"
   --reasoning-parser inkling
   --language-model-only
-  --max-model-len "${MAX_LEN:-200000}"
-  --max-num-seqs "${MAX_SEQS:-16}"
+  --max-model-len "${MAX_LEN:-262144}"
+  --max-num-seqs "${MAX_SEQS:-8}"
   --max-num-batched-tokens "${BATCH:-1024}"
   --gpu-memory-utilization "${GPU_UTIL:-0.98}"
-  --kv-cache-memory-bytes "${KV_BYTES:-4110000000}"
+  --kv-cache-memory-bytes "${KV_BYTES:-5250000000}"
   --enable-auto-tool-choice
   --tool-call-parser inkling
   --enable-prompt-tokens-details
@@ -143,13 +146,34 @@ fi
 if [[ "${ASYNC_SCHEDULING:-0}" != "1" ]]; then
   CMD+=(--no-async-scheduling)
 fi
+if [[ -n "${MAX_DECODE_CUDAGRAPH_TOKENS:-}" || -n "${MAX_PREFILL_CUDAGRAPH_TOKENS:-}" ]]; then
+  COMP_JSON="{"
+  if [[ -n "${MAX_DECODE_CUDAGRAPH_TOKENS:-}" ]]; then
+    COMP_JSON+="\"max_decode_cudagraph_capture_tokens\":${MAX_DECODE_CUDAGRAPH_TOKENS}"
+  fi
+  if [[ -n "${MAX_PREFILL_CUDAGRAPH_TOKENS:-}" ]]; then
+    [[ "$COMP_JSON" != "{" ]] && COMP_JSON+=","
+    COMP_JSON+="\"max_prefill_cudagraph_capture_tokens\":${MAX_PREFILL_CUDAGRAPH_TOKENS}"
+  fi
+  COMP_JSON+="}"
+  CMD+=(--compilation-config "$COMP_JSON")
+fi
 if [[ "${SPEC:-0}" == "1" ]]; then
-  CMD+=(--speculative-config '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}')
+  SPEC_JSON="{\"method\":\"dspark\",\"num_speculative_tokens\":${NUM_SPEC_TOKENS:-7},\"draft_sample_method\":\"probabilistic\""
+  if [[ -n "${SPEC_PER_BATCH:-}" ]]; then
+    SPEC_JSON+=",\"num_speculative_tokens_per_batch_size\":${SPEC_PER_BATCH}"
+  fi
+  if [[ -n "${REJECTION_SAMPLE_METHOD:-}" ]]; then
+    SPEC_JSON+=",\"rejection_sample_method\":\"${REJECTION_SAMPLE_METHOD}\""
+  fi
+  SPEC_JSON+="}"
+  CMD+=(--speculative-config "$SPEC_JSON")
 fi
 
 echo "=== Inkling-2-Mini Consumer GPU Deploy ==="
 echo "GPU folder : $GPU_SLUG"
 echo "Profile    : $(basename "$PROFILE_FILE")"
+echo "Served ID  : $SERVED_MODEL_NAME"
 echo "Endpoint   : http://$HOST:$PORT/v1"
 echo "Plugins    : ${OVERLAY_PATH:-none}"
 echo "Command    : ${CMD[*]}"
@@ -162,6 +186,7 @@ export TRITON_NO_PDL="${TRITON_NO_PDL:-1}"
 export INKLING_CONV_TAIL="${INKLING_CONV_TAIL:-0}"
 export LMARK_SM89_LL_GEMM="${LMARK_SM89_LL_GEMM:-0}"
 export LMARK_SM89_NO_TMA="${LMARK_SM89_NO_TMA:-0}"
+export LMARK_SM89_ADA_STAGES="${LMARK_SM89_ADA_STAGES:-0}"
 if [[ -n "$OVERLAY_PATH" ]]; then
   export PYTHONPATH="${OVERLAY_PATH}${PYTHONPATH:+:$PYTHONPATH}"
 fi

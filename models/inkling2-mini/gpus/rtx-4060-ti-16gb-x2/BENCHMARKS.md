@@ -11,14 +11,39 @@
 
 | Profile | `MAX_LEN` | `MAX_SEQS` | `KV_BYTES` | Startup KV Line | Full Admission Request | Peak VRAM (GPU 0 / 1) | Headroom (bar >= 150 MiB) |
 |---|---:|---:|---:|---|---|---:|---:|
+| **`200k-dspark-s16-dynspec`** | 200,000 | 16 | `4,320,000,000` | `200,547 tokens (1.00x)` | `199,936` tokens PASS (6/6) | `15,434 / 15,450 MiB` | **`565 / 546 MiB`** |
+| **`262k-dspark-s8-dynspec`** *(default)* | 262,144 | 8 | `5,250,000,000` | `262,438 tokens (1.00x)` | `262,080` tokens PASS (6/6) | `15,800 / 15,816 MiB` | **`199 / 180 MiB`** |
 | `200k-dspark-s16-b2048` | 200,000 | 16 | `4,320,000,000` | `200,547 tokens (1.00x)` | `199,936` tokens PASS (6/6) | `15,828 / 15,844 MiB` | **`171 / 152 MiB`** |
 | `200k-dspark-s16` | 200,000 | 16 | `4,110,000,000` | `200,575 tokens (1.00x)` | `199,936` tokens PASS (6/6) | `15,300 / 15,316 MiB` | **`699 / 680 MiB`** |
 | `262k-dspark-s4` | 262,144 | 4 | `5,250,000,000` | `262,438 tokens (1.00x)` | `262,080` tokens PASS | `15,708 / 15,724 MiB` | **`291 / 272 MiB`** |
 | `262k-nospec-s16` | 262,144 | 16 | `5,600,000,000` | `277,692 tokens (1.06x)` | `262,080` tokens PASS | `15,334 / 15,350 MiB` | **`665 / 646 MiB`** |
 
-## Throughput & Power Matrix (Medians over 3 Repeats)
+## Throughput & Power Matrix
 
-### `200k-dspark-s16` (Recommended)
+### `200k-dspark-s16-dynspec` (Peak 16-Stream Throughput Record)
+
+Trims unused decode/prefill CUDA graphs (`128/64`), enables Ada 2-stage `_k_group_kernel` (`LMARK_SM89_ADA_STAGES=1`), and schedules dynamic DSpark speculation (`[[1,4,7],[5,8,5],[9,16,3]]`), cutting 16-stream PCIe AllReduce payload in half (`M=128 -> M=64`, `35.1 ms -> 19.3 ms/step`).
+
+| Workload | Streams | Batch tok/s | Steady decode tok/s | Per-stream tok/s | TTFT p50 / p95 (s) | DSpark Accept | GPU0 / GPU1 Steady W (mean) | Preempt / OOM |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| short (4k) | 1 | 74.36 | **86.41** | 86.32 | 1.92 / 1.92 | 34.0% | 82.9 / 83.2 W | 0 / 0 |
+| short (4k) | 4 | 127.06 | 177.25 | 41.56 | 5.67 / 7.45 | 33.0% | 86.0 / 86.1 W | 0 / 0 |
+| short (4k) | 8 | 165.34 | **256.48** | 28.26 | 9.54 / 14.98 | 41.0% | 85.6 / 86.4 W | 0 / 0 |
+| short (4k) | 16 | **201.68** | **334.05** | 16.99 | 17.26 / 30.18 | 52.0% | 84.2 / 86.2 W | 0 / 0 |
+| long (95k) | 1 | 16.38 | **85.51** | 85.42 | **50.43** / 50.43 | 41.0% | 89.6 / 92.0 W | 0 / 0 |
+
+### `262k-dspark-s8-dynspec` (Default — Full 262k, Zero Extra Compactions)
+
+Trims unused CUDA graphs (`48/48`) to reclaim ~250–400 MiB/card, doubling full-262k DSpark concurrency from `MAX_SEQS=4` to **`MAX_SEQS=8`** while keeping `199 / 180 MiB` admission headroom on `262,080` tokens.
+
+| Workload | Streams | Batch tok/s | Steady decode tok/s | Per-stream tok/s | TTFT p50 / p95 (s) | DSpark Accept | GPU0 / GPU1 Steady W (mean) | Preempt / OOM |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| short (4k) | 1 | 73.47 | **85.37** | 85.28 | 1.94 / 1.94 | 33.0% | 86.3 / 88.2 W | 0 / 0 |
+| short (4k) | 4 | 126.63 | 170.17 | 39.95 | 5.39 / 7.66 | 31.0% | 87.6 / 88.8 W | 0 / 0 |
+| short (4k) | 8 | **171.81** | **263.48** | 28.24 | 9.42 / 15.63 | 42.0% | 86.4 / 87.7 W | 0 / 0 |
+| long (95k) | 1 | 15.63 | **74.56** *(83.6 peak)* | 74.48 | 51.63 / 51.63 | 35.0% | 88.5 / 91.8 W | 0 / 0 |
+
+### `200k-dspark-s16` (Baseline C200, 3 Repeats)
 
 | Workload | Streams | Batch tok/s | Steady decode tok/s | Per-stream tok/s | TTFT p50 / p95 (s) | DSpark Accept | GPU0 / GPU1 Steady W (mean) | Batch Peak W | Preempt / OOM |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
