@@ -1,169 +1,53 @@
 #!/usr/bin/env bash
-# One-command Inkling-2-Mini consumer GPU deployer.
-# Detects GPUs via nvidia-smi, matches a verified profile under gpus/, verifies
-# SM89 patches & non-destructive vllm.general_plugins overlays, and launches vLLM.
+# Top-level one-command launcher for namastex888/inference-recipes.
+# Routes to models/<model>/deploy.sh (default: inkling2-mini).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MODEL_DIR="${MODEL_DIR:-}"
-VENV_DIR="${VENV_DIR:-}"
-GPU_SLUG="${GPU_SLUG:-auto}"
-PROFILE_NAME="${PROFILE_NAME:-default}"
-HOST="${HOST:-127.0.0.1}"
-PORT="${PORT:-8000}"
-APPLY_PATCHES="1"
-DRY_RUN="0"
+MODEL_FAMILY="inkling2-mini"
+PASS_ARGS=()
 
 usage() {
   cat <<EOF
-Usage: ./deploy.sh --model-dir <path> --venv <path> [options]
+Usage: ./deploy.sh [--model <family>] [model-deployer-options...]
 
-Options:
-  --model-dir PATH     Path to Inkling-2-Mini NVFP4 checkpoint directory (required)
-  --venv PATH          Path to vLLM Python virtualenv (required)
-  --gpu SLUG           GPU profile folder under gpus/ (default: auto-detect)
-  --profile NAME       Profile variant inside gpus/<slug>/ (e.g. 200k-dspark-s16, 262k-dspark-s4, 262k-nospec-s16)
-  --host ADDR          Bind host (default: 127.0.0.1)
-  --port PORT          Bind port (default: 8000)
-  --no-patch           Do not modify vLLM site-packages (check only)
-  --dry-run            Print detected GPU, profile, and exact vllm command without starting
-  -h, --help           Show this help
+Available model families:
+$(ls -1 "$ROOT/models/" | sed 's/^/  - /')
+
+Example:
+  ./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv --dry-run
+
+Run './deploy.sh --model <family> --help' for model-specific flags.
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --model-dir) MODEL_DIR="$2"; shift 2 ;;
-    --venv) VENV_DIR="$2"; shift 2 ;;
-    --gpu) GPU_SLUG="$2"; shift 2 ;;
-    --profile) PROFILE_NAME="$2"; shift 2 ;;
-    --host) HOST="$2"; shift 2 ;;
-    --port) PORT="$2"; shift 2 ;;
-    --no-patch) APPLY_PATCHES="0"; shift ;;
-    --dry-run) DRY_RUN="1"; shift ;;
-    -h|--help) usage; exit 0 ;;
-    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+    --model)
+      MODEL_FAMILY="$2"
+      shift 2
+      ;;
+    -h|--help)
+      if [[ ${#PASS_ARGS[@]} -eq 0 && "$MODEL_FAMILY" == "inkling2-mini" ]]; then
+        usage
+        exit 0
+      fi
+      PASS_ARGS+=("$1")
+      shift
+      ;;
+    *)
+      PASS_ARGS+=("$1")
+      shift
+      ;;
   esac
 done
 
-if [[ -z "$MODEL_DIR" || -z "$VENV_DIR" ]]; then
-  echo "Error: --model-dir and --venv are required." >&2
-  usage >&2
-  exit 2
-fi
-
-detect_gpu_slug() {
-  if ! command -v nvidia-smi >/dev/null 2>&1; then
-    echo "unknown"
-    return
-  fi
-  local count name vram
-  count="$(nvidia-smi --query-gpu=name --format=csv,noheader | wc -l | tr -d ' ')"
-  name="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n1 | tr '[:upper:]' '[:lower:]')"
-  vram="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -n1 | tr -d ' ')"
-  if [[ "$name" == *"4060 ti"* && "$vram" -ge 15000 && "$count" -eq 2 ]]; then
-    echo "rtx-4060-ti-16gb-x2"
-  else
-    echo "custom-${count}x"
-  fi
-}
-
-if [[ "$GPU_SLUG" == "auto" ]]; then
-  GPU_SLUG="$(detect_gpu_slug)"
-fi
-
-GPU_DIR="$ROOT/gpus/$GPU_SLUG"
-if [[ ! -d "$GPU_DIR" ]]; then
-  echo "No verified profile folder found for '$GPU_SLUG' under $ROOT/gpus/." >&2
-  echo "Available GPU folders:" >&2
-  ls -1 "$ROOT/gpus/" >&2
-  echo "Tip: copy gpus/_template and size KV_BYTES with 'python3 capacity.py'." >&2
+DEPLOYER="$ROOT/models/$MODEL_FAMILY/deploy.sh"
+if [[ ! -x "$DEPLOYER" ]]; then
+  echo "No executable deploy.sh found for model family '$MODEL_FAMILY' at $DEPLOYER." >&2
+  echo "Available model families:" >&2
+  ls -1 "$ROOT/models/" >&2
   exit 1
 fi
 
-if [[ "$PROFILE_NAME" == "default" ]]; then
-  PROFILE_FILE="$GPU_DIR/profile-default.env"
-else
-  PROFILE_FILE="$GPU_DIR/profile-${PROFILE_NAME}.env"
-fi
-
-if [[ ! -f "$PROFILE_FILE" ]]; then
-  echo "Profile file not found: $PROFILE_FILE" >&2
-  echo "Available profiles in $GPU_DIR:" >&2
-  ls -1 "$GPU_DIR"/profile-*.env >&2
-  exit 1
-fi
-
-# shellcheck disable=SC1090
-source "$PROFILE_FILE"
-
-PY="$VENV_DIR/bin/python"
-VLLM_BIN="$VENV_DIR/bin/vllm"
-
-# Check / apply SM89 patches if profile requests them
-if [[ "${NEEDS_SM89_PATCHES:-0}" == "1" ]]; then
-  if [[ "$DRY_RUN" == "1" ]]; then
-    echo "[check] SM89 patches required (NEEDS_SM89_PATCHES=1)"
-  elif [[ "$APPLY_PATCHES" == "0" ]]; then
-    python3 "$ROOT/patches/vllm-sm89/apply_patches.py" --venv "$VENV_DIR" --check
-  else
-    python3 "$ROOT/patches/vllm-sm89/apply_patches.py" --venv "$VENV_DIR"
-  fi
-fi
-
-# Assemble non-destructive PYTHONPATH plugin overlays
-OVERLAY_PATH=""
-if [[ "${USE_CONV_TAIL_FIX:-0}" == "1" ]]; then
-  OVERLAY_PATH="$ROOT/plugins/conv-tail-fix"
-fi
-if [[ "${LMARK_SM89_LL_GEMM:-0}" == "1" || "${LMARK_SM89_NO_TMA:-0}" == "1" ]]; then
-  OVERLAY_PATH="${OVERLAY_PATH:+${OVERLAY_PATH}:}$ROOT/plugins/sm89-opt"
-fi
-
-CMD=(
-  "$PY" "$VLLM_BIN" serve "$MODEL_DIR"
-  --served-model-name "thinkingmachines/Inkling-2-Mini"
-  --host "$HOST" --port "$PORT"
-  --tensor-parallel-size "${TP_SIZE:-2}"
-  --reasoning-parser inkling
-  --language-model-only
-  --max-model-len "${MAX_LEN:-200000}"
-  --max-num-seqs "${MAX_SEQS:-16}"
-  --max-num-batched-tokens "${BATCH:-1024}"
-  --gpu-memory-utilization "${GPU_UTIL:-0.98}"
-  --kv-cache-memory-bytes "${KV_BYTES:-4110000000}"
-  --enable-auto-tool-choice
-  --tool-call-parser inkling
-  --enable-prompt-tokens-details
-)
-
-if [[ "${ENABLE_EP:-1}" == "1" ]]; then
-  CMD+=(--enable-expert-parallel)
-fi
-if [[ "${ASYNC_SCHEDULING:-0}" != "1" ]]; then
-  CMD+=(--no-async-scheduling)
-fi
-if [[ "${SPEC:-0}" == "1" ]]; then
-  CMD+=(--speculative-config '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}')
-fi
-
-echo "=== Inkling-2-Mini Consumer GPU Deploy ==="
-echo "GPU folder : $GPU_SLUG"
-echo "Profile    : $(basename "$PROFILE_FILE")"
-echo "Endpoint   : http://$HOST:$PORT/v1"
-echo "Plugins    : ${OVERLAY_PATH:-none}"
-echo "Command    : ${CMD[*]}"
-
-if [[ "$DRY_RUN" == "1" ]]; then
-  exit 0
-fi
-
-export TRITON_NO_PDL="${TRITON_NO_PDL:-1}"
-export INKLING_CONV_TAIL="${INKLING_CONV_TAIL:-0}"
-export LMARK_SM89_LL_GEMM="${LMARK_SM89_LL_GEMM:-0}"
-export LMARK_SM89_NO_TMA="${LMARK_SM89_NO_TMA:-0}"
-if [[ -n "$OVERLAY_PATH" ]]; then
-  export PYTHONPATH="${OVERLAY_PATH}${PYTHONPATH:+:$PYTHONPATH}"
-fi
-
-exec "${CMD[@]}"
+exec "$DEPLOYER" "${PASS_ARGS[@]}"
