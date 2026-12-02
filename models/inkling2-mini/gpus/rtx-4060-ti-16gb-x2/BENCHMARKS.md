@@ -24,6 +24,8 @@
 
 Trims unused decode/prefill CUDA graphs (`128/64`), enables Ada 2-stage `_k_group_kernel` (`LMARK_SM89_ADA_STAGES=1`), and schedules dynamic DSpark speculation (`[[1,4,7],[5,8,5],[9,16,3]]`), cutting 16-stream PCIe AllReduce payload in half (`M=128 -> M=64`, `35.1 ms -> 19.3 ms/step`).
 
+**Official Base (`thinkingmachines/Inkling-2-Mini`):**
+
 | Workload | Streams | Batch tok/s | Steady decode tok/s | Per-stream tok/s | TTFT p50 / p95 (s) | DSpark Accept | GPU0 / GPU1 Steady W (mean) | Preempt / OOM |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | short (4k) | 1 | 74.36 | **86.41** | 86.32 | 1.92 / 1.92 | 34.0% | 82.9 / 83.2 W | 0 / 0 |
@@ -31,6 +33,18 @@ Trims unused decode/prefill CUDA graphs (`128/64`), enables Ada 2-stage `_k_grou
 | short (4k) | 8 | 165.34 | **256.48** | 28.26 | 9.54 / 14.98 | 41.0% | 85.6 / 86.4 W | 0 / 0 |
 | short (4k) | 16 | **201.68** | **334.05** | 16.99 | 17.26 / 30.18 | 52.0% | 84.2 / 86.2 W | 0 / 0 |
 | long (95k) | 1 | 16.38 | **85.51** | 85.42 | **50.43** / 50.43 | 41.0% | 89.6 / 92.0 W | 0 / 0 |
+
+**`nokeepai/Inkling-2-Mini-Prime` (Drop-In NVFP4 + DSpark — New All-Time BF16-KV Peak Record):**
+
+| Workload | Streams | Batch tok/s | Steady decode tok/s | Per-stream tok/s | TTFT p50 / p95 (s) | DSpark Accept | GPU0 / GPU1 Steady W (mean) | Preempt / OOM |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| short (4k) | 1 | 89.84 | **108.44** | 108.33 | 1.91 / 1.91 | 47.0% | 85.4 / 86.9 W | 0 / 0 |
+| short (4k) | 4 | 140.31 | **227.00** | 56.53 | 5.74 / 7.54 | 46.0% | 86.2 / 87.4 W | 0 / 0 |
+| short (4k) | 8 | 148.84 | **292.36** | 30.94 | 9.66 / 15.14 | 48.0% | 85.2 / 86.5 W | 0 / 0 |
+| short (4k) | 16 | 183.79 | **350.77** | 17.66 | 17.45 / 30.48 | 53.0% | 83.7 / 85.6 W | 0 / 0 |
+| long (95k) | 1 | 15.27 | 63.09 | 63.03 | 50.84 / 50.84 | 27.0% | 88.0 / 91.3 W | 0 / 0 |
+
+*(Full community variant comparison — including `Inkling-2-Mini-Prime` `315.01 tok/s` @ 8s on `262k` and `OpenUncensored/Inkling-2-Mini-Uncensored` `263.88 tok/s` / `40/40` coding pass rate — is in [VARIANTS.md](../../VARIANTS.md).)*
 
 ### `262k-dspark-s8-dynspec` (Default — Full 262k, Zero Extra Compactions)
 

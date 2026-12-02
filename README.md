@@ -22,7 +22,7 @@ Preview the exact command without launching:
 
 | Model Family | Status | Verified Consumer GPU Rigs | Best Verified Throughput | Folder |
 |---|---|---|---|---|
-| **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **334.05 tok/s** steady (`201.7` batch @ 16s, 200k) · **263.5 tok/s** (@ 8s, full 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
+| **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **350.77 tok/s** steady (`Prime`, 16s @ 200k) · **334.05 tok/s** (`Base`) · **315.0 tok/s** (`Prime`, 8s @ 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
 | **Qwen4 Family** *(upcoming recipes)* | **Open for Benchmarks & PRs** | Template ready | — | [models/qwen4](models/qwen4/README.md) |
 
 ---
