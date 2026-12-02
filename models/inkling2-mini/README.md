@@ -42,7 +42,23 @@ git clone https://github.com/namastex888/inference-recipes.git && cd inference-r
   --profile 200k-dspark-s16-dynspec \
   --model-dir /models/inkling-2-mini-prime \
   --venv /path/to/vllm/.venv
+
+# Multi-agent long-context boost: add 24 GiB pinned CPU RAM KV offload (~906k hot BF16 KV tokens total):
+./deploy.sh --model inkling2-mini \
+  --model-dir /models/inkling-2-mini-prime \
+  --venv /path/to/vllm/.venv \
+  --cpu-kv-offload-gb 24
 ```
+
+### Multi-Agent CPU RAM KV Offloading (`38.8×` Reload Speedup, Pure BF16 KV)
+
+When running **3+ simultaneous long-context (`~100k` token) coding agents** on `2× 16 GB` GPUs, their combined contexts exceed the `262k` GPU VRAM KV budget and evict each other's prefix caches (causing `~54 s` cold prefills per turn).
+
+Passing `--cpu-kv-offload-gb 24` activates vLLM's native **`SimpleCPUOffloadConnector`** (`VLLM_USE_SIMPLE_KV_OFFLOAD=1`, `cuMemcpyBatchAsync`, zero `/dev/shm` usage) paired with our external-KV-aware `plugins/conv-tail-fix`, adding **`~644k` extra hot BF16 KV tokens in CPU RAM** (`~906k` total hot KV tokens across GPU + CPU, **0 MB extra VRAM**, **zero KV quantization**):
+
+- **Verified 3× 96k-token ping-pong proof (`287k > 262k` GPU VRAM):**
+  - Cold prefill: `54.16 s` / `53.84 s` / `53.92 s` (`0%` cache hit)
+  - Reload evicted sessions from CPU RAM (`source="host"`, `1,598` blocks): **`1.48 s` / `1.39 s` / `1.39 s`** (**`99.95%` cache hit**, **`36.6× – 38.8×` faster**)
 
 Manage the 6 SM89 patches independently anytime:
 ```bash

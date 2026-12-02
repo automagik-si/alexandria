@@ -12,6 +12,7 @@ GPU_SLUG="${GPU_SLUG:-auto}"
 PROFILE_NAME="${PROFILE_NAME:-default}"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8000}"
+CPU_KV_OFFLOAD_GB="${CPU_KV_OFFLOAD_GB:-0}"
 APPLY_PATCHES="1"
 DRY_RUN="0"
 
@@ -27,6 +28,7 @@ Options:
   --profile NAME             Profile variant inside gpus/<slug>/ (e.g. 262k-dspark-s8-dynspec, 200k-dspark-s16-dynspec)
   --host ADDR          Bind host (default: 127.0.0.1)
   --port PORT          Bind port (default: 8000)
+  --cpu-kv-offload-gb N  Enable SimpleCPUOffloadConnector with N GiB pinned CPU RAM (e.g. 24 for ~900k hot BF16 KV tokens)
   --no-patch           Do not modify vLLM site-packages (check only)
   --dry-run            Print detected GPU, profile, and exact vllm command without starting
   -h, --help           Show this help
@@ -42,6 +44,7 @@ while [[ $# -gt 0 ]]; do
     --profile) PROFILE_NAME="$2"; shift 2 ;;
     --host) HOST="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
+    --cpu-kv-offload-gb) CPU_KV_OFFLOAD_GB="$2"; shift 2 ;;
     --no-patch) APPLY_PATCHES="0"; shift ;;
     --dry-run) DRY_RUN="1"; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -143,6 +146,9 @@ CMD=(
 if [[ "${ENABLE_EP:-1}" == "1" ]]; then
   CMD+=(--enable-expert-parallel)
 fi
+if [[ "${CPU_KV_OFFLOAD_GB}" != "0" && -n "${CPU_KV_OFFLOAD_GB}" ]]; then
+  CMD+=(--kv-offloading-backend native --kv-offloading-size "${CPU_KV_OFFLOAD_GB}")
+fi
 if [[ "${ASYNC_SCHEDULING:-0}" != "1" ]]; then
   CMD+=(--no-async-scheduling)
 fi
@@ -176,6 +182,9 @@ echo "Profile    : $(basename "$PROFILE_FILE")"
 echo "Served ID  : $SERVED_MODEL_NAME"
 echo "Endpoint   : http://$HOST:$PORT/v1"
 echo "Plugins    : ${OVERLAY_PATH:-none}"
+if [[ "${CPU_KV_OFFLOAD_GB}" != "0" && -n "${CPU_KV_OFFLOAD_GB}" ]]; then
+  echo "CPU Offload: SimpleCPUOffloadConnector (${CPU_KV_OFFLOAD_GB} GiB pinned RAM)"
+fi
 echo "Command    : ${CMD[*]}"
 
 if [[ "$DRY_RUN" == "1" ]]; then
@@ -187,6 +196,9 @@ export INKLING_CONV_TAIL="${INKLING_CONV_TAIL:-0}"
 export LMARK_SM89_LL_GEMM="${LMARK_SM89_LL_GEMM:-0}"
 export LMARK_SM89_NO_TMA="${LMARK_SM89_NO_TMA:-0}"
 export LMARK_SM89_ADA_STAGES="${LMARK_SM89_ADA_STAGES:-0}"
+if [[ "${CPU_KV_OFFLOAD_GB}" != "0" && -n "${CPU_KV_OFFLOAD_GB}" ]]; then
+  export VLLM_USE_SIMPLE_KV_OFFLOAD=1
+fi
 if [[ -n "$OVERLAY_PATH" ]]; then
   export PYTHONPATH="${OVERLAY_PATH}${PYTHONPATH:+:$PYTHONPATH}"
 fi
