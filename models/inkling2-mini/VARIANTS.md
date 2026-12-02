@@ -22,6 +22,9 @@ All numbers below were measured on the **exact same hardware, pinned 4k/95k codi
 1. **`nokeepai/Inkling-2-Mini-Prime` is a verified 100% NVFP4 + DSpark drop-in (`18.81 GiB` with `mtp.safetensors`):**
    - **Why it hits `121.80 tok/s` at 1 stream and `315.01 tok/s` at 8 streams at full `262k`:** its tighter, less hesitant token distribution raises DSpark speculative acceptance from **`~33%` → `54.0%` (1s) / `52.0%` (8s)**!
    - **Compound speedup:** `+42.7%` raw 1-stream decode speed **× `2.45×` fewer tokens** (`25,379` vs `62,067`) = **`2.72×` faster wall-clock (`253.1 s` vs `687.9 s`)** at identical `39/40` coding pass rate (`0` loops, `0` caps).
+   - **End-to-end 300-turn full-stack coding-agent eval (`N=3` vs `N=3`, `262k` ctx, `max_tokens=65536`, `effort=high`):**
+     - **Base (`N=3`):** median **`99.4 min`** (`68.1 / 105.6 / 99.4 min`), `260.8k` output / **`94.3k` reasoning tokens**, `1/2/2` compactions (`3/3` PASS).
+     - **`Inkling-2-Mini-Prime` (`N=3`):** median **`52.6 min`** (`90.1 / 52.6 / 52.0 min` — **`1.89×` faster than Base**, **`3.28×` faster than non-speculative `172.4 min`**), `191.1k` output / **`42.6k` reasoning tokens (`-54.9%`!)**, **`2/1/1` compactions** (`3/3` working builds & tests passing).
    - **Note:** Use the **merged NVFP4 checkpoint (`nokeepai/Inkling-2-Mini-Prime`)**, NOT `nokeepai/Inkling-2-Mini-Prime-LoRA` (the standalone LoRA uses `target_modules: "all-linear"` which cannot be served live on NVFP4 MoE experts).
    - **Launch command:**
      ```bash
