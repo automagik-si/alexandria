@@ -703,11 +703,34 @@ class VLLMScopeApp(App[None]):
 
         decode_tps = rate_between(curr, prev, "vllm:generation_tokens_total")
         prefill_tps = rate_between(curr, prev, "vllm:prompt_tokens_total")
+
+        # Estimate active chunked prefill speed from KV cache growth (vLLM V1 buffers prompt_tokens_total until prefill ends)
+        cfg_samples = curr.samples_of("vllm:cache_config_info")
+        kv_cap_tokens = 0.0
+        if cfg_samples:
+            lbls = cfg_samples[0].labels
+            sz = lbls.get("kv_cache_size_tokens")
+            if sz and sz.isdigit():
+                kv_cap_tokens = float(int(sz))
+            else:
+                try:
+                    kv_cap_tokens = float(int(lbls.get("block_size", "0")) * int(lbls.get("num_gpu_blocks", "0")))
+                except ValueError:
+                    kv_cap_tokens = 0.0
+        est_chunk_prefill_tps = 0.0
+        if prev is not None and kv_cap_tokens > 0 and running > 0:
+            dt = curr.timestamp - prev.timestamp
+            dkv = curr.sum_metric("vllm:kv_cache_usage_perc") - prev.sum_metric("vllm:kv_cache_usage_perc")
+            if dt > 0.05 and dkv > 0:
+                kv_growth_tps = (dkv * kv_cap_tokens) / dt
+                if kv_growth_tps > decode_tps + 100.0:
+                    est_chunk_prefill_tps = kv_growth_tps - decode_tps
+
         if decode_tps > self.peak_decode_tps:
             self.peak_decode_tps = decode_tps
 
         self.decode_hist.append(decode_tps)
-        self.prefill_hist.append(prefill_tps)
+        self.prefill_hist.append(prefill_tps if prefill_tps > 0 else est_chunk_prefill_tps)
         self.kv_hist.append(kv_pct)
         self.streams_hist.append(float(running + waiting))
 
@@ -716,11 +739,15 @@ class VLLMScopeApp(App[None]):
         p_queries = curr.sum_metric("vllm:prefix_cache_queries_total")
         p_hit_pct = (p_hits / p_queries * 100.0) if p_queries > 0 else 0.0
         win_hit_pct = p_hit_pct
+        recent_p_hit: Optional[float] = None
+        recent_p_queries = 0.0
         if win_prev is not None:
             dw_q = p_queries - win_prev.sum_metric("vllm:prefix_cache_queries_total")
             dw_h = p_hits - win_prev.sum_metric("vllm:prefix_cache_hits_total")
             if dw_q > 0:
+                recent_p_queries = dw_q
                 win_hit_pct = max(0.0, min(100.0, dw_h / dw_q * 100.0))
+                recent_p_hit = win_hit_pct
 
         # Spec decode & estimated hardware
         drafts = curr.sum_metric("vllm:spec_decode_num_drafts_total")
@@ -747,14 +774,18 @@ class VLLMScopeApp(App[None]):
             f"peak {self.peak_decode_tps:.1f} · ~{per_stream:.1f}/stream · total {fmt_num(curr.sum_metric('vllm:generation_tokens_total'))}"
         )
 
-        self.query_one("#kpi-prefill-val", Static).update(f"[bold #38bdf8]{prefill_tps:.1f} tok/s[/]")
+        if prefill_tps > 0:
+            self.query_one("#kpi-prefill-val", Static).update(f"[bold #38bdf8]{prefill_tps:.1f} tok/s[/]")
+        elif est_chunk_prefill_tps >= 150.0:
+            self.query_one("#kpi-prefill-val", Static).update(f"[bold #f59e0b]~{est_chunk_prefill_tps:,.0f} tok/s[/] [dim](chunking)[/]")
+        else:
+            self.query_one("#kpi-prefill-val", Static).update("[bold #38bdf8]0.0 tok/s[/]")
         self.query_one("#kpi-prefill-sub", Static).update(
             f"session total: {fmt_num(curr.sum_metric('vllm:prompt_tokens_total'))} prompt tokens"
         )
 
         kv_color = "#f87171" if kv_pct >= 88 else ("#f59e0b" if kv_pct >= 70 else "#4ade80")
         self.query_one("#kpi-kv-val", Static).update(f"[bold {kv_color}]{kv_pct:.1f}%[/]  [{kv_color}]{bar_gauge(kv_pct, 14)}[/]")
-        cfg_samples = curr.samples_of("vllm:cache_config_info")
         kv_sub = "GPU KV blocks"
         if cfg_samples:
             lbls = cfg_samples[0].labels
@@ -788,7 +819,8 @@ class VLLMScopeApp(App[None]):
         # Sparklines
         self.query_one("#spark-decode-lbl", Static).update(f"Decode tok/s  [bold #f59e0b]{decode_tps:.1f}[/]")
         self.query_one("#spark-decode", Sparkline).data = list(self.decode_hist)
-        self.query_one("#spark-prefill-lbl", Static).update(f"Prefill tok/s  [bold #38bdf8]{prefill_tps:.1f}[/]")
+        prefill_disp = f"[bold #38bdf8]{prefill_tps:.1f}[/]" if prefill_tps > 0 else (f"[bold #f59e0b]~{est_chunk_prefill_tps:,.0f} (chunking)[/]" if est_chunk_prefill_tps >= 150.0 else "[bold #38bdf8]0.0[/]")
+        self.query_one("#spark-prefill-lbl", Static).update(f"Prefill tok/s  {prefill_disp}")
         self.query_one("#spark-prefill", Sparkline).data = list(self.prefill_hist)
         self.query_one("#spark-kv-lbl", Static).update(f"KV Cache %  [bold {kv_color}]{kv_pct:.1f}%[/]")
         self.query_one("#spark-kv", Sparkline).data = list(self.kv_hist)
@@ -806,7 +838,10 @@ class VLLMScopeApp(App[None]):
             preemptions_recent=preempt_recent,
             decode_tps=decode_tps,
             prefill_tps=prefill_tps,
+            est_chunk_prefill_tps=est_chunk_prefill_tps,
             prefix_hit_pct=p_hit_pct,
+            recent_prefix_hit_pct=recent_p_hit,
+            recent_prefix_queries=recent_p_queries,
             prefix_queries=p_queries,
             spec_acc_pct=spec_acc_pct,
             mean_accept_len=mean_acc_len,

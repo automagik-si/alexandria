@@ -214,7 +214,10 @@ def build_diagnostics(
     preemptions_recent: int,
     decode_tps: float,
     prefill_tps: float,
+    est_chunk_prefill_tps: float,
     prefix_hit_pct: float,
+    recent_prefix_hit_pct: Optional[float],
+    recent_prefix_queries: float,
     prefix_queries: float,
     spec_acc_pct: Optional[float],
     mean_accept_len: Optional[float],
@@ -226,6 +229,11 @@ def build_diagnostics(
         notes.append((
             "crit",
             f"KV cache thrashing: {preemptions_recent} preemption(s) in the last 60s (KV at {kv_pct:.1f}%). Lower concurrency or context length.",
+        ))
+    elif running > 0 and est_chunk_prefill_tps >= 150.0 and decode_tps < 20.0:
+        notes.append((
+            "warn",
+            f"Active chunked prefill (~{est_chunk_prefill_tps:,.0f} tok/s via KV growth) — vLLM V1 holds prompt_tokens_total until prefill ends; decode streams stall until prefill completes.",
         ))
     elif kv_pct >= 90.0:
         notes.append((
@@ -255,7 +263,12 @@ def build_diagnostics(
             f"Serving {running} active stream(s) smoothly at {decode_tps:.1f} tok/s total (~{per_stream:.1f} tok/s/stream) · KV {kv_pct:.1f}% · 0 recent preemptions.",
         ))
 
-    if prefix_queries >= 1000:
+    if recent_prefix_hit_pct is not None and recent_prefix_queries >= 20000 and recent_prefix_hit_pct < 25.0 and waiting > 0:
+        notes.append((
+            "crit",
+            f"Prefix cache eviction thrashing (60s hit {recent_prefix_hit_pct:.1f}% on {recent_prefix_queries/1e3:.0f}k prompt tok while {waiting} waiting) — concurrent long contexts exceed KV capacity, forcing cold prefills every turn. Lower concurrent agents or enable CPU KV offloading.",
+        ))
+    elif prefix_queries >= 1000:
         if prefix_hit_pct >= 60.0:
             notes.append((
                 "ok",
