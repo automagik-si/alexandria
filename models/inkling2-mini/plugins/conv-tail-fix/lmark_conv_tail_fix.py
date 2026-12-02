@@ -85,9 +85,9 @@ class ConvTailBoundaryManager(DFlashSlidingWindowManager):
         if apply_admission_cap:
             return count
         first = len(self.req_to_blocks.get(request_id, ()))
-        if request_id not in self.num_cached_block and new_computed_blocks:
+        if request_id not in self.num_cached_block and (new_computed_blocks or total_computed_tokens > 0):
             skipped = self.get_num_skipped_tokens(total_computed_tokens) // self.block_size
-            first = max(skipped, len(new_computed_blocks))
+            first = max(skipped, len(new_computed_blocks), total_computed_tokens // self.block_size)
         return count + self.num_boundary_blocks(first, self._num_unbacked_leading_blocks(num_tokens_main_model))
 
     def allocate_new_blocks(self, request_id, num_tokens, num_tokens_main_model):
