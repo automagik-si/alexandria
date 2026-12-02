@@ -43,12 +43,32 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 
 ---
 
+## Live Metrics TUI — `vllm-scope`
+
+Explore **all ~70 vLLM `/metrics`** live from any local or remote server (**zero Prometheus, zero Grafana**) — real-time sparklines, P50/P95/P99 latency tables, speculative-decoding per-position decay bars, KV & prefix cache analytics, automatic plain-English diagnostics, and a searchable Metrics Explorer:
+
+```bash
+uv run --project tools/vllm-scope vllm-scope http://127.0.0.1:8000
+```
+
+Or run from anywhere via `uvx` without cloning:
+```bash
+uvx --from "git+https://github.com/namastex888/inference-recipes.git#subdirectory=tools/vllm-scope" \
+  vllm-scope https://your-vllm-server:8000
+```
+
+See [tools/vllm-scope/README.md](tools/vllm-scope/README.md) for keybindings and options.
+
+---
+
 ## Repository Layout
 
 ```text
 inference-recipes/
 ├── deploy.sh                         # Top-level 1-command launcher (--model <name> ...)
 ├── CONTRIBUTING.md                   # Rules & checklist for adding GPU rigs or model families
+├── tools/
+│   └── vllm-scope/                   # Interactive Textual TUI for live local/remote vLLM /metrics
 └── models/
     ├── inkling2-mini/                # Inkling-2-Mini NVFP4 + SM89 patches, overlays, capacity & bench
     │   ├── deploy.sh
