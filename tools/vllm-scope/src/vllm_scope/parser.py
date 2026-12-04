@@ -145,12 +145,131 @@ def parse_prometheus_text(text: str, timestamp: float) -> ScrapeSnapshot:
         fam.samples.append(sample)
         flat[(sample_name, sample.label_key())] = val
 
+    _inject_engine_aliases(families, flat)
+
     return ScrapeSnapshot(
         timestamp=timestamp,
         families=families,
         flat=flat,
         model_name=model_name,
     )
+
+
+def _clone_family(
+    families: Dict[str, MetricFamily],
+    flat: Dict[Tuple[str, Tuple[Tuple[str, str], ...]], float],
+    src_name: str,
+    dst_name: str,
+    tp_rank_zero_only: bool = False,
+) -> None:
+    if dst_name in families or src_name not in families:
+        return
+    src = families[src_name]
+    dst = MetricFamily(name=dst_name, help=src.help, mtype=src.mtype)
+    for s in src.samples:
+        if tp_rank_zero_only and s.labels.get("tp_rank") not in (None, "0"):
+            continue
+        suffix = s.name[len(src_name) :] if s.name.startswith(src_name) else ""
+        new_name = dst_name + suffix
+        ns = Sample(name=new_name, labels=dict(s.labels), value=s.value)
+        dst.samples.append(ns)
+        flat[(new_name, ns.label_key())] = ns.value
+    if dst.samples:
+        families[dst_name] = dst
+
+
+def _inject_engine_aliases(
+    families: Dict[str, MetricFamily],
+    flat: Dict[Tuple[str, Tuple[Tuple[str, str], ...]], float],
+) -> None:
+    """Normalize SGLang (sglang:*) and llama.cpp/Strata (llamacpp:*) metrics into vllm:* aliases
+    when no native vllm:* metrics are present, while preserving original families for Explorer."""
+    if any(k.startswith("vllm:") for k in families):
+        return
+
+    if any(k.startswith("sglang:") for k in families):
+        sglang_map = [
+            ("sglang:num_running_reqs", "vllm:num_requests_running", True),
+            ("sglang:num_queue_reqs", "vllm:num_requests_waiting", True),
+            ("sglang:full_token_usage", "vllm:kv_cache_usage_perc", True),
+            ("sglang:token_usage", "vllm:kv_cache_usage_perc", True),
+            ("sglang:num_retracted_reqs", "vllm:num_preemptions_total", True),
+            ("sglang:time_to_first_token_seconds", "vllm:time_to_first_token_seconds", False),
+            ("sglang:inter_token_latency_seconds", "vllm:inter_token_latency_seconds", False),
+            ("sglang:request_time_per_output_token_seconds", "vllm:request_time_per_output_token_seconds", False),
+            ("sglang:queue_time_seconds", "vllm:request_queue_time_seconds", False),
+            ("sglang:e2e_request_latency_seconds", "vllm:e2e_request_latency_seconds", False),
+            ("sglang:prompt_tokens_histogram", "vllm:request_prompt_tokens", False),
+            ("sglang:generation_tokens_histogram", "vllm:request_generation_tokens", False),
+        ]
+        for src_name, dst_name, tp0 in sglang_map:
+            _clone_family(families, flat, src_name, dst_name, tp_rank_zero_only=tp0)
+
+        # Prefer sglang:realtime_tokens_total (updates every decode/prefill step, unlike
+        # generation_tokens_total which only updates when a request finishes).
+        rt_fam = families.get("sglang:realtime_tokens_total")
+        if rt_fam:
+            dec_val = sum(
+                s.value for s in rt_fam.samples
+                if s.labels.get("mode") == "decode" and s.labels.get("tp_rank") in (None, "0")
+            )
+            pre_comp = sum(
+                s.value for s in rt_fam.samples
+                if s.labels.get("mode") == "prefill_compute" and s.labels.get("tp_rank") in (None, "0")
+            )
+            pre_cache = sum(
+                s.value for s in rt_fam.samples
+                if s.labels.get("mode") == "prefill_cache" and s.labels.get("tp_rank") in (None, "0")
+            )
+            for dst_name, val in [
+                ("vllm:generation_tokens_total", dec_val),
+                ("vllm:prompt_tokens_total", pre_comp),
+                ("vllm:prefix_cache_hits_total", pre_cache),
+                ("vllm:prefix_cache_queries_total", pre_comp + pre_cache),
+            ]:
+                s = Sample(name=dst_name, labels={}, value=val)
+                families[dst_name] = MetricFamily(name=dst_name, mtype="counter", samples=[s])
+                flat[(dst_name, s.label_key())] = val
+        else:
+            for src_name, dst_name in [
+                ("sglang:generation_tokens_total", "vllm:generation_tokens_total"),
+                ("sglang:prompt_tokens_total", "vllm:prompt_tokens_total"),
+                ("sglang:cached_tokens_total", "vllm:prefix_cache_hits_total"),
+                ("sglang:prompt_tokens_total", "vllm:prefix_cache_queries_total"),
+            ]:
+                _clone_family(families, flat, src_name, dst_name, tp_rank_zero_only=False)
+
+        # Synthesize vllm:cache_config_info so KV capacity card displays total KV tokens & memory.
+        max_tok_fam = families.get("sglang:max_total_num_tokens")
+        kv_gb_fam = families.get("sglang:kv_cache_memory_usage_gb")
+        if max_tok_fam and "vllm:cache_config_info" not in families:
+            tp0_tok = [s for s in max_tok_fam.samples if s.labels.get("tp_rank") in (None, "0")]
+            tok_val = int(round(tp0_tok[0].value)) if tp0_tok else 0
+            mem_bytes = 0
+            if kv_gb_fam and kv_gb_fam.samples:
+                mem_bytes = int(round(sum(s.value for s in kv_gb_fam.samples) * 1e9))
+            lbls = {
+                "kv_cache_size_tokens": str(tok_val),
+                "kv_cache_memory_bytes": str(mem_bytes),
+                "cache_dtype": "sglang",
+            }
+            s = Sample(name="vllm:cache_config_info", labels=lbls, value=1.0)
+            families["vllm:cache_config_info"] = MetricFamily(
+                name="vllm:cache_config_info", mtype="gauge", samples=[s]
+            )
+            flat[("vllm:cache_config_info", s.label_key())] = 1.0
+        return
+
+    if any(k.startswith("llamacpp:") for k in families):
+        llama_map = [
+            ("llamacpp:requests_processing", "vllm:num_requests_running", False),
+            ("llamacpp:requests_deferred", "vllm:num_requests_waiting", False),
+            ("llamacpp:kv_cache_usage_ratio", "vllm:kv_cache_usage_perc", False),
+            ("llamacpp:tokens_predicted_total", "vllm:generation_tokens_total", False),
+            ("llamacpp:prompt_tokens_total", "vllm:prompt_tokens_total", False),
+        ]
+        for src_name, dst_name, tp0 in llama_map:
+            _clone_family(families, flat, src_name, dst_name, tp_rank_zero_only=tp0)
 
 
 def histogram_quantile(buckets: List[Tuple[float, float]], q: float) -> Optional[float]:
