@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from dataclasses import dataclass, field
@@ -90,7 +91,96 @@ def _unescape_label(val: str) -> str:
     return val.replace(r'\"', '"').replace(r"\n", "\n").replace(r"\\", "\\")
 
 
+def _parse_strata_json(text: str, timestamp: float) -> Optional[ScrapeSnapshot]:
+    """Parse Strata's native JSON /metrics payload into vllm:* compatible families."""
+    stripped = text.lstrip()
+    if not stripped.startswith("{"):
+        return None
+    try:
+        data = json.loads(stripped)
+    except Exception:
+        return None
+    if not isinstance(data, dict) or ("engine" not in data and "live" not in data):
+        return None
+
+    families: Dict[str, MetricFamily] = {}
+    flat: Dict[Tuple[str, Tuple[Tuple[str, str], ...]], float] = {}
+
+    def put(name: str, val: float, mtype: str = "gauge", labels: Optional[Dict[str, str]] = None) -> None:
+        lbls = labels or {}
+        s = Sample(name=name, labels=lbls, value=float(val))
+        families[name] = MetricFamily(name=name, mtype=mtype, samples=[s])
+        flat[(name, s.label_key())] = float(val)
+
+    eng = data.get("engine") or {}
+    live = data.get("live") or {}
+    hist = data.get("history") or {}
+    reqs = data.get("requests") or []
+    model_name = str(eng.get("model") or "")
+
+    slots = live.get("slots") or []
+    active_slots = sum(1 for sl in slots if sl.get("state") not in (None, "idle"))
+    if active_slots == 0 and live.get("state") not in (None, "idle"):
+        active_slots = 1
+    waiting = int(live.get("waiting") or live.get("queued") or 0)
+
+    batch_slots = int(eng.get("batch_slots") or live.get("parallel") or max(1, len(slots)))
+    ctx_per_slot = int(eng.get("max_context") or eng.get("context") or 0)
+    total_kv_cap = batch_slots * ctx_per_slot
+    used_kv_tokens = sum(
+        int(sl.get("prompt_tokens") or 0) + int(sl.get("generated") or 0)
+        for sl in slots
+    )
+    kv_ratio = (used_kv_tokens / total_kv_cap) if total_kv_cap > 0 else 0.0
+
+    # Live aggregate decode & prefill speeds from Strata history / slots
+    tok_hist = hist.get("tok_s") or []
+    live_decode_tps = float(tok_hist[-1]) if tok_hist else sum(float(sl.get("tok_s") or 0.0) for sl in slots)
+    pre_hist = hist.get("prefill_tok_s_mean") or []
+    live_prefill_tps = float(pre_hist[-1]) if pre_hist and live.get("state") == "reading" else 0.0
+
+    # Cumulative completed + in-flight token counts & prefix reuse
+    comp_gen = sum(float(r.get("output_tokens") or 0) for r in reqs) + sum(float(sl.get("generated") or 0) for sl in slots)
+    comp_prompt = sum(float(r.get("prompt_tokens") or 0) for r in reqs)
+    comp_reused = sum(float(r.get("reused") or 0) for r in reqs)
+
+    put("vllm:num_requests_running", active_slots)
+    put("vllm:num_requests_waiting", waiting)
+    put("vllm:kv_cache_usage_perc", min(1.0, max(0.0, kv_ratio)))
+    put("vllm:generation_tokens_total", comp_gen, "counter")
+    put("vllm:prompt_tokens_total", comp_prompt, "counter")
+    put("vllm:prefix_cache_hits_total", comp_reused, "counter")
+    put("vllm:prefix_cache_queries_total", comp_prompt, "counter")
+    put("strata:live_decode_tps", live_decode_tps)
+    put("strata:live_prefill_tps", live_prefill_tps)
+    put("strata:used_kv_tokens", used_kv_tokens)
+    put("strata:active_slots", active_slots)
+    put("strata:total_slots", batch_slots)
+
+    if total_kv_cap > 0:
+        put(
+            "vllm:cache_config_info",
+            1.0,
+            "gauge",
+            {
+                "kv_cache_size_tokens": str(total_kv_cap),
+                "cache_dtype": f"strata-{eng.get('kv', 'int8')}",
+            },
+        )
+
+    return ScrapeSnapshot(
+        timestamp=timestamp,
+        families=families,
+        flat=flat,
+        model_name=model_name,
+    )
+
+
 def parse_prometheus_text(text: str, timestamp: float) -> ScrapeSnapshot:
+    strata_snap = _parse_strata_json(text, timestamp)
+    if strata_snap is not None:
+        return strata_snap
+
     families: Dict[str, MetricFamily] = {}
     flat: Dict[Tuple[str, Tuple[Tuple[str, str], ...]], float] = {}
     model_name = ""

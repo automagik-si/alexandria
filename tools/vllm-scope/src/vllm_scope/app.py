@@ -703,6 +703,9 @@ class VLLMScopeApp(App[None]):
 
         decode_tps = rate_between(curr, prev, "vllm:generation_tokens_total")
         prefill_tps = rate_between(curr, prev, "vllm:prompt_tokens_total")
+        if "strata:live_decode_tps" in curr.families:
+            decode_tps = curr.sum_metric("strata:live_decode_tps")
+            prefill_tps = curr.sum_metric("strata:live_prefill_tps")
 
         # Estimate active chunked prefill speed from KV cache growth (vLLM V1 buffers prompt_tokens_total until prefill ends)
         cfg_samples = curr.samples_of("vllm:cache_config_info")
