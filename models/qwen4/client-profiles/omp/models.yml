@@ -1,0 +1,35 @@
+# Ready-to-use `omp` client profile for local Qwen4-35B-A3B.
+# Uses `reasoningContentField: reasoning_content` (emitted by Strata, SGLang
+# `--reasoning-parser qwen4`, and llama.cpp `--reasoning-format deepseek`),
+# native `high` reasoning effort, and `maxTokens: 65536` to avoid truncation
+# on long thinking + multi-turn tool-calling sessions.
+providers:
+  local-qwen4:
+    baseUrl: http://127.0.0.1:8000/v1
+    api: openai-completions
+    auth: none
+    compat:
+      reasoningContentField: reasoning_content
+      supportsReasoningEffort: true
+      supportsUsageInStreaming: true
+      supportsDeveloperRole: false
+      supportsStore: false
+      maxTokensField: max_tokens
+    models:
+      - id: Qwen/Qwen4-35B-A3B
+        name: Qwen4-35B-A3B (Local)
+        contextWindow: 262144  # Use 131072 when running the SGLang NVFP4 131k profile
+        maxTokens: 65536
+        reasoning: true
+        supportsTools: true
+        input:
+          - text
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high, xhigh]
+          defaultLevel: high
+        cost:
+          input: 0
+          output: 0
+          cacheRead: 0
+          cacheWrite: 0

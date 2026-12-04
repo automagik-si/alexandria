@@ -1,0 +1,47 @@
+diff --git a/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py b/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py
+index e82b94e..6621cb5 100644
+--- a/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py
++++ b/python/sglang/srt/layers/attention/qwen_sparse_attn_backend.py
+@@ -2450,7 +2450,14 @@ class QwenSparseAttnBackend(AttentionBackend):
+             k_scales=None if kv_scales is None else kv_scales[0],
+             v_scales=None if kv_scales is None else kv_scales[1],
+         )
+-        if is_hip():
++        import os as _os
++        _use_triton_packed = is_hip() or _os.environ.get("SGLANG_QSA_TRITON_PACKED", "0") == "1"
++        if not _use_triton_packed and torch.cuda.is_available() and torch.cuda.get_device_capability() < (9, 0):
++            try:
++                import flash_attn  # noqa: F401
++            except ImportError:
++                _use_triton_packed = True
++        if _use_triton_packed:
+             relative_indices = torch.arange(
+                 topk, dtype=torch.int32, device=q.device
+             ).expand(batch, -1)
+diff --git a/python/sglang/srt/speculative/dflash_worker_v2.py b/python/sglang/srt/speculative/dflash_worker_v2.py
+index ffbd372..5a470a5 100644
+--- a/python/sglang/srt/speculative/dflash_worker_v2.py
++++ b/python/sglang/srt/speculative/dflash_worker_v2.py
+@@ -1061,7 +1061,8 @@ class DFlashWorkerV2(BaseSpecWorker):
+                     self.gpu_id,
+                     group=get_parallel().tp_group,
+                 )
+-                if available_mem < 1.0:
++                _min_draft_cg_gb = float(os.environ.get("SGLANG_DFLASH_DRAFT_CG_MIN_GB", "1.0"))
++                if available_mem < _min_draft_cg_gb:
+                     capture_decode_cuda_graph = False
+                     logger.warning(
+                         "Disable DFLASH draft cuda graph because only %.2f GB GPU "
+diff --git a/python/sglang/srt/speculative/eagle_worker_v2.py b/python/sglang/srt/speculative/eagle_worker_v2.py
+index 1b1734e..f5f4645 100644
+--- a/python/sglang/srt/speculative/eagle_worker_v2.py
++++ b/python/sglang/srt/speculative/eagle_worker_v2.py
+@@ -266,7 +266,7 @@ class EagleDraftWorker(EagleDraftWorkerBase):
+         """Under embedding replication the draft loads its own full embedding table on
+         every rank. Share the target's now, so that copy is freed before the scheduler
+         sizes the KV pool instead of after."""
+-        if envs.SGLANG_ENABLE_EMBED_REPLICATION.get():
++        if True:  # Free duplicate draft embed/lm_head before KV pool sizing
+             self._share_target_embed_and_head()
+ 
+     def _share_target_embed_and_head(self):
