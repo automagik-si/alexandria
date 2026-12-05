@@ -34,9 +34,13 @@ def load_spec(spec_ref: str) -> dict[str, Any]:
 
 
 def default_spec_path() -> str:
-    candidate = Path(__file__).resolve().parents[2] / "canaries.json"
-    if candidate.is_file():
-        return str(candidate)
+    here = Path(__file__).resolve()
+    candidates = [here.parent / "canaries.json"]
+    if len(here.parents) > 2:
+        candidates.append(here.parents[2] / "canaries.json")
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
     return "https://raw.githubusercontent.com/namastex888/inference-recipes/main/canaries.json"
 
 
