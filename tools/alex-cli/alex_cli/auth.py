@@ -1,41 +1,51 @@
-"""Automagik ID (https://id.automagik.si) OAuth2 + PKCE S256 login & Alex key provisioning.
+"""Automagik ID (https://id.automagik.si) device login & Alex API key provisioning.
 
-Supports two smooth paths:
-1. Browser SSO via Automagik ID OIDC PKCE (`https://id.automagik.si/.well-known/openid-configuration`)
-   with an ephemeral `http://127.0.0.1:<port>/callback` listener, fetching userinfo and exchanging
-   the Automagik ID token at `https://llm.automagik.si` (override via `ALEX_KEY_EXCHANGE_URL`) for a
-   personal Alex API key (starting immediately on zero-friction `alex-free` / `alex`).
-2. Direct token onboarding (`--api-key` or interactive browser-assisted paste from
-   `https://llm.automagik.si`) so users can launch right away even in headless/SSH terminals or
-   before a dedicated public OIDC client_id is activated.
+Primary flow (zero client_secret on CLI, works locally AND over SSH):
+  1. `POST https://llm.automagik.si/oidc/cli/device` -> returns `device_code`, `user_code`,
+     and `verification_uri_complete`.
+  2. Browser opens `verification_uri_complete` -> user completes Automagik ID SSO
+     (`id.automagik.si`, scopes `openid profile offline_access`, base claims `sub`/`name`/`picture`
+     with zero email required by design).
+  3. `llm-auth-gate` upserts the user by `sub`, provisions their personal LiteLLM virtual key
+     server-side, and `POST https://llm.automagik.si/oidc/cli/device/poll` returns
+     `{status: "approved", api_key, base_url, user_id, name, picture, role}`.
+
+Fallback flows:
+  - Live portal onboarding (`https://llm.automagik.si`): signing in once via Automagik ID
+    auto-provisions `default-api-key` in the dashboard immediately (`alex login --api-key ...`).
+  - Standard RFC 7636 PKCE (`S256`) helpers preserved for direct public OIDC clients.
 """
 
 from __future__ import annotations
 
 import base64
 import hashlib
-import html
-import http.server
 import json
 import os
 import secrets
-import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
+from . import __version__
 from .config import (
-    DEFAULT_CLIENT_ID,
+    DEFAULT_API_BASE,
+    DEFAULT_DEVICE_POLL_URL,
+    DEFAULT_DEVICE_START_URL,
     DEFAULT_DISCOVERY_URL,
-    DEFAULT_KEY_EXCHANGE_URL,
     DEFAULT_PORTAL_URL,
 )
 
-USER_AGENT = "alex-cli/0.1 (+https://github.com/automagik-si/alexandria)"
+USER_AGENT = f"alex-cli/{__version__} (+https://github.com/automagik-si/alexandria)"
+
+
+class DeviceFlowUnavailableError(RuntimeError):
+    """Raised when the gateway has not enabled /oidc/cli/device yet (HTTP 404/405/501)."""
 
 
 @dataclass
@@ -51,6 +61,30 @@ def generate_pkce() -> PkcePair:
     digest = hashlib.sha256(verifier.encode("ascii")).digest()
     challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
     return PkcePair(verifier=verifier, challenge=challenge, method="S256")
+
+
+def build_authorize_url(
+    authorization_endpoint: str,
+    *,
+    client_id: str,
+    redirect_uri: str,
+    pkce: PkcePair,
+    state: str,
+    scope: str = "openid profile offline_access",
+    prompt: str | None = None,
+) -> str:
+    params: dict[str, str] = {
+        "response_type": "code",
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "scope": scope,
+        "state": state,
+        "code_challenge": pkce.challenge,
+        "code_challenge_method": pkce.method,
+    }
+    if prompt:
+        params["prompt"] = prompt
+    return f"{authorization_endpoint}?{urllib.parse.urlencode(params)}"
 
 
 def http_json(
@@ -95,199 +129,112 @@ def discover_oidc(discovery_url: str = DEFAULT_DISCOVERY_URL) -> dict[str, Any]:
     return payload
 
 
-def build_authorize_url(
-    authorization_endpoint: str,
-    *,
-    client_id: str,
-    redirect_uri: str,
-    pkce: PkcePair,
-    state: str,
-    scope: str = "openid profile offline_access",
-    prompt: str | None = None,
-) -> str:
-    params: dict[str, str] = {
-        "response_type": "code",
-        "client_id": client_id,
-        "redirect_uri": redirect_uri,
-        "scope": scope,
-        "state": state,
-        "code_challenge": pkce.challenge,
-        "code_challenge_method": pkce.method,
-    }
-    if prompt:
-        params["prompt"] = prompt
-    return f"{authorization_endpoint}?{urllib.parse.urlencode(params)}"
-
-
 @dataclass
-class OidcLoginResult:
-    access_token: str
-    refresh_token: str
-    id_token: str
+class DeviceLoginResult:
+    api_key: str
+    base_url: str
+    user_id: str
     subject: str
-    email: str
     name: str
     picture: str
-    api_key: str
+    role: str
     key_source: str
     issued_at: str
 
 
-def run_browser_pkce_login(
+def run_device_login(
     *,
-    client_id: str = DEFAULT_CLIENT_ID,
-    discovery_url: str = DEFAULT_DISCOVERY_URL,
-    key_exchange_url: str | None = None,
+    device_start_url: str | None = None,
+    device_poll_url: str | None = None,
     open_browser: bool = True,
-    timeout_s: float = 180.0,
     create_account: bool = False,
-) -> OidcLoginResult:
-    """Run Automagik ID OAuth2 + PKCE S256 login on an ephemeral localhost callback."""
-    oidc = discover_oidc(discovery_url)
-    pkce = generate_pkce()
-    state = secrets.token_urlsafe(24)
+    http_fn: Callable[..., tuple[int, dict[str, Any]]] = http_json,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    monotonic_fn: Callable[[], float] = time.monotonic,
+    on_prompt: Callable[[str, str], None] | None = None,
+) -> DeviceLoginResult:
+    """Authenticate via Automagik ID through llm-auth-gate's /oidc/cli/device flow."""
+    start_url = device_start_url or os.environ.get("ALEX_DEVICE_START_URL", DEFAULT_DEVICE_START_URL)
+    poll_url = device_poll_url or os.environ.get("ALEX_DEVICE_POLL_URL", DEFAULT_DEVICE_POLL_URL)
 
-    result_box: dict[str, str] = {}
-    done = threading.Event()
+    body: dict[str, Any] = {"client": "alex-cli", "client_version": __version__}
+    if create_account:
+        body["prompt"] = "create"
 
-    class CallbackHandler(http.server.BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
-            return
+    status, start_payload = http_fn(start_url, method="POST", json_body=body)
+    if status in (404, 405, 501):
+        raise DeviceFlowUnavailableError(f"Device login endpoint returned HTTP {status} at {start_url}")
+    if status != 200 or not start_payload.get("device_code"):
+        raise RuntimeError(f"Device login initiation failed ({status}): {start_payload}")
 
-        def do_GET(self) -> None:  # noqa: N802
-            parsed = urllib.parse.urlparse(self.path)
-            if parsed.path != "/callback":
-                self.send_response(404)
-                self.end_headers()
-                return
-            qs = urllib.parse.parse_qs(parsed.query)
-            if "error" in qs:
-                result_box["error"] = qs.get("error_description", qs["error"])[0]
-                body = (
-                    "<html><body style='font-family:system-ui;background:#F7F5EF;color:#15261D;padding:40px'>"
-                    "<h2>Automagik ID sign-in did not complete</h2>"
-                    f"<p>{html.escape(result_box['error'])}</p>"
-                    "<p>You can close this tab and return to your terminal.</p></body></html>"
-                )
-            elif qs.get("state", [""])[0] != state:
-                result_box["error"] = "OAuth state mismatch"
-                body = "<html><body><h2>State mismatch</h2></body></html>"
-            else:
-                result_box["code"] = qs.get("code", [""])[0]
-                body = (
-                    "<html><body style='font-family:system-ui;background:#F7F5EF;color:#15261D;padding:40px'>"
-                    "<h2 style='color:#2E6B4B'>Welcome to Alex (Alexandria)</h2>"
-                    "<p>Automagik ID sign-in succeeded. You can close this tab and return to your terminal.</p>"
-                    "</body></html>"
-                )
-            raw = body.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-            done.set()
-
-    server = http.server.HTTPServer(("127.0.0.1", 0), CallbackHandler)
-    port = server.server_address[1]
-    redirect_uri = f"http://127.0.0.1:{port}/callback"
-
-    auth_url = build_authorize_url(
-        oidc["authorization_endpoint"],
-        client_id=client_id,
-        redirect_uri=redirect_uri,
-        pkce=pkce,
-        state=state,
-        prompt="create" if create_account else None,
+    device_code = str(start_payload["device_code"])
+    user_code = str(start_payload.get("user_code", ""))
+    verify_uri = str(
+        start_payload.get("verification_uri_complete")
+        or start_payload.get("verification_uri")
+        or DEFAULT_PORTAL_URL
     )
+    interval = max(1.0, float(start_payload.get("interval", 2.0)))
+    expires_in = max(30.0, float(start_payload.get("expires_in", 600.0)))
 
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        print(f"\nOpening Automagik ID sign-in in your browser:\n  {auth_url}\n")
-        if open_browser:
-            webbrowser.open(auth_url)
-        if not done.wait(timeout=timeout_s):
-            raise RuntimeError("Timed out waiting for Automagik ID browser callback.")
-    finally:
-        server.shutdown()
-        server.server_close()
+    if on_prompt is not None:
+        on_prompt(verify_uri, user_code)
+    else:
+        print("\nSign in with Automagik ID to activate your Alex token:")
+        print(f"  Open: {verify_uri}")
+        if user_code:
+            print(f"  Code: {user_code}")
+        print("\nWaiting for browser approval (works over SSH too)...")
 
-    if "error" in result_box:
-        raise RuntimeError(f"Automagik ID returned an error: {result_box['error']}")
-    code = result_box.get("code", "")
-    if not code:
-        raise RuntimeError("Automagik ID callback did not include an authorization code.")
+    if open_browser:
+        try:
+            webbrowser.open(verify_uri)
+        except Exception:
+            pass
 
-    token_status, token_payload = http_json(
-        oidc["token_endpoint"],
-        method="POST",
-        form_body={
-            "grant_type": "authorization_code",
-            "client_id": client_id,
-            "code": code,
-            "redirect_uri": redirect_uri,
-            "code_verifier": pkce.verifier,
-        },
-    )
-    if token_status != 200 or "access_token" not in token_payload:
-        raise RuntimeError(f"Token exchange failed ({token_status}): {token_payload}")
-
-    access_token = str(token_payload.get("access_token", ""))
-    refresh_token = str(token_payload.get("refresh_token", ""))
-    id_token = str(token_payload.get("id_token", ""))
-
-    # Fetch basic identity claims (minimal: sub, name, picture, email if present)
-    subject, email, name, picture = "", "", "", ""
-    userinfo_url = oidc.get("userinfo_endpoint")
-    if userinfo_url and access_token:
-        ui_status, ui = http_json(userinfo_url, headers={"Authorization": f"Bearer {access_token}"})
-        if ui_status == 200:
-            subject = str(ui.get("sub", ""))
-            email = str(ui.get("email", ""))
-            name = str(ui.get("name", "") or ui.get("given_name", ""))
-            picture = str(ui.get("picture", ""))
-
-    # Exchange Automagik ID token for a personal Alex virtual API key when gateway supports it
-    exchange_endpoint = key_exchange_url or os.environ.get("ALEX_KEY_EXCHANGE_URL", DEFAULT_KEY_EXCHANGE_URL)
-    api_key = ""
-    key_source = "automagik_id_oidc"
-    if exchange_endpoint and access_token:
-        ex_status, ex_payload = http_json(
-            exchange_endpoint,
+    deadline = monotonic_fn() + expires_in
+    while monotonic_fn() < deadline:
+        sleep_fn(interval)
+        p_status, p_payload = http_fn(
+            poll_url,
             method="POST",
-            headers={"Authorization": f"Bearer {access_token}"},
-            json_body={"client": "alex-cli", "default_tier": "alex-free"},
+            json_body={"device_code": device_code},
         )
-        if ex_status in (200, 201):
-            candidate = str(ex_payload.get("api_key") or ex_payload.get("key") or ex_payload.get("token") or "")
-            if candidate:
-                api_key = candidate
-                key_source = "automagik_id_key_exchange"
+        state = str(p_payload.get("status") or p_payload.get("error") or "").lower()
 
-    if not api_key:
-        # Use Automagik ID bearer token directly when gateway accepts OIDC JWT, or prompt user for key
-        api_key = access_token
+        if p_status == 200 and (state in ("", "approved", "complete") and p_payload.get("api_key")):
+            return DeviceLoginResult(
+                api_key=str(p_payload["api_key"]),
+                base_url=str(p_payload.get("base_url") or DEFAULT_API_BASE),
+                user_id=str(p_payload.get("user_id") or p_payload.get("sub") or ""),
+                subject=str(p_payload.get("sub") or p_payload.get("user_id") or ""),
+                name=str(p_payload.get("name") or ""),
+                picture=str(p_payload.get("picture") or ""),
+                role=str(p_payload.get("role") or ""),
+                key_source="llm_auth_gate_device",
+                issued_at=datetime.now(timezone.utc).isoformat(),
+            )
 
-    return OidcLoginResult(
-        access_token=access_token,
-        refresh_token=refresh_token,
-        id_token=id_token,
-        subject=subject,
-        email=email,
-        name=name,
-        picture=picture,
-        api_key=api_key,
-        key_source=key_source,
-        issued_at=datetime.now(timezone.utc).isoformat(),
-    )
+        if p_status in (202, 428) or state in ("authorization_pending", "pending"):
+            continue
+        if state == "slow_down":
+            interval += 2.0
+            continue
+        if p_status == 410 or state in ("expired", "expired_token"):
+            raise RuntimeError("Automagik ID login code expired. Run `alex login` to try again.")
+        if p_status == 403 or state in ("denied", "access_denied"):
+            raise RuntimeError("Automagik ID login was denied in the browser.")
+        raise RuntimeError(f"Unexpected response while polling device login ({p_status}): {p_payload}")
+
+    raise RuntimeError("Timed out waiting for Automagik ID approval. Run `alex login` again.")
 
 
 def portal_token_instructions(portal_url: str = DEFAULT_PORTAL_URL) -> str:
     return (
-        f"Sign in with Automagik ID at {portal_url} (SSO via https://id.automagik.si) "
-        "to view or create your personal Alex API key, then pass it to:\n"
-        "  alex login --api-key <your-alex-key>"
+        f"1. Open {portal_url} and sign in with Automagik ID (https://id.automagik.si).\n"
+        "   First sign-in automatically provisions your personal `default-api-key`.\n"
+        "2. Copy your key and run:\n"
+        "   alex login --api-key <your-alex-key>"
     )
 
 

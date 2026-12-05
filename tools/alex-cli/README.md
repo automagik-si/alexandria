@@ -18,8 +18,9 @@ Or from a local clone:
 
 ## How It Works
 
-1. **Zero-Friction Sign-In (`alex login`):**
-   - Opens **Automagik ID** (`https://id.automagik.si`) OAuth2 + PKCE (`S256`) on an ephemeral localhost callback (`--create` goes straight to account creation), fetches your identity claims, and exchanges for an Alex API key on `https://llm.automagik.si` (or pass `--api-key <key>` in headless/SSH environments).
+1. **Zero-Friction Sign-In (`alex login` — works locally AND over SSH):**
+   - Uses `llm-auth-gate`'s **Device Authorization Flow** (`POST https://llm.automagik.si/oidc/cli/device` → browser Automagik ID SSO on `https://id.automagik.si` with `openid profile offline_access`, **no email required by design** and **zero `client_secret` on the CLI** → `POST /oidc/cli/device/poll` receives your server-provisioned personal Alex API key).
+   - Works immediately today via `https://llm.automagik.si` too: 1 sign-in with Automagik ID auto-provisions your `default-api-key` in the dashboard (`alex login --api-key <key>`).
    - Starts immediately on zero-waste **`alex-free`** (`$0.00`) and the full **`alex-*`** roster.
    - Credentials are stored locally at `~/.config/alex/credentials.json` (`chmod 0600`) — **never written into harness YAML configs**.
 2. **Pick Your Preferred Harness (Realism Mark Parity):**

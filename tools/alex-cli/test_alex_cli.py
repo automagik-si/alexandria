@@ -15,7 +15,12 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from alex_cli.auth import build_authorize_url, generate_pkce
+from alex_cli.auth import (
+    DeviceFlowUnavailableError,
+    build_authorize_url,
+    generate_pkce,
+    run_device_login,
+)
 from alex_cli.cli import main as cli_main
 from alex_cli.config import (
     AlexCredentials,
@@ -46,6 +51,82 @@ class AlexCliTests(unittest.TestCase):
         self.assertIn("code_challenge_method=S256", url)
         self.assertIn("prompt=create", url)
         self.assertIn("client_id=alex-cli", url)
+
+    def test_device_flow_pending_to_approved_and_error_states(self) -> None:
+        calls: list[tuple[str, str]] = []
+        responses = [
+            (
+                200,
+                {
+                    "device_code": "dev-code-1",
+                    "user_code": "ALEX-4242",
+                    "verification_uri": "https://llm.automagik.si/oidc/cli/verify",
+                    "verification_uri_complete": "https://llm.automagik.si/oidc/cli/verify?code=ALEX-4242",
+                    "expires_in": 300,
+                    "interval": 1,
+                },
+            ),
+            (202, {"status": "authorization_pending"}),
+            (
+                200,
+                {
+                    "status": "approved",
+                    "api_key": "test-device-key-4242",
+                    "base_url": "https://llm.automagik.si/v1",
+                    "user_id": "sub_12345",
+                    "name": "Maria",
+                    "picture": "https://example.org/avatar.png",
+                    "role": "member",
+                },
+            ),
+        ]
+
+        def fake_http(url: str, *, method: str = "GET", **_kwargs: object) -> tuple[int, dict[str, object]]:
+            calls.append((method, url))
+            return responses.pop(0)
+
+        shown: list[tuple[str, str]] = []
+        clock = [0.0]
+
+        def fake_sleep(dt: float) -> None:
+            clock[0] += dt
+
+        res = run_device_login(
+            open_browser=False,
+            http_fn=fake_http,
+            sleep_fn=fake_sleep,
+            monotonic_fn=lambda: clock[0],
+            on_prompt=lambda uri, code: shown.append((uri, code)),
+        )
+        self.assertEqual(res.api_key, "test-device-key-4242")
+        self.assertEqual(res.user_id, "sub_12345")
+        self.assertEqual(res.name, "Maria")
+        self.assertEqual(res.key_source, "llm_auth_gate_device")
+        self.assertEqual(shown, [("https://llm.automagik.si/oidc/cli/verify?code=ALEX-4242", "ALEX-4242")])
+        self.assertEqual(len(calls), 3)
+
+        # 404 from /oidc/cli/device raises DeviceFlowUnavailableError for clean portal fallback
+        with self.assertRaises(DeviceFlowUnavailableError):
+            run_device_login(
+                open_browser=False,
+                http_fn=lambda *_a, **_kw: (404, {"error": "not_found"}),
+                sleep_fn=lambda _dt: None,
+                monotonic_fn=lambda: 0.0,
+            )
+
+        # 410 expired cleanly stops polling
+        exp_responses = [
+            (200, {"device_code": "dev-2", "user_code": "ALEX-9999", "expires_in": 60, "interval": 1}),
+            (410, {"status": "expired"}),
+        ]
+        with self.assertRaises(RuntimeError):
+            run_device_login(
+                open_browser=False,
+                http_fn=lambda *_a, **_kw: exp_responses.pop(0),
+                sleep_fn=lambda _dt: None,
+                monotonic_fn=lambda: 0.0,
+                on_prompt=lambda _u, _c: None,
+            )
 
     def test_credentials_saved_with_0600_permissions(self) -> None:
         with tempfile.TemporaryDirectory() as td:

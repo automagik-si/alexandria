@@ -22,13 +22,14 @@ from typing import Sequence
 
 from . import __version__
 from .auth import (
+    DeviceFlowUnavailableError,
     portal_token_instructions,
     probe_live_models,
-    run_browser_pkce_login,
+    run_device_login,
 )
 from .config import (
-    DEFAULT_CLIENT_ID,
     DEFAULT_MODEL,
+    DEFAULT_PORTAL_URL,
     AlexConfig,
     AlexCredentials,
     clear_credentials,
@@ -140,23 +141,24 @@ def _cmd_login(args: argparse.Namespace, base_dir: Path | None = None) -> int:
 
     if not args.manual:
         try:
-            res = run_browser_pkce_login(
-                client_id=args.client_id or os.environ.get("ALEX_OIDC_CLIENT_ID", cfg.client_id or DEFAULT_CLIENT_ID),
-                key_exchange_url=args.key_exchange_url,
+            res = run_device_login(
+                device_start_url=args.device_url,
+                device_poll_url=args.poll_url,
                 open_browser=not args.no_browser,
                 create_account=args.create,
             )
             creds = AlexCredentials(
                 api_key=res.api_key,
                 key_source=res.key_source,
-                access_token=res.access_token,
-                refresh_token=res.refresh_token,
-                id_token=res.id_token,
                 subject=res.subject,
-                email=res.email,
+                user_id=res.user_id,
+                role=res.role,
                 issued_at=res.issued_at,
             )
             save_credentials(creds, base_dir)
+            if res.base_url and res.base_url != cfg.api_base:
+                cfg.api_base = res.base_url
+                save_config(cfg, base_dir)
             if res.subject:
                 profile.subject = res.subject
             if res.name or res.picture:
@@ -165,15 +167,23 @@ def _cmd_login(args: argparse.Namespace, base_dir: Path | None = None) -> int:
                     avatar=res.picture or None,
                 )
             save_profile(profile, base_dir)
-            who = res.name or res.email or res.subject or "Automagik ID user"
+            who = res.name or res.user_id or res.subject or "Automagik ID user"
             print(f"Signed in as {who} via Automagik ID ({res.key_source}).")
             if not args.skip_profile_prompt:
                 _prompt_optional_identity(profile, base_dir)
             return 0
-        except Exception as exc:
-            print(f"Automagik ID browser PKCE did not complete ({exc}).", file=sys.stderr)
-            print(portal_token_instructions(), file=sys.stderr)
+        except DeviceFlowUnavailableError:
+            print(
+                f"CLI device flow is rolling out on {DEFAULT_PORTAL_URL}; falling back to portal sign-in.",
+                file=sys.stderr,
+            )
             if not _is_interactive():
+                print(portal_token_instructions(), file=sys.stderr)
+                return 1
+        except Exception as exc:
+            print(f"Automagik ID device sign-in did not complete ({exc}).", file=sys.stderr)
+            if not _is_interactive():
+                print(portal_token_instructions(), file=sys.stderr)
                 return 1
 
     if not _is_interactive():
@@ -394,8 +404,8 @@ def _cmd_launch(args: argparse.Namespace, extra_args: list[str], base_dir: Path 
         print("Welcome to Alex — let's sign you in with Automagik ID first (takes seconds, starts on alex-free).")
         login_ns = argparse.Namespace(
             api_key=None,
-            client_id=None,
-            key_exchange_url=None,
+            device_url=None,
+            poll_url=None,
             no_browser=False,
             manual=False,
             create=False,
@@ -481,13 +491,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command")
 
-    p_login = sub.add_parser("login", help="Sign in with Automagik ID (OAuth2 PKCE) or save an Alex API key")
+    p_login = sub.add_parser("login", help="Sign in with Automagik ID (device flow, works over SSH) or save an Alex API key")
     p_login.add_argument("--api-key", help="Save an Alex API key directly (headless / CI friendly)")
-    p_login.add_argument("--client-id", help="Override Automagik ID OIDC client_id")
-    p_login.add_argument("--key-exchange-url", help="Override Alex key-exchange endpoint")
-    p_login.add_argument("--no-browser", action="store_true", help="Print login URL without opening a browser")
-    p_login.add_argument("--manual", action="store_true", help="Skip browser PKCE and paste an API key directly")
-    p_login.add_argument("--create", action="store_true", help="Open Automagik ID directly on account creation")
+    p_login.add_argument("--device-url", help="Override /oidc/cli/device initiation URL")
+    p_login.add_argument("--poll-url", help="Override /oidc/cli/device/poll URL")
+    p_login.add_argument("--no-browser", action="store_true", help="Print verification URL without opening a browser")
+    p_login.add_argument("--manual", action="store_true", help="Skip device flow and paste an API key from https://llm.automagik.si")
+    p_login.add_argument("--create", action="store_true", help="Request Automagik ID account creation prompt")
     p_login.add_argument("--skip-profile-prompt", action="store_true", help="Skip optional name/avatar prompt")
 
     sub.add_parser("logout", help="Remove locally saved Alex credentials")

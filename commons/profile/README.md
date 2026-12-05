@@ -7,13 +7,13 @@ This document defines how Alexandria and Automagik grow an open public community
 ## The Three Stages
 
 1. **Stage 0 — `minimal` (Zero Friction):**
-   - A person signs up or signs in via **Automagik ID** (`https://id.automagik.si`) — no multi-page questionnaire, no credit card wall.
+   - A person signs up or signs in via **Automagik ID** (`https://id.automagik.si` — scopes `openid profile offline_access`; base claims `sub`, `name`, `picture`, **zero email required by design**) — no multi-page questionnaire, no credit card wall.
    - They immediately receive an Alex API token backed by work-conserving **`alex-free`** (`$0.00`) and are forwarded straight into their preferred coding harness (`omp`, `claude`, or `dsh`) via [`tools/alex-cli/`](../../tools/alex-cli/README.md).
 2. **Stage 1 — `identity` (Gentle, Optional):**
    - Whenever they choose, they can add a display name, avatar (emoji or image URL), and preferred language (`alex profile set --name ... --avatar ... --lang pt-BR`). Never required to use Alex.
 3. **Stage 2 — `living` (Natural Conversational Evolution):**
    - As people talk naturally with Alex via Automagik, they voluntarily share context over time (preferred stack, role, timezone, communication style).
-   - Alex can gently propose and store those traits inside the user's **own private profile** (`~/.config/alex/profile.json` and, when synced, their own Automagik ID account) — always recording *what* was learned, *when*, and *from where*.
+   - Alex can gently propose and store those traits inside the user's **own private profile** (`~/.config/alex/profile.json` locally and, when synced, in the user's private **Akasha** product profile — **never** in the Arca compute kernel and **never** in auth tables), always recording *what* was learned, *when*, and *from where*.
 
 ## Hard Privacy & Control Invariants
 
