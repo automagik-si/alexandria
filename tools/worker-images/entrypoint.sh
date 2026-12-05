@@ -1,0 +1,273 @@
+#!/usr/bin/env bash
+# Unified fail-fast worker entrypoint for pre-baked Arca / Jerry GPU worker images.
+# 1. Fail-fast CUDA driver check (cuInit(0) == 0 + VRAM floor) -> exits 42 on broken cloud host
+# 2. Fast weight sync via hf_transfer into persistent /data volume (skips if cached)
+# 3. Launches exact verified recipe flags for SGLang (SM80/89/120) or Strata (SM80/89/120)
+set -euo pipefail
+
+RECIPE_ID="${RECIPE_ID:-}"
+PORT="${PORT:-8000}"
+HOST="${HOST:-0.0.0.0}"
+DATA_DIR="${DATA_DIR:-/data}"
+SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-Qwen/Qwen4-35B-A3B}"
+MIN_VRAM_GIB="${MIN_VRAM_GIB:-15}"
+
+export HF_HUB_ENABLE_HF_TRANSFER="${HF_HUB_ENABLE_HF_TRANSFER:-1}"
+export TORCHINDUCTOR_CACHE_DIR="${TORCHINDUCTOR_CACHE_DIR:-/opt/jit-cache/inductor}"
+export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-/opt/jit-cache/triton}"
+
+log() {
+  echo "[arca-worker $(date -u +%H:%M:%SZ)] $*"
+}
+
+resolve_chat_template_args() {
+  local model_dir="$1"
+  CHAT_TEMPLATE_ARGS=()
+  if [[ -n "${CHAT_TEMPLATE:-}" && -f "${CHAT_TEMPLATE}" ]]; then
+    CHAT_TEMPLATE_ARGS=(--chat-template "$CHAT_TEMPLATE")
+  elif [[ -f "$model_dir/tokenizer-compat/chat_template.jinja" ]]; then
+    CHAT_TEMPLATE_ARGS=(--chat-template "$model_dir/tokenizer-compat/chat_template.jinja")
+  elif [[ -f "$model_dir/chat_template.jinja" ]]; then
+    CHAT_TEMPLATE_ARGS=(--chat-template "$model_dir/chat_template.jinja")
+  fi
+}
+
+# 1. Fail-fast cuInit(0) + GPU VRAM verification (catches broken cloud hosts in <5s)
+log "Running fail-fast cuInit(0) and GPU VRAM check (min=${MIN_VRAM_GIB} GiB)..."
+python3 - <<PY || { log "FATAL: cuInit/GPU check failed (exit 42)"; exit 42; }
+import ctypes, subprocess, sys
+
+lib = ctypes.CDLL("libcuda.so.1")
+rc = lib.cuInit(0)
+if rc != 0:
+    print(f"cuInit(0) failed with CUDA error {rc}", file=sys.stderr)
+    sys.exit(42)
+
+out = subprocess.check_output(
+    ["nvidia-smi", "--query-gpu=index,name,memory.total,compute_cap", "--format=csv,noheader,nounits"],
+    text=True,
+).strip()
+if not out:
+    print("nvidia-smi returned no GPUs", file=sys.stderr)
+    sys.exit(42)
+
+min_mib = int("${MIN_VRAM_GIB}") * 1024 * 0.92
+for line in out.splitlines():
+    parts = [p.strip() for p in line.split(",")]
+    print(f"GPU {parts[0]}: {parts[1]} | {parts[2]} MiB | SM {parts[3]}")
+    if float(parts[2]) < min_mib:
+        print(f"VRAM {parts[2]} MiB below required floor {min_mib:.0f} MiB", file=sys.stderr)
+        sys.exit(42)
+PY
+
+if [[ -z "$RECIPE_ID" ]]; then
+  log "ERROR: RECIPE_ID env var is required."
+  exit 2
+fi
+
+mkdir -p "$DATA_DIR" "$TORCHINDUCTOR_CACHE_DIR" "$TRITON_CACHE_DIR"
+
+log "Launching recipe: $RECIPE_ID on ${HOST}:${PORT} (served_model=${SERVED_MODEL_NAME})"
+
+case "$RECIPE_ID" in
+  qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv)
+    MODEL_DIR="${MODEL_DIR:-$DATA_DIR/Qwen4-35B-A3B-NVFP4}"
+    if [[ ! -f "$MODEL_DIR/config.json" ]]; then
+      log "Downloading RadixArk/Qwen4-35B-A3B-NVFP4 into $MODEL_DIR ..."
+      huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
+    fi
+    resolve_chat_template_args "$MODEL_DIR"
+    export TRITON_NO_PDL=1
+    export SGLANG_QSA_TRITON_PACKED=1
+    export SGLANG_ENABLE_JIT_DEEPGEMM=0
+    exec python3 -m sglang.launch_server \
+      --model-path "$MODEL_DIR" \
+      --served-model-name "$SERVED_MODEL_NAME" \
+      --host "$HOST" --port "$PORT" \
+      --tp 1 \
+      --kv-cache-dtype bfloat16 \
+      --mamba-ssm-dtype bfloat16 \
+      --mem-fraction-static 0.88 \
+      --context-length 131072 \
+      --disable-prefill-cuda-graph \
+      --trust-remote-code \
+      --enable-metrics \
+      "${CHAT_TEMPLATE_ARGS[@]}"
+    ;;
+
+  qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128)
+    MODEL_DIR="${MODEL_DIR:-$DATA_DIR/Qwen4-35B-A3B-NVFP4}"
+    if [[ ! -f "$MODEL_DIR/config.json" ]]; then
+      log "Downloading RadixArk/Qwen4-35B-A3B-NVFP4 into $MODEL_DIR ..."
+      huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
+    fi
+    resolve_chat_template_args "$MODEL_DIR"
+    exec python3 -m sglang.launch_server \
+      --model-path "$MODEL_DIR" \
+      --served-model-name "$SERVED_MODEL_NAME" \
+      --host "$HOST" --port "$PORT" \
+      --tp 1 \
+      --kv-cache-dtype fp8_e4m3 \
+      --mamba-ssm-dtype bfloat16 \
+      --mem-fraction-static 0.90 \
+      --context-length 131072 \
+      --max-running-requests 128 \
+      --trust-remote-code \
+      --enable-metrics \
+      "${CHAT_TEMPLATE_ARGS[@]}"
+    ;;
+
+  qwen4-35b-a3b/rtx-pro-5000-48gb/sglang-nvfp4-s64)
+    MODEL_DIR="${MODEL_DIR:-$DATA_DIR/Qwen4-35B-A3B-NVFP4}"
+    if [[ ! -f "$MODEL_DIR/config.json" ]]; then
+      log "Downloading RadixArk/Qwen4-35B-A3B-NVFP4 into $MODEL_DIR ..."
+      huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
+    fi
+    resolve_chat_template_args "$MODEL_DIR"
+    exec python3 -m sglang.launch_server \
+      --model-path "$MODEL_DIR" \
+      --served-model-name "$SERVED_MODEL_NAME" \
+      --host "$HOST" --port "$PORT" \
+      --tp 1 \
+      --kv-cache-dtype fp8_e4m3 \
+      --mamba-ssm-dtype bfloat16 \
+      --mem-fraction-static 0.88 \
+      --context-length 131072 \
+      --max-running-requests 64 \
+      --trust-remote-code \
+      --enable-metrics \
+      "${CHAT_TEMPLATE_ARGS[@]}"
+    ;;
+
+  qwen4-35b-a3b/rtx-5090-32gb/sglang-nvfp4-s64)
+    MODEL_DIR="${MODEL_DIR:-$DATA_DIR/Qwen4-35B-A3B-NVFP4}"
+    if [[ ! -f "$MODEL_DIR/config.json" ]]; then
+      log "Downloading RadixArk/Qwen4-35B-A3B-NVFP4 into $MODEL_DIR ..."
+      huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
+    fi
+    resolve_chat_template_args "$MODEL_DIR"
+    exec python3 -m sglang.launch_server \
+      --model-path "$MODEL_DIR" \
+      --served-model-name "$SERVED_MODEL_NAME" \
+      --host "$HOST" --port "$PORT" \
+      --tp 1 \
+      --kv-cache-dtype fp8_e4m3 \
+      --mamba-ssm-dtype bfloat16 \
+      --mem-fraction-static 0.88 \
+      --context-length 131072 \
+      --max-running-requests 64 \
+      --disable-prefill-cuda-graph \
+      --trust-remote-code \
+      --enable-metrics \
+      "${CHAT_TEMPLATE_ARGS[@]}"
+    ;;
+
+  qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k|\
+  qwen4-35b-a3b/rtx-5090-32gb/strata-w24-batch24|\
+  qwen4-35b-a3b/rtx-pro-5000-48gb/strata-w24-batch24|\
+  qwen4-35b-a3b/rtx-4090-48gb/strata-w24-batch24|\
+  qwen4-35b-a3b/rtx-5070-ti-16gb-x2/strata-swarm-6x131k-pipedmtp|\
+  qwen4-35b-a3b/cmp-170hx-64gb/strata-6x131k-fp16kv)
+    STRATA_DIR="${STRATA_DIR:-/opt/strata}"
+    STRATA_BIN="${STRATA_BIN:-$STRATA_DIR/build-q4lite/strata}"
+    STRATA_DATA_DIR="${STRATA_DATA_DIR:-$DATA_DIR/qwen4-strata}"
+    GGUF_DIR="${GGUF_DIR:-$DATA_DIR/qwen4-gguf/UD-IQ4_XS}"
+    PLE_GGUF="${PLE_GGUF:-$GGUF_DIR/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf}"
+
+    if [[ ! -f "$PLE_GGUF" ]]; then
+      log "Downloading unsloth/Qwen4-35B-A3B-GGUF UD-IQ4_XS into $GGUF_DIR ..."
+      huggingface-cli download unsloth/Qwen4-35B-A3B-GGUF \
+        --include "UD-IQ4_XS/*" --local-dir "$DATA_DIR/qwen4-gguf"
+    fi
+
+    if [[ ! -d "$STRATA_DATA_DIR/pack-trunk40" ]]; then
+      log "ERROR: Packed Strata weights missing at $STRATA_DATA_DIR/pack-trunk40 (mount or sync pre-packed volume)."
+      exit 43
+    fi
+
+    # Single-GPU Strata MUST disable piped MTP (+16% solo speed); 2-GPU enables it!
+    GPU_LIST="0"
+    LAYER_SPLIT="0"
+    SPLIT_DEVICE="0"
+    PARALLEL_SLOTS="6"
+    BATCH_GROUPS="1"
+    MAX_CONTEXT="131072"
+    KV_DTYPE="q4_0"
+    VRAM_RESERVE_MIB="256"
+    export STRATA_PIPED_MTP=0
+
+    case "$RECIPE_ID" in
+      *rtx-5070-ti-16gb-x2*)
+        export STRATA_PIPED_MTP=1
+        GPU_LIST="0,1"
+        LAYER_SPLIT="22"
+        SPLIT_DEVICE="1"
+        PARALLEL_SLOTS="6"
+        BATCH_GROUPS="2"
+        MAX_CONTEXT="131072"
+        KV_DTYPE="q4_0"
+        VRAM_RESERVE_MIB="192"
+        ;;
+      *cmp-170hx-64gb/strata-6x131k-fp16kv)
+        KV_DTYPE="fp16"
+        ;;
+      *rtx-5090-32gb/strata-dedicated-6x131k)
+        PARALLEL_SLOTS="6"
+        MAX_CONTEXT="131072"
+        KV_DTYPE="q4_0"
+        ;;
+      *)
+        PARALLEL_SLOTS="24"
+        MAX_CONTEXT="16384"
+        KV_DTYPE="q4_0"
+        ;;
+    esac
+
+    export STRATA_BATCH_SELF_COMMIT=0
+    CFG_FILE="$(mktemp "${TMPDIR:-/tmp}/strata-worker-XXXXXX.json")"
+    cat >"$CFG_FILE" <<EOF
+{
+  "exe": "${STRATA_BIN}",
+  "cwd": "${STRATA_DATA_DIR}",
+  "tokenizer": "${STRATA_DATA_DIR}/pack-trunk40/tokenizer",
+  "model_name": "${SERVED_MODEL_NAME}",
+  "answer_room": false,
+  "args": [
+    "--gpu", "${GPU_LIST}",
+    "--layer-split", "${LAYER_SPLIT}",
+    "--split-device", "${SPLIT_DEVICE}",
+    "--batch-mtp",
+    "--batch-groups", "${BATCH_GROUPS}",
+    "--pack", "${STRATA_DATA_DIR}/pack-trunk40",
+    "--native", "${STRATA_DATA_DIR}/Qwen4-35B-A3B-UD-IQ4_XS-trunk40.gguf",
+    "--ple-gguf", "${PLE_GGUF}",
+    "--ple-io", "ram",
+    "--kv", "${KV_DTYPE}",
+    "--max-context", "${MAX_CONTEXT}",
+    "--vram-reserve-mib", "${VRAM_RESERVE_MIB}",
+    "--expert-profile", "${STRATA_DATA_DIR}/pack-trunk40/expert-profile-40x256.bin",
+    "--expert-cache", "10240",
+    "--mtp", "${STRATA_DATA_DIR}/mtp-rt-q4_0",
+    "--mtp-hnorm", "stream",
+    "--mtp-q4", "all",
+    "--spec", "6",
+    "--spec-min-p", "0.35",
+    "--prefill", "1024",
+    "--serve"
+  ]
+}
+EOF
+    cd "$STRATA_DIR/terminal"
+    exec python3 -m serve.server \
+      --engine strata \
+      --config "$CFG_FILE" \
+      --host "$HOST" \
+      --port "$PORT" \
+      --parallel "$PARALLEL_SLOTS"
+    ;;
+
+  *)
+    log "ERROR: Unsupported RECIPE_ID '$RECIPE_ID'. Check jerry-pools.json / recipes.json."
+    exit 2
+    ;;
+esac

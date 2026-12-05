@@ -61,9 +61,15 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 
 ---
 
-## Public Inference Library (`recipes.json`), GPU Economics (`gpu-economics.json`), & Realism-Bench Integration
+## Public Inference Library (`recipes.json`), GPU Economics (`gpu-economics.json`), Dynamic Pools (`jerry-pools.json`), & Canaries (`canaries.json`)
 
-Every verified profile is published as a structured, 3DMark-style recipe entry in **[`recipes.json`](recipes.json)** alongside our multi-GPU economics & power telemetry feed **[`gpu-economics.json`](gpu-economics.json)** (Schema v1.1 — powering rent-vs-buy, payback, and `$/1M` Open Token calculators across 7 tested GPU configurations; see **[`MULTI-GPU-RANKING.md`](models/qwen4/MULTI-GPU-RANKING.md)**). Coding agents and benchmark leaderboards (such as [Realism-Bench](https://realism.automagik.si)) can resolve recipes directly from `https://raw.githubusercontent.com/namastex888/inference-recipes/main/recipes.json` and economics data from `https://raw.githubusercontent.com/namastex888/inference-recipes/main/gpu-economics.json`.
+Every verified profile is published as a structured, 3DMark-style recipe entry in **[`recipes.json`](recipes.json)** alongside our multi-GPU economics & power telemetry feed **[`gpu-economics.json`](gpu-economics.json)** (Schema v1.1 — powering rent-vs-buy, payback, and `$/1M` Open Token calculators across 7 tested GPU configurations; see **[`MULTI-GPU-RANKING.md`](models/qwen4/MULTI-GPU-RANKING.md)**).
+
+For automated demand-driven GPU fleets (such as **Jerry** + **Arca Token Farm**):
+- **[`jerry-pools.json`](jerry-pools.json)** — Machine-readable 4-tier pool policy (`qwen4-fast`, `qwen4-swarm`, `qwen4-eco`, `qwen4-vision`), exact Vast.ai SKU filter queries, zero-cold-start (`min_anchor_gpus=1` + Warm Standby `N+1`), and credit-pool guardrails.
+- **[`canaries.json`](canaries.json)** + **[`tools/worker-images/`](tools/worker-images/README.md)** — Deterministic 3-prompt admission & stealth health canary gate (`canary_runner.py`) plus pre-baked multi-arch (`sm_80;sm_89;sm_120`) Strata & SGLang OCI worker build specs (`< 120 s` time-to-ready).
+
+Coding agents and benchmark leaderboards (such as [Realism-Bench](https://realism.automagik.si)) can resolve all feeds directly from `https://raw.githubusercontent.com/namastex888/inference-recipes/main/{recipes,gpu-economics,jerry-pools,canaries}.json`.
 
 ---
 
@@ -90,9 +96,14 @@ See [tools/vllm-scope/README.md](tools/vllm-scope/README.md) for keybindings and
 ```text
 inference-recipes/
 ├── deploy.sh                         # Top-level 1-command launcher (--model <name> ...)
+├── recipes.json                      # Public 3DMark-style Recipe Catalog
+├── gpu-economics.json                # Schema v1.1 multi-GPU throughput, watts & $/1M feed
+├── jerry-pools.json                  # Dynamic 4-tier GPU pool policy & Vast.ai SKU filters
+├── canaries.json                     # Deterministic 3-prompt admission & health canary spec
 ├── CONTRIBUTING.md                   # Rules & checklist for adding GPU rigs or model families
 ├── tools/
-│   └── vllm-scope/                   # Interactive Textual TUI for live local/remote vLLM /metrics
+│   ├── vllm-scope/                   # Interactive Textual TUI for live local/remote vLLM /metrics
+│   └── worker-images/                # Pre-baked SM80/89/120 OCI worker Dockerfiles & canary CLI
 └── models/
     ├── inkling2-mini/                # Inkling-2-Mini NVFP4 + SM89 patches, overlays, capacity & bench
     │   ├── deploy.sh

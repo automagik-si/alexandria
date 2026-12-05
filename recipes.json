@@ -709,6 +709,80 @@
       "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
       "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
       "agent_prompt": "Deploy recipe qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv from https://github.com/namastex888/inference-recipes: apply models/qwen4/patches/sglang-sm89/apply_patches.py (includes SM80 bit-exact FP8 E4M3FN PLE Triton patch), set TRITON_NO_PDL=1 SGLANG_QSA_TRITON_PACKED=1 SGLANG_ENABLE_JIT_DEEPGEMM=0, and launch SGLang PR #55182 on RadixArk/Qwen4-35B-A3B-NVFP4 (--tp 1 --kv-cache-dtype bfloat16 --mamba-ssm-dtype bfloat16 --mem-fraction-static 0.88 --disable-prefill-cuda-graph --trust-remote-code --chat-template .../tokenizer-compat/chat_template.jinja) for 2,669.1 tok/s E2E @ c=64 ($0.0448/1M @ $0.431/h, Pure BF16 KV)."
+    },
+    {
+      "id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+      "badge": "Strata v0.2.28 · Dedicated 6×131K Q4_0 KV · 391–568 c=1 · 665 c=6",
+      "status": "winner-dedicated-solo-and-swarm",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "weights_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "weights_quant": "UD-IQ4_XS",
+      "ple_table": "20B PLE UD-IQ4_XS pinned in host RAM (--ple-io ram)",
+      "engine": "Strata",
+      "engine_version": "v0.2.28 (evict-fix, STRATA_PIPED_MTP=0)",
+      "engine_repo": "https://github.com/Niko1221/Strata",
+      "engine_patches": [
+        "https://github.com/namastex888/Strata/tree/official-fix/evict-deferred-batch-graphs"
+      ],
+      "kv_quant": "q4_0",
+      "context_window": 131072,
+      "parallel_slots": 6,
+      "total_vram_kv_tokens": 786432,
+      "ram_prefix_cache_mib": 12288,
+      "spec_decode": "Native Q4_0 MTP (--spec 6, --spec-min-p 0.35, STRATA_PIPED_MTP=0)",
+      "vision": false,
+      "hardware": {
+        "gpu_slug": "rtx-5090-32gb",
+        "gpus": "1× NVIDIA GeForce RTX 5090 32GB",
+        "arch": "Blackwell SM120",
+        "vram_gib_total": 32,
+        "p2p": false
+      },
+      "verified_metrics": {
+        "prefill_7k_tps": 6893.9,
+        "c1_code_dec_tps": 391.3,
+        "c1_json_dec_tps": 567.5,
+        "c6_e2e_tps": 664.7,
+        "c6_per_stream_tps": 117.7
+      },
+      "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md",
+      "profile_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/models/qwen4/gpus/rtx-5090-32gb/profile-strata-dedicated-6x131k.env",
+      "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md",
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k from https://github.com/namastex888/inference-recipes (Strata v0.2.28 sm_120, STRATA_PIPED_MTP=0, 6x131K Q4_0 KV + 12 GiB RAM prefix cache) for dedicated single-user turbo speed (391-568 tok/s) and 6-agent swarm (665 tok/s, 118/s/stream) on 1x RTX 5090 32GB."
+    },
+    {
+      "id": "qwen4-35b-a3b/cmp-170hx-64gb/tqllm-vision-bf16",
+      "badge": "tqLLM 2.0.0 · Native BF16 Vision (0.24s PNG TTFT) · 106–155 tok/s",
+      "status": "winner-salvage-hbm2e-vision",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "weights_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "weights_quant": "UD-IQ4_XS + mmproj-BF16",
+      "ple_table": "20B PLE in GGUF",
+      "engine": "tqLLM",
+      "engine_version": "2.0.0 (tqserve)",
+      "engine_repo": "https://github.com/tqLLM/tqLLM",
+      "engine_patches": [],
+      "kv_quant": "fp16",
+      "context_window": 65536,
+      "parallel_slots": 4,
+      "spec_decode": "None (Native multimodal projector)",
+      "vision": true,
+      "hardware": {
+        "gpu_slug": "cmp-170hx-64gb",
+        "gpus": "1× NVIDIA CMP 170HX 64GB HBM2e",
+        "arch": "Ampere SM80",
+        "vram_gib_total": 64,
+        "p2p": false
+      },
+      "verified_metrics": {
+        "c1_code_dec_tps": 106.1,
+        "c1_json_dec_tps": 155.4,
+        "c1_png_dec_tps": 149.3,
+        "png_ttft_s": 0.24
+      },
+      "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
+      "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/cmp-170hx-64gb/tqllm-vision-bf16 from https://github.com/namastex888/inference-recipes using tqLLM 2.0.0 (tqserve) with UD-IQ4_XS + mmproj-BF16 on 1x CMP 170HX 64GB for 0.24s PNG TTFT native multimodal Vision serving."
     }
   ]
 }

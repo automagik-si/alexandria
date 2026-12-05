@@ -1,0 +1,348 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "model": "Qwen/Qwen4-35B-A3B",
+  "recipes_catalog_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/recipes.json",
+  "economics_feed_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/gpu-economics.json",
+  "canary_spec_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/canaries.json",
+  "methodology_note": "Single source of truth for Jerry (GPU & Open-Tokens autonomous pool operator) and LiteLLM/sgl-router tier routing. Every SKU priority and expected throughput references directly measured receipts in gpu-economics.json v1.1.",
+  "credit_policy": {
+    "provider": "vastai",
+    "billing_mode": "credit_only",
+    "demand_throttling": "none_until_credit_floor",
+    "credit_floor_usd": 15.0,
+    "max_booting_concurrent": 4,
+    "max_idle_standby_per_dedicated_tier": 1,
+    "orphan_reaper_interval_s": 300,
+    "vast_instance_label_prefix": "arca-pool",
+    "passkey_required_for": [
+      "change_credit_floor_usd",
+      "change_min_anchor_gpus",
+      "enable_card_or_auto_topup",
+      "add_cloud_provider",
+      "enable_phase2_community_payouts"
+    ]
+  },
+  "admission_gates": {
+    "min_reliability": 0.97,
+    "preferred_reliability": 0.985,
+    "min_inet_down_mbps": 800,
+    "preferred_inet_down_mbps": 1200,
+    "fallback_inet_down_mbps_for_scarce_sku": 350,
+    "min_cuda_max_good": 12.8,
+    "min_disk_gb": 90,
+    "verify_cuinit_on_boot": true,
+    "target_time_to_ready_s": 120,
+    "blacklist_machine_hours_on_fail": 24,
+    "overlay_tag": "tag:gpu-worker",
+    "allowed_inbound_ports": [8000, 8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008, 8009]
+  },
+  "pools": [
+    {
+      "id": "qwen4-fast",
+      "display_name": "Qwen4 Fast (Dedicated Solo Turbo)",
+      "description": "1 dedicated GPU exclusively pinned per active unique user with Warm Standby N+1 (zero cold-start, maximum single-stream decode speed: 391-568 tok/s on RTX 5090).",
+      "mode": "dedicated",
+      "litellm_model_alias": "qwen4-fast",
+      "router_backend": "dedicated_per_user_affinity",
+      "transparency_headers": [
+        "X-Arca-Mode",
+        "X-Arca-Pool",
+        "X-Arca-GPU",
+        "X-Arca-Recipe",
+        "X-Arca-Lease-Id"
+      ],
+      "scaling": {
+        "scale_to_zero": false,
+        "min_anchor_gpus": 1,
+        "assignment": "one_gpu_per_active_user",
+        "warm_standby_gpus": 1,
+        "user_idle_release_s": 900,
+        "min_uptime_s": 900,
+        "scale_up_cooldown_s": 30
+      },
+      "sku_candidates": [
+        {
+          "priority": 1,
+          "gpu_slug": "rtx-5090-32gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-w24-batch24",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:strata-v0.2.28-fatbin",
+          "vast_gpu_names": ["RTX 5090"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 30,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX 5090\" num_gpus=1 gpu_ram>=30 rentable=true verified=true reliability>=0.98 inet_down>=800 cuda_max_good>=12.8",
+          "expected_solo_tps": 391.3,
+          "expected_burst_tps": 567.5,
+          "expected_prefill_tps": 6893.9,
+          "target_max_dph_usd": 0.70,
+          "swap_cheaper_threshold_pct": 20
+        },
+        {
+          "priority": 2,
+          "gpu_slug": "rtx-pro-5000-48gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-pro-5000-48gb/strata-w24-batch24",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-pro-5000-48gb/strata-w24-batch24",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:strata-v0.2.28-fatbin",
+          "vast_gpu_names": ["RTX PRO 5000"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 45,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX PRO 5000\" num_gpus=1 gpu_ram>=45 rentable=true verified=true reliability>=0.97 inet_down>=800 cuda_max_good>=12.8",
+          "expected_solo_tps": 303.9,
+          "expected_burst_tps": 413.2,
+          "expected_prefill_tps": 5156.9,
+          "target_max_dph_usd": 0.80,
+          "swap_cheaper_threshold_pct": 20
+        },
+        {
+          "priority": 3,
+          "gpu_slug": "rtx-4090-48gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-4090-48gb/strata-w24-batch24",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-4090-48gb/strata-w24-batch24",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:strata-v0.2.28-fatbin",
+          "vast_gpu_names": ["RTX 4090"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 45,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX 4090\" num_gpus=1 gpu_ram>=45 rentable=true verified=true reliability>=0.98 inet_down>=350 cuda_max_good>=12.8",
+          "expected_solo_tps": 276.9,
+          "expected_burst_tps": 375.0,
+          "expected_prefill_tps": 5131.8,
+          "target_max_dph_usd": 0.60,
+          "swap_cheaper_threshold_pct": 20
+        }
+      ]
+    },
+    {
+      "id": "qwen4-swarm",
+      "display_name": "Qwen4 Swarm (Dedicated Agentic 6×131K)",
+      "description": "Dedicated 6×131K parallel agentic swarm rig delivering >100 tok/s per stream for multi-subagent coding, /teamwork, and Realism-Bench runs.",
+      "mode": "dedicated_swarm",
+      "litellm_model_alias": "qwen4-swarm",
+      "router_backend": "dedicated_per_user_affinity",
+      "shares_warm_standby_with": "qwen4-fast",
+      "transparency_headers": [
+        "X-Arca-Mode",
+        "X-Arca-Pool",
+        "X-Arca-GPU",
+        "X-Arca-Recipe",
+        "X-Arca-Lease-Id"
+      ],
+      "scaling": {
+        "scale_to_zero": false,
+        "min_anchor_gpus": 1,
+        "assignment": "one_rig_per_active_swarm_user",
+        "warm_standby_gpus": 1,
+        "user_idle_release_s": 900,
+        "min_uptime_s": 900,
+        "scale_up_cooldown_s": 30
+      },
+      "sku_candidates": [
+        {
+          "priority": 1,
+          "gpu_slug": "rtx-5090-32gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-w24-batch24",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:strata-v0.2.28-fatbin",
+          "vast_gpu_names": ["RTX 5090"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 30,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX 5090\" num_gpus=1 gpu_ram>=30 rentable=true verified=true reliability>=0.98 inet_down>=800 cuda_max_good>=12.8",
+          "expected_solo_tps": 391.3,
+          "expected_swarm_c6_tps": 664.7,
+          "expected_swarm_per_stream_tps": 117.7,
+          "target_max_dph_usd": 0.70
+        },
+        {
+          "priority": 2,
+          "gpu_slug": "rtx-5070-ti-16gb-x2",
+          "recipe_id": "qwen4-35b-a3b/rtx-5070-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-5070-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:strata-v0.2.28-fatbin",
+          "vast_gpu_names": ["RTX 5070 Ti"],
+          "num_gpus": 2,
+          "min_vram_gib_per_gpu": 15,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX 5070 Ti\" num_gpus=2 gpu_ram>=15 rentable=true verified=true reliability>=0.97 inet_down>=350 cuda_max_good>=12.8",
+          "expected_solo_tps": 220.1,
+          "expected_swarm_c6_tps": 564.4,
+          "expected_swarm_per_stream_tps": 109.7,
+          "target_max_dph_usd": 0.45
+        },
+        {
+          "priority": 3,
+          "gpu_slug": "rtx-pro-5000-48gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-pro-5000-48gb/sglang-nvfp4-s64",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-pro-5000-48gb/sglang-nvfp4-s64",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120",
+          "vast_gpu_names": ["RTX PRO 5000"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 45,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX PRO 5000\" num_gpus=1 gpu_ram>=45 rentable=true verified=true reliability>=0.97 inet_down>=800 cuda_max_good>=12.8",
+          "expected_solo_tps": 148.9,
+          "expected_swarm_c16_tps": 1328.5,
+          "expected_swarm_per_stream_tps": 92.6,
+          "target_max_dph_usd": 0.80
+        }
+      ]
+    },
+    {
+      "id": "qwen4-eco",
+      "display_name": "Qwen4 Eco (Shared Transparent Pool)",
+      "description": "Ultra-low-cost transparent multi-user shared pool (min_anchor=1 always hot) backed by SGLang SM80 CMP 170HX ($0.039-$0.045/1M) and Blackwell PRO 6000/5000 with cache-aware prefix routing.",
+      "mode": "shared",
+      "litellm_model_alias": "qwen4-eco",
+      "router_backend": "sgl_router_cache_aware",
+      "router_port": 4101,
+      "transparency_headers": [
+        "X-Arca-Mode",
+        "X-Arca-Pool",
+        "X-Arca-GPU",
+        "X-Arca-Recipe",
+        "X-Arca-Pool-Active-Streams",
+        "X-Arca-Realized-Usd-Per-1M"
+      ],
+      "scaling": {
+        "scale_to_zero": false,
+        "min_anchor_gpus": 1,
+        "scale_up_sustained_s": 60,
+        "scale_up_cooldown_s": 180,
+        "scale_up_triggers": {
+          "queue_depth_gte": 4,
+          "ttft_p95_ms_gt": 4000,
+          "kv_cache_usage_pct_gt": 82,
+          "per_stream_tps_lt": 35,
+          "active_streams_pct_of_sweet_spot_gt": 75
+        },
+        "scale_down_idle_s": 600,
+        "scale_down_util_pct_lt": 15,
+        "min_uptime_s": 900,
+        "drain_timeout_s": 90
+      },
+      "sku_candidates": [
+        {
+          "priority": 1,
+          "gpu_slug": "cmp-170hx-64gb",
+          "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+          "economics_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120",
+          "vast_gpu_names": ["CMP 170HX"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 60,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"CMP 170HX\" gpu_ram>=60 num_gpus=1 rentable=true verified=true reliability>=0.97 inet_down>=350",
+          "expected_solo_tps": 111.9,
+          "expected_saturated_tps": 2669.1,
+          "sweet_spot_concurrency": 64,
+          "expected_per_stream_at_sweet_spot_tps": 44.1,
+          "expected_mtok_per_hr": 9.61,
+          "target_max_dph_usd": 0.50,
+          "note": "Always enforce gpu_ram>=60 to exclude 40GB CMP 170HX variants."
+        },
+        {
+          "priority": 2,
+          "gpu_slug": "rtx-pro-6000-maxq-96gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120",
+          "vast_gpu_names": ["RTX PRO 6000 Max-Q", "RTX PRO 6000 WS", "RTX PRO 6000 S"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 90,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_ram>=90 gpu_name!=\"GB10\" num_gpus=1 rentable=true verified=true reliability>=0.97 inet_down>=800 cuda_max_good>=12.8",
+          "expected_solo_tps": 175.4,
+          "expected_saturated_tps": 5306.7,
+          "sweet_spot_concurrency": 128,
+          "expected_per_stream_at_sweet_spot_tps": 43.1,
+          "expected_mtok_per_hr": 19.10,
+          "target_max_dph_usd": 1.40,
+          "note": "Matches all 3 Vast.ai 96GB Blackwell workstation names (Max-Q, WS, S) while excluding GB10."
+        },
+        {
+          "priority": 3,
+          "gpu_slug": "rtx-pro-5000-48gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-pro-5000-48gb/sglang-nvfp4-s64",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-pro-5000-48gb/sglang-nvfp4-s64",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120",
+          "vast_gpu_names": ["RTX PRO 5000"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 45,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX PRO 5000\" num_gpus=1 gpu_ram>=45 rentable=true verified=true reliability>=0.97 inet_down>=800 cuda_max_good>=12.8",
+          "expected_solo_tps": 148.9,
+          "expected_saturated_tps": 2245.3,
+          "sweet_spot_concurrency": 32,
+          "expected_per_stream_at_sweet_spot_tps": 75.5,
+          "expected_mtok_per_hr": 8.08,
+          "target_max_dph_usd": 0.75
+        }
+      ]
+    },
+    {
+      "id": "qwen4-vision",
+      "display_name": "Qwen4 Vision (Native Multimodal Pool)",
+      "description": "Native image + text multimodal Qwen4 pool (min_anchor=1 always hot) for UI screenshots, visual inspection, and Realism-Bench frame review.",
+      "mode": "shared_vision",
+      "litellm_model_alias": "qwen4-vision",
+      "router_backend": "sgl_router_cache_aware",
+      "router_port": 4102,
+      "transparency_headers": [
+        "X-Arca-Mode",
+        "X-Arca-Pool",
+        "X-Arca-GPU",
+        "X-Arca-Recipe"
+      ],
+      "scaling": {
+        "scale_to_zero": false,
+        "min_anchor_gpus": 1,
+        "scale_up_sustained_s": 60,
+        "scale_up_cooldown_s": 180,
+        "scale_up_triggers": {
+          "queue_depth_gte": 4,
+          "ttft_p95_ms_gt": 5000,
+          "per_stream_tps_lt": 30
+        },
+        "scale_down_idle_s": 600,
+        "scale_down_util_pct_lt": 15,
+        "min_uptime_s": 900,
+        "drain_timeout_s": 90
+      },
+      "sku_candidates": [
+        {
+          "priority": 1,
+          "gpu_slug": "cmp-170hx-64gb",
+          "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/tqllm-vision-bf16",
+          "economics_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/strata-6x131k-fp16kv",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:tqllm-2.0.0-vision",
+          "vast_gpu_names": ["CMP 170HX"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 60,
+          "min_host_ram_gib": 32,
+          "vast_query": "gpu_name=\"CMP 170HX\" gpu_ram>=60 num_gpus=1 rentable=true verified=true reliability>=0.97 inet_down>=350",
+          "expected_solo_tps": 106.1,
+          "expected_png_ttft_ms": 240,
+          "target_max_dph_usd": 0.50
+        },
+        {
+          "priority": 2,
+          "gpu_slug": "rtx-4060-ti-16gb-x2",
+          "recipe_id": "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/sglang-swarm-vision-hicache-s16",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/sglang-maxtps-s64",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120",
+          "vast_gpu_names": ["RTX 4060 Ti"],
+          "num_gpus": 2,
+          "min_vram_gib_per_gpu": 15,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX 4060 Ti\" num_gpus=2 gpu_ram>=15 rentable=true verified=true reliability>=0.97 inet_down>=350",
+          "expected_solo_tps": 62.0,
+          "expected_swarm_tps": 255.5,
+          "target_max_dph_usd": 0.25
+        }
+      ]
+    }
+  ]
+}

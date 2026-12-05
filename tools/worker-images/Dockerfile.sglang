@@ -1,0 +1,44 @@
+# Pre-baked SGLang 1.0 + PR #55182 + SM80/SM89/SM120 Qwen4-35B-A3B worker image
+# Includes our 4-part SM80/SM89 patch (bit-exact FP8 E4M3FN PLE Triton decode for CMP 170HX / A100!)
+#
+# Build:
+#   docker build -f tools/worker-images/Dockerfile.sglang \
+#     -t ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120 .
+
+FROM lmsysorg/sglang:latest
+
+ARG SGLANG_REPO="https://github.com/sgl-project/sglang.git"
+ARG SGLANG_PR_REF="refs/pull/55182/head"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git ca-certificates curl \
+    && pip3 install --no-cache-dir "huggingface_hub>=0.28.0" "hf_transfer>=0.1.9" \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/sglang-qwen4
+RUN git init \
+    && git remote add origin "${SGLANG_REPO}" \
+    && git fetch --depth 1 origin "${SGLANG_PR_REF}" \
+    && git checkout FETCH_HEAD
+
+# Apply our verified SM80 (CMP 170HX / A100) + SM89 (Ada) Qwen4 patches at build time!
+COPY models/qwen4/patches/sglang-sm89/apply_patches.py /opt/arca/apply_patches.py
+RUN python3 /opt/arca/apply_patches.py --sglang-src /opt/sglang-qwen4/python \
+    && python3 /opt/arca/apply_patches.py --sglang-src /opt/sglang-qwen4/python --check
+
+WORKDIR /opt/arca
+COPY canaries.json /opt/arca/canaries.json
+COPY tools/worker-images/canary_runner.py /opt/arca/canary_runner.py
+COPY tools/worker-images/entrypoint.sh /opt/arca/entrypoint.sh
+RUN chmod +x /opt/arca/entrypoint.sh /opt/arca/canary_runner.py \
+    && mkdir -p /opt/jit-cache/triton /opt/jit-cache/inductor
+
+ENV PYTHONPATH="/opt/sglang-qwen4/python:${PYTHONPATH}" \
+    HF_HUB_ENABLE_HF_TRANSFER=1 \
+    TORCHINDUCTOR_CACHE_DIR=/opt/jit-cache/inductor \
+    TRITON_CACHE_DIR=/opt/jit-cache/triton \
+    PORT=8000 \
+    HOST=0.0.0.0
+
+EXPOSE 8000
+ENTRYPOINT ["/opt/arca/entrypoint.sh"]

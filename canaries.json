@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "model": "Qwen/Qwen4-35B-A3B",
+  "description": "Deterministic 3-prompt admission and stealth health canary suite for verifying freshly provisioned GPU workers before /add_worker admission. Catches broken quantization, corrupted FP8 PLE decode, thermal throttling, and Mamba/KV state bugs within 30 seconds.",
+  "runner_script": "tools/worker-images/canary_runner.py",
+  "default_params": {
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "seed": 42,
+    "timeout_s": 45
+  },
+  "probes": [
+    {
+      "id": "exact_arithmetic",
+      "description": "Verifies exact multi-step integer arithmetic and non-degenerate reasoning output (catches NaN/corrupted PLE/broken quant immediately).",
+      "max_tokens": 256,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a precise calculator. Compute the expression carefully and end your reply with the exact line: FINAL_ANSWER: <integer>"
+        },
+        {
+          "role": "user",
+          "content": "Compute (42 * 137) + 9876 - 1234. Show the intermediate product and end with FINAL_ANSWER: <integer>."
+        }
+      ],
+      "assertions": {
+        "must_contain_all": ["14396"],
+        "must_not_contain_any": ["NaN", "</s>", "<|endoftext|>", "\ufffd"],
+        "min_completion_tokens": 12
+      }
+    },
+    {
+      "id": "code_generation",
+      "description": "Measures steady single-stream coding decode throughput and checks structural Python syntax + exact trace result.",
+      "max_tokens": 384,
+      "measure_decode_tps": true,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a senior Python engineer. Output clean, concise, bug-free Python code."
+        },
+        {
+          "role": "user",
+          "content": "Write a Python function `def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:` that merges overlapping closed intervals sorted by start. Then include a comment showing the exact output for `[[1, 3], [2, 6], [8, 10], [15, 18]]`."
+        }
+      ],
+      "assertions": {
+        "must_contain_all": ["def merge_intervals", "[1, 6]", "[8, 10]", "[15, 18]"],
+        "must_not_contain_any": ["\ufffd"],
+        "min_completion_tokens": 48
+      }
+    },
+    {
+      "id": "prefill_4k_needle",
+      "description": "Generates a deterministic ~4,000-token structured telemetry log with an embedded verification token and two integers to validate long-context KV cache, sparse attention, Mamba state, and TTFT.",
+      "max_tokens": 192,
+      "measure_ttft_ms": true,
+      "synthetic_context": {
+        "kind": "structured_log_haystack",
+        "target_tokens": 4000,
+        "needle_position_fraction": 0.62,
+        "needle_token": "ARCA-CANARY-7391-KILO",
+        "needle_ints": [2718, 3141]
+      },
+      "assertions": {
+        "must_contain_all": ["ARCA-CANARY-7391-KILO", "5859"],
+        "must_not_contain_any": ["\ufffd"],
+        "min_completion_tokens": 8
+      }
+    }
+  ],
+  "recipe_thresholds": {
+    "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k": {
+      "min_decode_tps": 260.0,
+      "max_ttft_ms": 2500,
+      "reference_solo_tps": 391.3
+    },
+    "qwen4-35b-a3b/rtx-5090-32gb/strata-w24-batch24": {
+      "min_decode_tps": 260.0,
+      "max_ttft_ms": 2500,
+      "reference_solo_tps": 391.3
+    },
+    "qwen4-35b-a3b/rtx-5090-32gb/sglang-nvfp4-s64": {
+      "min_decode_tps": 135.0,
+      "max_ttft_ms": 3000,
+      "reference_solo_tps": 189.2
+    },
+    "qwen4-35b-a3b/rtx-pro-5000-48gb/strata-w24-batch24": {
+      "min_decode_tps": 215.0,
+      "max_ttft_ms": 2800,
+      "reference_solo_tps": 303.9
+    },
+    "qwen4-35b-a3b/rtx-pro-5000-48gb/sglang-nvfp4-s64": {
+      "min_decode_tps": 105.0,
+      "max_ttft_ms": 3500,
+      "reference_solo_tps": 148.9
+    },
+    "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128": {
+      "min_decode_tps": 125.0,
+      "max_ttft_ms": 2500,
+      "reference_solo_tps": 175.4
+    },
+    "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/strata-w24-batch24": {
+      "min_decode_tps": 240.0,
+      "max_ttft_ms": 2500,
+      "reference_solo_tps": 340.0
+    },
+    "qwen4-35b-a3b/rtx-4090-48gb/strata-w24-batch24": {
+      "min_decode_tps": 195.0,
+      "max_ttft_ms": 3000,
+      "reference_solo_tps": 276.9
+    },
+    "qwen4-35b-a3b/rtx-5070-ti-16gb-x2/strata-swarm-6x131k-pipedmtp": {
+      "min_decode_tps": 155.0,
+      "max_ttft_ms": 3500,
+      "reference_solo_tps": 220.1
+    },
+    "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv": {
+      "min_decode_tps": 80.0,
+      "max_ttft_ms": 4500,
+      "reference_solo_tps": 111.9
+    },
+    "qwen4-35b-a3b/cmp-170hx-64gb/strata-6x131k-fp16kv": {
+      "min_decode_tps": 125.0,
+      "max_ttft_ms": 4500,
+      "reference_solo_tps": 175.0
+    },
+    "qwen4-35b-a3b/cmp-170hx-64gb/strata-w24-24x16k": {
+      "min_decode_tps": 120.0,
+      "max_ttft_ms": 4500,
+      "reference_solo_tps": 169.6
+    },
+    "qwen4-35b-a3b/cmp-170hx-64gb/tqllm-vision-bf16": {
+      "min_decode_tps": 75.0,
+      "max_ttft_ms": 5000,
+      "reference_solo_tps": 106.1
+    },
+    "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp": {
+      "min_decode_tps": 85.0,
+      "max_ttft_ms": 4000,
+      "reference_solo_tps": 124.4
+    },
+    "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/sglang-swarm-vision-hicache-s16": {
+      "min_decode_tps": 42.0,
+      "max_ttft_ms": 5000,
+      "reference_solo_tps": 62.0
+    }
+  }
+}
