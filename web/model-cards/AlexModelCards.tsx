@@ -168,9 +168,10 @@ export function AlexModelCards({ data, feedUrl = DEFAULT_MODEL_CARDS_URL }: Alex
       <header className="alex-cards-header">
         <h2>Open Intelligence Model Cards</h2>
         <p>
-          Every <code>alex-*</code> name is a promise: we guarantee the best open-weight model for
-          that role and show you the exact weights, license, speed receipt, and energy cost behind
-          it — including when we train our own models and publish them openly back to Hugging Face.
+          Every <code>alex-*</code> role names a capability and shows the active open-weight model
+          behind it — exact Hugging Face weights, license, measured receipt when available, and
+          energy cost — including when we train our own models and publish them openly back to
+          Hugging Face.
         </p>
       </header>
 

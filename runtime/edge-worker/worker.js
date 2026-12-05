@@ -2,13 +2,13 @@
  * Alexandria Global Inference CDN — Cloudflare Worker Edge Geo-Router
  *
  * Trusted external primitives: Cloudflare (Workers, KV, Tunnel, R2) + Tailscale mesh only.
- * Everything else (id.automagik.si, arca, akasha, alexandria) stays 100% self-hosted at home.
+ * Everything else (id.automagik.si, arca, akasha, alexandria) stays 100% self-hosted.
  *
  * Responsibilities:
  *   1. Pin warm sessions (`X-Alex-Pop`) to their original PoP (Thesis 1 KV cache preservation).
  *   2. Route new sessions from `request.cf.continent` to the closest `ready` regional PoP.
  *   3. If the home continent's PoP is `cold` or `warming`, immediately serve via the nearest
- *      warm anchor PoP (zero dropped requests) AND asynchronously signal home Jerry/Akasha
+ *      warm anchor PoP (zero dropped requests) AND asynchronously signal Jerry/Akasha
  *      via `ctx.waitUntil` to wake a local GPU PoP (debounced in KV).
  *   4. Emit transparent observability headers (`X-Alex-Edge-Colo`, `X-Alex-Pop`,
  *      `X-Alex-Pop-State`, `X-Alex-Fallback`, `X-Alex-Grid-Region`).
@@ -114,7 +114,7 @@ async function loadRegistry(env) {
       return raw;
     }
   }
-  // Safe default single-anchor fallback pointing to home gateway origin
+  // Safe default single-anchor fallback pointing to primary gateway origin
   const defaultOrigin = env.DEFAULT_ORIGIN || "https://llm.automagik.si";
   return {
     "sa-east": { status: "ready", origin: defaultOrigin, grid_region: "BR" },

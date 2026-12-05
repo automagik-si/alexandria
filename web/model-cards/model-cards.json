@@ -7,7 +7,7 @@
   "effective_tax_rate": 0.15,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "carbon_credits_status": "proposal_until_first_public_receipt",
-  "open_intelligence_pledge": "We name the Alex role and guarantee the best verified open-weight model that meets its speed SLA. Today's active weights are shown transparently with exact Hugging Face links and licenses. Whenever Alexandria fine-tunes or trains our own improved weights (such as alex-finops or alex-cx), we publish them openly back to Hugging Face under a permissive license and credit every upstream ancestor.",
+  "open_intelligence_pledge": "We name each Alex role and show the active open-weight model behind it, alongside its license, hardware speed target, and latest measured receipt when available (Proposal for roles still in catalog_seed or specialist_target). Whenever Alexandria fine-tunes or trains our own improved weights (such as alex-finops or alex-cx), we will publish them openly back to Hugging Face under a permissive license and credit every upstream ancestor.",
   "lanes": [
     {
       "id": "auto_and_core",

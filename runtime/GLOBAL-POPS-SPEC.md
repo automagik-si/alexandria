@@ -28,7 +28,7 @@ What this proves:
      - **R2 (`$0` egress)** — regional mirror cache for open weights, pre-baked OCI worker layers (`tools/worker-images/`), and scrolls.
      - **Durable Objects** *(optional Phase 2)* — per-region wakeup debounce & sticky session map.
   2. **Tailscale** — private WireGuard mesh (`tag:gpu-worker`) connecting each regional `arca-roster` gateway to its local GPU workers.
-- **Everything Else Stays 100% At Home (Self-Hosted):**
+- **Everything Else Stays 100% Self-Hosted (Own Infrastructure):**
   - `id.automagik.si` (Automagik ID SSO)
   - `arca` (`crates/arca-roster`, `llm-auth-gate`, compute control plane)
   - `akasha` (Token Farm, billing ledger, Jerry autoscaler, user progressive profile)
@@ -48,7 +48,7 @@ Cloudflare Worker (`runtime/edge-worker/worker.js`)
    │    ├─ If `eu-north` == "ready"  ──▶ Forward via `eu-north` Cloudflare Tunnel
    │    │                                 ──▶ local `arca-roster` ──▶ Tailscale local GPU (Norway 20 gCO2e/kWh!)
    │    └─ If `eu-north` == "cold"   ──▶ Immediately serve via nearest warm anchor (`us-east`)
-   │                                      AND `ctx.waitUntil` POST to home Jerry/Akasha wakeup hook
+   │                                      AND `ctx.waitUntil` POST to Jerry/Akasha wakeup hook
    │                                      ──▶ Jerry boots pre-baked OCI worker (<120s from R2)
    │                                      ──▶ Passes `canaries.json` + `<think>` leak check
    │                                      ──▶ Control plane flips KV `eu-north` = "ready"
@@ -65,6 +65,6 @@ Idle >25 min on on-demand PoP ──▶ Jerry drains gracefully & scales back to
 
 ## 5. Sibling Lead Contracts
 
-- **`arca` (`crates/arca-roster`):** Regional lightweight gateway binary runs beside each active PoP's GPU pool (no double-hop back to central LiteLLM), validates keys against synced SHA-256 table / home control plane, and streams usage receipts async back to Akasha.
+- **`arca` (`crates/arca-roster`):** Regional lightweight gateway binary runs beside each active PoP's GPU pool (no double-hop back to central LiteLLM), validates keys against synced SHA-256 table / primary control plane, and streams usage receipts async back to Akasha.
 - **`inference-recipes` / `jerry-pools.json`:** Regional Vast.ai / bare-metal SKU filters matching `preferred_countries` in `global-pops.json` + R2 weight cache URLs.
 - **`akasha` (Jerry):** Exposes authenticated `POST /internal/jerry/pop-wakeup` endpoint triggered asynchronously by the Cloudflare Worker; updates Cloudflare KV `POP_REGISTRY` once a newly woken PoP passes `canaries.json`; feeds each PoP's real `grid_region` (`NO`, `BR`, `FR`, `US`, `GLOBAL_CONSERVATIVE`) into energy/carbon accounting.

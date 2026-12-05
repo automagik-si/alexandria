@@ -11,7 +11,7 @@ zero-hype Open Intelligence Model Cards on `automagik.si/alexandria` and
 `weunfold.ai/initiatives/alexandria/`.
 
 Every card transparently shows:
-  1. The Alex role name and what it guarantees
+  1. The Alex role name and capability target
   2. Our current verified open-weight choice (exact Hugging Face repo & permissive license)
   3. Provenance & our Open Intelligence pledge: whether weights are currently inherited from the
      open-weight community or trained/improved by Alexandria, EVERY model we serve is open,
@@ -34,10 +34,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generate_litellm_pricing import compute_roster_pricing, validate_catalog  # noqa: E402
 
 OPEN_INTELLIGENCE_PLEDGE = (
-    "We name the Alex role and guarantee the best verified open-weight model that meets its speed SLA. "
-    "Today's active weights are shown transparently with exact Hugging Face links and licenses. "
-    "Whenever Alexandria fine-tunes or trains our own improved weights (such as alex-finops or alex-cx), "
-    "we publish them openly back to Hugging Face under a permissive license and credit every upstream ancestor."
+    "We name each Alex role and show the active open-weight model behind it, alongside its license, "
+    "hardware speed target, and latest measured receipt when available (Proposal for roles still in "
+    "catalog_seed or specialist_target). Whenever Alexandria fine-tunes or trains our own improved "
+    "weights (such as alex-finops or alex-cx), we will publish them openly back to Hugging Face under "
+    "a permissive license and credit every upstream ancestor."
 )
 
 CLASS_TO_LANE = {

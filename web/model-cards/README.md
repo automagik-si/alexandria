@@ -4,7 +4,7 @@ Every public `alex-*` model gets a live, transparent **Open Intelligence Model C
 
 ## What Every Model Card Shows Transparently
 
-1. **The Alex Role Name & Guarantee** (`alex`, `alex-free`, `alex-eco`, `alex-fast`, `alex-voice`, `alex-cx`, `alex-code`, `alex-finops`, `alex-decide`, `alex-ocr`, `alex-stt`, `alex-embed-v1`, etc.).
+1. **The Alex Role Name & Capability Target** (`alex`, `alex-free`, `alex-eco`, `alex-fast`, `alex-voice`, `alex-cx`, `alex-code`, `alex-finops`, `alex-decide`, `alex-ocr`, `alex-stt`, `alex-embed-v1`, etc.).
 2. **Current Active Open-Weight Choice** — exact Hugging Face repo link, verified permissive license (`Apache-2.0`, `MIT`, `BSD-2-Clause`), and parameter counts.
 3. **Origin & "Give It Back" Pledge** — clearly displays whether weights are currently community-inherited or trained/fine-tuned by Alexandria, with an explicit commitment that **whenever we train our own models, they are published openly back to Hugging Face** and continuously improved for everyone.
 4. **Open Books & Real Silicon Receipts** — Fair Economics `$/1M`, `Wh/1M`, `2× Carbon Removal` (*Proposal* until first public receipt), mandatory `speed_sla`, challengers under benchmark, and latest live verified throughput/quality receipts.
