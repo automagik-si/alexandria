@@ -39,8 +39,9 @@ Every entry below was observed firsthand during live Alexandria hardware and rou
 
 ---
 
-### `scroll:warnings/sglang-enable-cache-report-billing@1` — SGLang Defaults to `enable_cache_report=False` (Silently Hides 90% Prefix-Cache Discounts!)
+### `scroll:warnings/sglang-enable-cache-report-billing@1` — SGLang Defaults to `enable_cache_report=False` (Silently Hides 90% Prefix-Cache Discounts!) *(Mitigation Landed in Recipes)*
 - **Observed:** On `2026-12-05`, our 548-request live cluster saturation sweep ([`2026-12-05-CLUSTER-SATURATION-REPORT.md`](../../intelligence-score/cluster-capacity/2026-12-05-CLUSTER-SATURATION-REPORT.md)) pushed ~580K shared 8K prefix tokens through our 4× SM80 SGLang workers and measured **`cached_tokens: 0.02%`**. Inspecting live SGLang `server_args` revealed that SGLang defaults to `enable_cache_report: False` — meaning even when RadixAttention hits cache in VRAM, SGLang omits `prompt_tokens_details.cached_tokens`, causing downstream OpenAI gateways (LiteLLM / `arca-roster`) to bill users **10× full input price** instead of our 90%-discounted cache-read rate (`$0.0156/1M`)!
+- **Mitigation Landed (`2026-12-05`):** Added `--enable-cache-report` across all 6 SGLang worker recipes in [`tools/worker-images/entrypoint.sh`](../../tools/worker-images/entrypoint.sh) and [`models/qwen4/deploy.sh`](../../models/qwen4/deploy.sh), and enforced `prefix_cache_hit_below_pct: 70.0` as an automatic Arca canary rollback trip in [`runtime/network-resilience-spec.json`](../../runtime/network-resilience-spec.json) and [`runtime/resilience.py`](../../runtime/resilience.py).
 - **Guardrail:**
   1. Always pass `--enable-cache-report` on every SGLang worker launch (`tools/worker-images/entrypoint.sh`).
   2. Put prefix-affinity / cache-aware routing (`sgl-router` or [`runtime/resilience.py`](../../runtime/resilience.py) bounded-load consistent hashing) in front of multi-GPU SGLang pools so shared prefixes stop thrashing across round-robin workers.

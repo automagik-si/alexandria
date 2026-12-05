@@ -240,10 +240,18 @@
     {
       "id": "scroll:runtime/resilience-core@1",
       "area": "runtime",
-      "title": "Alexandria Cloud Resilience Core (Prefix-Affinity Ring, Circuit Breaker & Priority Admission)",
+      "title": "Alexandria Cloud Resilience Core (Prefix-Affinity Ring, Circuit Breaker, Auto-Rollback & Adversarial Isolation)",
       "path": "runtime/resilience.py",
       "status": "tested_reference",
       "format": "python"
+    },
+    {
+      "id": "scroll:runtime/network-resilience-spec@1",
+      "area": "runtime",
+      "title": "Joint Rust Network Resilience, NATS JetStream, 10-Metric Telemetry & Phase 2 Adversarial Contract",
+      "path": "runtime/network-resilience-spec.json",
+      "status": "approved_spec",
+      "format": "json"
     }
   ]
 }

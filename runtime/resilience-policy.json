@@ -1,8 +1,9 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "updated_at": "2026-12-05",
   "name": "alexandria-cloud-resilience-policy",
-  "description": "Machine-readable resilience guardrails for Alexandria Cloud (crates/arca-roster, Cloudflare Edge Worker, Jerry autoscaler, and alex CLI) informed by live cluster saturation measurements.",
+  "network_resilience_spec": "runtime/network-resilience-spec.json",
+  "description": "Machine-readable resilience & adversarial-node guardrails for Alexandria Cloud (crates/arca-roster, Cloudflare Edge Worker, NATS JetStream control plane, Jerry autoscaler, and alex CLI) informed by live cluster saturation measurements and the joint Fable 5.2 resilience review.",
   "priority_lanes": [
     {
       "lane": "realtime_voice",
@@ -41,17 +42,24 @@
     }
   ],
   "circuit_breaker": {
-    "failure_threshold_consecutive": 2,
+    "failure_threshold_consecutive": 3,
+    "connect_timeout_ms": 2000,
     "ttft_breach_multiplier": 2.5,
     "open_cooldown_seconds": 30,
     "half_open_probe_requires_canary": true,
+    "active_probe": "1_token_generate_not_health_only",
+    "pcie_or_cuinit_999_action": "drain_entire_host_and_emit_node_health_event",
     "retry_before_first_sse_token": true,
     "max_pre_token_retries": 2,
+    "retry_budget_max_traffic_pct": 10.0,
     "retryable_statuses": [404, 429, 500, 502, 503, 504],
-    "note": "Transparently fails over to a healthy sibling worker if an upstream worker fails or returns 404/5xx BEFORE the first SSE token is flushed to the client."
+    "sse_keepalive_interval_seconds": 10,
+    "note": "Transparently fails over to a healthy sibling worker if an upstream worker fails or returns 404/5xx BEFORE the first SSE token is flushed to the client, bounded by a 10% retry traffic budget."
   },
   "prefix_affinity_routing": {
-    "algorithm": "bounded_load_consistent_hash",
+    "primary_router": "sgl-router cache_aware (Radix-tree)",
+    "fallback_algorithm": "bounded_load_consistent_hash",
+    "sglang_required_flag": "--enable-cache-report",
     "prefix_hash_bytes": 4096,
     "virtual_nodes_per_worker": 64,
     "max_inflight_per_worker_eco": 12,
@@ -59,10 +67,27 @@
     "spill_to_next_ring_neighbor_when_full": true,
     "note": "Eliminates round-robin 0% Radix/KV cache thrashing across multi-GPU pools while preventing single-worker hotspot queues."
   },
+  "trust_tiers": {
+    "classes": ["trusted", "community"],
+    "never_spill_sensitive_retries_to_community": true,
+    "router_measures_metrics_ids": [1, 2, 3, 4, 5, 6, 7, 10],
+    "hidden_probe_min_pass_rate": 0.98,
+    "quarantine_community_on_probe_failure": true,
+    "note": "Phase 2 BitTorrent-scale adversarial defense: sensitive tenants are pinned to trusted-tier nodes even during failover, and community nodes are continuously verified via hidden known-answer probes measured strictly at the router."
+  },
   "graceful_drain": {
     "drain_timeout_seconds": 90,
     "admit_new_requests_while_draining": false,
     "require_canary_before_rejoin": true
+  },
+  "auto_rollback": {
+    "canary_new_sessions_pct": 5.0,
+    "canary_window_seconds": 60,
+    "error_rate_above_baseline_pp": 2.0,
+    "any_contract_violation": true,
+    "ttft_p95_multiplier_above_baseline": 1.5,
+    "prefix_cache_hit_below_pct": 70.0,
+    "nats_event_subject": "deploy.rollback"
   },
   "overload_protection": {
     "shed_free_tier_at_paid_inflight_ratio": 0.65,

@@ -35,6 +35,7 @@ CANONICAL_JSON_FILES = [
     "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",
     "runtime/global-pops.json",
     "runtime/resilience-policy.json",
+    "runtime/network-resilience-spec.json",
     "finops-playbook.json",
     "web/model-cards/model-cards.json",
 ]
