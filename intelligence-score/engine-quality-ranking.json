@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "suite": "realism-mark-v2.0",
-  "updated_at_utc": "2026-12-05T23:06:30.816387+00:00",
+  "updated_at_utc": "2026-12-05T23:27:02.116274+00:00",
   "source_leaderboard_url": "https://realism.automagik.si/api/v1/leaderboard?suite=2.0",
   "model_filter": "qwen",
   "knowledge_loop_goal": "Rank every full 5/5 Qwen inference-engine run by Realism Mark v2.0 quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
@@ -22,6 +22,7 @@
       "scenes_total": 5,
       "full_suite": true,
       "score": 4003.0,
+      "avg_judge_score": 30.4,
       "score_breakdown": {
         "gate": 2000,
         "perf": 1403,
@@ -38,31 +39,41 @@
           "id": "r-rain-window",
           "label": "R1",
           "completed": true,
-          "score": 4100
+          "score": 4100,
+          "judge_score": 37,
+          "judge_model": "opus"
         },
         {
           "id": "r-glass-counter",
           "label": "R2",
           "completed": true,
-          "score": 4100
+          "score": 4100,
+          "judge_score": 32.5,
+          "judge_model": "opus"
         },
         {
           "id": "r-wet-lot",
           "label": "R3",
           "completed": true,
-          "score": 4100
+          "score": 4100,
+          "judge_score": 28,
+          "judge_model": "opus"
         },
         {
           "id": "dusk-regatta",
           "label": "C1",
           "completed": true,
-          "score": 4100
+          "score": 4100,
+          "judge_score": 30,
+          "judge_model": "opus"
         },
         {
           "id": "last-call",
           "label": "C2",
           "completed": true,
-          "score": 3616
+          "score": 3616,
+          "judge_score": 24.5,
+          "judge_model": "opus"
         }
       ],
       "rank": 1

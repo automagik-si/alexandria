@@ -1,14 +1,14 @@
 # Qwen Inference-Engine Quality Ranking (Realism Mark v2.0 Knowledge Loop)
 
-- **Updated (UTC):** `2026-12-05T23:06:30.816387+00:00`
+- **Updated (UTC):** `2026-12-05T23:27:02.116274+00:00`
 - **Source:** [`https://realism.automagik.si/api/v1/leaderboard?suite=2.0`](https://realism.automagik.si/api/v1/leaderboard?suite=2.0) × [`gpu-economics.json`](../gpu-economics.json)
 - **Completed Full `5/5` Runs Ranked:** `1` *(partial runs tracked separately, never mixed into official rankings)*
 
 ## Official Full-Suite (`5/5` Scenes) Engine Quality Leaderboard
 
-| Rank | Engine & Version | Weights / KV Quant | GPU Rig | Realism Mark v2.0 | Breakdown (`Gate/Perf/Orch`) | Peak `tok/s` | `Wh/1M` | Quality / `Wh/1M` | Recipe |
-|---:|---|---|---|---:|---|---:|---:|---:|---|
-| #1 | **Strata** (v0.2.28 (evict-fix)) | `UD-IQ4_XS` / **`q4_0`** | `rtx-4060-ti-16gb-x2` | **`4003.0`** (`5/5`) | `2000/1403/600` | 292.9 | 237.09 | 16.88 | `qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp` |
+| Rank | Engine & Version | Weights / KV Quant | GPU Rig | Realism Mark v2.0 | Opus Judge | Breakdown (`Gate/Perf/Orch`) | Peak `tok/s` | `Wh/1M` | Quality / `Wh/1M` | Recipe |
+|---:|---|---|---|---:|---:|---|---:|---:|---:|---|
+| #1 | **Strata** (v0.2.28 (evict-fix)) | `UD-IQ4_XS` / **`q4_0`** | `rtx-4060-ti-16gb-x2` | **`4003.0`** (`5/5`) | **30.4** | `2000/1403/600` | 292.9 | 237.09 | 16.88 | `qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp` |
 
 ## Next Engine Shootout Queue (Same `Qwen/Qwen4-35B-A3B` Weights, Different Inference Stacks)
 

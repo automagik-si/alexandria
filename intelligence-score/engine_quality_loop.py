@@ -92,16 +92,23 @@ def build_engine_quality_ranking(
 
         pts_per_wh = round(score / wh_per_1m_out, 2) if (wh_per_1m_out and wh_per_1m_out > 0) else None
 
-        # Explicitly omit personal submitter handles (`user` / raw `system_key`) for public privacy
+        # Explicitly omit personal submitter handles (`user` / raw `system_key` / raw `run_id`) for public privacy
         clean_scenes = [
             {
                 "id": str(sc.get("id") or ""),
                 "label": str(sc.get("label") or ""),
                 "completed": bool(sc.get("completed")),
                 "score": sc.get("score"),
+                "judge_score": sc.get("judge_score"),
+                "judge_model": sc.get("judge_model"),
             }
             for sc in (row.get("scene_scores") or [])
         ]
+
+        avg_judge = row.get("avg_judge_score")
+        if avg_judge is None:
+            jscores = [float(sc["judge_score"]) for sc in clean_scenes if isinstance(sc.get("judge_score"), (int, float))]
+            avg_judge = round(sum(jscores) / len(jscores), 2) if jscores else None
 
         entry = {
             "model": model,
@@ -117,6 +124,7 @@ def build_engine_quality_ranking(
             "scenes_total": scenes_total,
             "full_suite": scenes_done >= scenes_total and scenes_total > 0,
             "score": round(score, 1),
+            "avg_judge_score": round(float(avg_judge), 2) if avg_judge is not None else None,
             "score_breakdown": {
                 "gate": row.get("score_gate"),
                 "perf": row.get("score_perf"),
@@ -167,22 +175,23 @@ def render_markdown(doc: dict[str, Any]) -> str:
         "",
         "## Official Full-Suite (`5/5` Scenes) Engine Quality Leaderboard",
         "",
-        "| Rank | Engine & Version | Weights / KV Quant | GPU Rig | Realism Mark v2.0 | Breakdown (`Gate/Perf/Orch`) | Peak `tok/s` | `Wh/1M` | Quality / `Wh/1M` | Recipe |",
-        "|---:|---|---|---|---:|---|---:|---:|---:|---|",
+        "| Rank | Engine & Version | Weights / KV Quant | GPU Rig | Realism Mark v2.0 | Opus Judge | Breakdown (`Gate/Perf/Orch`) | Peak `tok/s` | `Wh/1M` | Quality / `Wh/1M` | Recipe |",
+        "|---:|---|---|---|---:|---:|---|---:|---:|---:|---|",
     ]
     if not doc["ranked_full_runs"]:
-        lines.append("| — | *No completed 5/5 runs yet* | — | — | — | — | — | — | — | — |")
+        lines.append("| — | *No completed 5/5 runs yet* | — | — | — | — | — | — | — | — | — |")
     else:
         for r in doc["ranked_full_runs"]:
             eng = f"**{r['engine']}**" + (f" ({r['engine_version']})" if r.get("engine_version") else "")
             bd = r["score_breakdown"]
             bd_str = f"{bd.get('gate', 0)}/{bd.get('perf', 0)}/{bd.get('orch', 0)}"
+            judge_str = f"**{r['avg_judge_score']}**" if r.get("avg_judge_score") is not None else "—"
             tps_str = f"{r['peak_decode_tps']}" if r["peak_decode_tps"] is not None else "—"
             wh_str = f"{r['wh_per_1m_out']}" if r["wh_per_1m_out"] is not None else "—"
             qwh_str = f"{r['score_per_wh_1m']}" if r["score_per_wh_1m"] is not None else "—"
             lines.append(
                 f"| #{r['rank']} | {eng} | `{r['weights_quant']}` / **`{r['kv_quant']}`** | `{r['gpu']}` "
-                f"| **`{r['score']}`** (`{r['scenes_completed']}/{r['scenes_total']}`) | `{bd_str}` "
+                f"| **`{r['score']}`** (`{r['scenes_completed']}/{r['scenes_total']}`) | {judge_str} | `{bd_str}` "
                 f"| {tps_str} | {wh_str} | {qwh_str} | `{r['recipe_id']}` |"
             )
 
