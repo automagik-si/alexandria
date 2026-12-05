@@ -79,9 +79,10 @@ realism-bench run --all --sequential --headless \
   --model Qwen/Qwen4-35B-A3B \
   --effort high \
   --local \
+  --recipe qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp \
   --metrics-url http://127.0.0.1:8000/metrics/prometheus \
   --power-cmd "nvidia-smi --query-gpu=power.draw --format=csv,noheader,nounits" \
   --submit
 ```
 
-*(Monitor live decode throughput, slot utilization, VRAM, watts, and request history at `http://127.0.0.1:8000/#monitor` or via `uv run --project tools/vllm-scope vllm-scope http://127.0.0.1:8000`.)*
+*(Short unique suffix `--recipe strata-swarm-6x131k-pipedmtp` also resolves directly against [`recipes.json`](../../../../recipes.json). To attach the recipe card retroactively to an already-submitted run without re-uploading media: `realism-bench submit <run-id> --recipe strata-swarm-6x131k-pipedmtp --patch`. Monitor live decode throughput, slot utilization, VRAM, watts, and request history at `http://127.0.0.1:8000/#monitor` or via `uv run --project tools/vllm-scope vllm-scope http://127.0.0.1:8000`.)*
