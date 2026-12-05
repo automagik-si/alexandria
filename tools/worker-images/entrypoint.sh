@@ -181,7 +181,7 @@ case "$RECIPE_ID" in
       --max-running-requests 64 \
       --chunked-prefill-size 512 \
       --schedule-policy lpm \
-      --tool-call-parser qwen \
+      --tool-call-parser qwen4 \
       --disable-multimodal \
       --disable-prefill-cuda-graph \
       --trust-remote-code \
@@ -208,7 +208,7 @@ case "$RECIPE_ID" in
       --max-running-requests 128 \
       --chunked-prefill-size 512 \
       --schedule-policy lpm \
-      --tool-call-parser qwen \
+      --tool-call-parser qwen4 \
       --disable-multimodal \
       --trust-remote-code \
       --enable-metrics \

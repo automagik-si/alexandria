@@ -841,7 +841,7 @@
       "weights_quant": "NVFP4 W4A4 experts + BF16 dense/Mamba",
       "ple_table": "19.1 GiB FP8 PLE pinned in host RAM",
       "engine": "SGLang",
-      "engine_version": "1.0 + PR #55182 (Native SM120 NVFP4, 8K Pure BF16 KV, LPM RadixAttention, --tool-call-parser qwen)",
+      "engine_version": "1.0 + PR #55182 (Native SM120 NVFP4, 8K Pure BF16 KV, LPM RadixAttention, --tool-call-parser qwen4)",
       "engine_repo": "https://github.com/sgl-project/sglang",
       "engine_patches": [],
       "kv_quant": "bf16",
@@ -872,7 +872,7 @@
       "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md",
       "profile_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/models/qwen4/gpus/rtx-5090-32gb/profile-sglang-voice-8k-bf16kv.env",
       "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md",
-      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-5090-32gb/sglang-voice-8k-bf16kv from https://github.com/namastex888/inference-recipes using SGLang PR #55182 (--tp 1 --kv-cache-dtype bfloat16 --mamba-ssm-dtype bfloat16 --mem-fraction-static 0.88 --context-length 8192 --chunked-prefill-size 512 --schedule-policy lpm --tool-call-parser qwen --disable-multimodal --disable-prefill-cuda-graph) for ultra-low-TTFT Pipecat voice pipelines with native delegation tool calls."
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-5090-32gb/sglang-voice-8k-bf16kv from https://github.com/namastex888/inference-recipes using SGLang PR #55182 (--tp 1 --kv-cache-dtype bfloat16 --mamba-ssm-dtype bfloat16 --mem-fraction-static 0.88 --context-length 8192 --chunked-prefill-size 512 --schedule-policy lpm --tool-call-parser qwen4 --disable-multimodal --disable-prefill-cuda-graph) for ultra-low-TTFT Pipecat voice pipelines with native delegation tool calls."
     },
     {
       "id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv",
@@ -883,7 +883,7 @@
       "weights_quant": "NVFP4 W4A4 experts + BF16 dense/Mamba",
       "ple_table": "19.1 GiB FP8 PLE pinned in host RAM",
       "engine": "SGLang",
-      "engine_version": "1.0 + PR #55182 (Native SM120 NVFP4, 16K Pure BF16 KV, LPM RadixAttention, --tool-call-parser qwen)",
+      "engine_version": "1.0 + PR #55182 (Native SM120 NVFP4, 16K Pure BF16 KV, LPM RadixAttention, --tool-call-parser qwen4)",
       "engine_repo": "https://github.com/sgl-project/sglang",
       "engine_patches": [],
       "kv_quant": "bf16",
@@ -914,7 +914,7 @@
       },
       "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md",
       "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md",
-      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv from https://github.com/namastex888/inference-recipes on 1x RTX PRO 6000 96GB (16K Pure BF16 KV, --chunked-prefill-size 512 --schedule-policy lpm --tool-call-parser qwen --disable-multimodal) for high-concurrency Pipecat voice scale-out (500+ concurrent calls/GPU, 10.6K/s prefill)."
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv from https://github.com/namastex888/inference-recipes on 1x RTX PRO 6000 96GB (16K Pure BF16 KV, --chunked-prefill-size 512 --schedule-policy lpm --tool-call-parser qwen4 --disable-multimodal) for high-concurrency Pipecat voice scale-out (500+ concurrent calls/GPU, 10.6K/s prefill)."
     }
   ]
 }
