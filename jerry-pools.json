@@ -1,11 +1,23 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "updated_at": "2026-12-05",
   "model": "Qwen/Qwen4-35B-A3B",
   "recipes_catalog_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/recipes.json",
   "economics_feed_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/gpu-economics.json",
   "canary_spec_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/canaries.json",
-  "methodology_note": "Single source of truth for Jerry (GPU & Open-Tokens autonomous pool operator) and LiteLLM/sgl-router tier routing. Every SKU priority and expected throughput references directly measured receipts in gpu-economics.json v1.1.",
+  "methodology_note": "Single source of truth for Jerry (GPU & Open-Tokens autonomous pool operator) and LiteLLM/sgl-router tier routing. Every SKU priority, dynamic-headroom scaling trigger, velocity-aware gear selection, and live arbitrage scoring formula is derived from measured receipts in gpu-economics.json v1.1 and 1,440-min Vast.ai supply/bandwidth simulations.",
+  "arbitrage_scoring": {
+    "description": "Boot-adjusted live offer scoring evaluated every 120s against Vast.ai market API.",
+    "weights_gb_nvfp4": 25.0,
+    "weights_gb_gguf": 22.0,
+    "effective_bandwidth_ratio": 0.75,
+    "engine_init_s": 42.0,
+    "expected_burst_hours": 1.0,
+    "expected_anchor_hours": 24.0,
+    "boot_sla_target_s": 150.0,
+    "formula_eco": "(dph_total + disk_dph) * (1 + boot_s / (3600 * H)) / measured_mtok_per_hr + 0.0001 * max(0, boot_s - 150)",
+    "formula_dedicated": "(dph_total + disk_dph) * (1 + boot_s / (3600 * H)) / measured_solo_tps"
+  },
   "credit_policy": {
     "provider": "vastai",
     "billing_mode": "credit_only",
@@ -57,6 +69,14 @@
         "min_anchor_gpus": 1,
         "assignment": "one_gpu_per_active_user",
         "warm_standby_gpus": 1,
+        "unified_standby_shared_with": ["qwen4-swarm"],
+        "multi_gpu_host_packing": {
+          "enabled": true,
+          "min_active_users_to_pack_2x": 2,
+          "gpu_slug": "rtx-5090-32gb",
+          "vast_query_2x": "gpu_name=\"RTX 5090\" num_gpus=2 gpu_ram>=30 rentable=true verified=true reliability>=0.98 inet_down>=1200 cuda_max_good>=12.8",
+          "note": "When >=2 dedicated fast users are active, renting a 2x RTX 5090 host ($0.938/h = $0.469/GPU) runs 2 isolated 1-GPU Strata processes with 1 single weight download."
+        },
         "user_idle_release_s": 900,
         "min_uptime_s": 900,
         "scale_up_cooldown_s": 30
@@ -209,19 +229,43 @@
       "scaling": {
         "scale_to_zero": false,
         "min_anchor_gpus": 1,
+        "anchor_sku_priority": ["cmp-170hx-64gb"],
         "scale_up_sustained_s": 60,
-        "scale_up_cooldown_s": 180,
+        "scale_up_cooldown_s": 120,
+        "headroom_policy": {
+          "type": "dynamic_cushion",
+          "min_cushion_slots": 16,
+          "cushion_pct_of_capacity": 0.10,
+          "note": "Triggers scale-up when active_streams > eff_cap - max(16, floor(0.10 * eff_cap)), avoiding premature PRO 6000 scale-ups at cap>=192."
+        },
+        "velocity_gear_policy": {
+          "steep_ramp_streams_per_min": 6.0,
+          "gentle_overflow_max_deficit_slots": 56,
+          "bulk_surge_min_deficit_slots": 130,
+          "gentle_gear1_skus": ["cmp-170hx-64gb", "rtx-pro-5000-48gb"],
+          "steep_or_heavy_gear2_sku": "rtx-pro-6000-maxq-96gb",
+          "bulk_viral_gear3_multi_gpu": {
+            "gpu_slug": "rtx-pro-6000-maxq-96gb",
+            "num_gpus": 2,
+            "vast_query": "gpu_ram>=90 gpu_name!=\"GB10\" num_gpus=2 rentable=true verified=true reliability>=0.97 inet_down>=1500 cuda_max_good>=12.8",
+            "max_dph_usd": 2.75,
+            "note": "Rents 1x dual-GPU (2x PRO 6000, +256 slots, single 25GB weight download for both GPUs) when burst deficit >= 130 streams."
+          }
+        },
         "scale_up_triggers": {
           "queue_depth_gte": 4,
           "ttft_p95_ms_gt": 4000,
           "kv_cache_usage_pct_gt": 82,
-          "per_stream_tps_lt": 35,
-          "active_streams_pct_of_sweet_spot_gt": 75
+          "per_stream_tps_lt": 35
         },
-        "scale_down_idle_s": 600,
-        "scale_down_util_pct_lt": 15,
-        "min_uptime_s": 900,
-        "drain_timeout_s": 90
+        "scale_down_policy": {
+          "eviction_order": "highest_dph_non_anchor_first",
+          "safe_remaining_cushion_min_slots": 16,
+          "safe_remaining_cushion_pct": 0.15,
+          "idle_s": 480,
+          "min_uptime_s": 900,
+          "drain_timeout_s": 90
+        }
       },
       "sku_candidates": [
         {
