@@ -1,84 +1,221 @@
+<div align="center">
+
 # Alexandria
 
-**Human, open, collective, sustainable intelligence — built in public, mirrored everywhere, impossible to erase.**
+### Open, collective, sustainable intelligence — built so humans thrive, mirrored so nobody can burn it.
 
-Alexandria is the unified open monorepo of the **[`we unfold`](https://weunfold.ai/manifesto.html) / Open Intelligence** initiative ([`automagik.si/alexandria`](https://automagik.si/alexandria) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/)). It brings together everything required to run, price, route, benchmark, scrub, and sustain open-weight intelligence on real hardware — from one-command consumer GPU inference recipes to the **Alex** public model catalog (`https://llm.automagik.si/v1`), Thesis 1 cache-aware auto-routing, deterministic Brazilian & universal PII scrubbing, and honest carbon-accounting ledgers.
+[![Verify & Privacy CI](https://github.com/automagik-si/alexandria/actions/workflows/ci.yml/badge.svg)](https://github.com/automagik-si/alexandria/actions/workflows/ci.yml)
+[![Code License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-2E6B4B.svg)](LICENSE)
+[![Data & Scrolls: CC BY 4.0](https://img.shields.io/badge/scrolls%20%26%20data-CC%20BY%204.0-4F8A64.svg)](LICENSE-DATA)
+[![Part of we unfold](https://img.shields.io/badge/movement-we%20unfold%20%2F%20Open%20Intelligence-15261D.svg)](MANIFESTO-LINK.md)
+[![Public Mirror](https://img.shields.io/badge/mirror-weunfold%2Falexandria-23543A.svg)](https://github.com/weunfold/alexandria)
 
-> **Multi-mirror resilience ("so it can't burn"):**
-> - Canonical: [`github.com/automagik-si/alexandria`](https://github.com/automagik-si/alexandria)
-> - Public mirror: [`github.com/weunfold/alexandria`](https://github.com/weunfold/alexandria)
-> - Legacy inference-recipes bridge: [`github.com/namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes)
-> - Licenses: **Apache-2.0** ([`LICENSE`](LICENSE)) for code · **CC BY 4.0** ([`LICENSE-DATA`](LICENSE-DATA)) for scrolls, benchmarks, and data · [Manifesto Link](MANIFESTO-LINK.md) · [Agent Index (`llms.txt`)](llms.txt)
+<br/>
 
----
+*The first Library of Alexandria burned because humanity kept its memory in one fragile room.*  
+*This time, intelligence lives in plain text, runs on consumer GPUs, costs what electricity costs, and forks in one command.*  
+**Nobody owns it. Nobody can lock it. Every human gets to thrive.**
 
-## The 9 Pillars of Alexandria
+[Why We Built This](#why-we-built-this) · [Real Silicon Proof](#proof-first-real-numbers-from-real-silicon) · [Fair Economics](#fair-economics-open-books-to-the-pico-dollar) · [Small Minds Together](#small-open-minds-working-together) · [Self-Host in 1 Command](#use-it-today) · [GPU Leaderboards](#verified-consumer-gpu-leaderboards) · [Fork & Mirror](#dont-just-star-it--fork-it-mirror-it-add-your-gpu)
 
-| Pillar | Directory / Feed | What Lives Here |
-|---|---|---|
-| **1. Alex Catalog & Fair Economics** | [`alex-catalog.json`](alex-catalog.json) · [`catalog/`](catalog/README.md) · [`tools/alex-roster/`](tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md) | 24 public `alex-*` roles, 5 internal-only license-gated roles, deterministic integer pico-USD pricing generator (`table`, `litellm`, `open-json`), Rust `crates/arca-roster` spec |
-| **2. Scrolls (GPU Recipes & Warnings)** | [`recipes.json`](recipes.json) · [`gpu-economics.json`](gpu-economics.json) · [`models/`](models/qwen4/README.md) · [`scrolls/`](scrolls/README.md) | Verified consumer GPU inference recipes, pure BF16 KV records, 7-GPU economics ranking, and negative-result [warnings](scrolls/warnings/README.md) |
-| **3. Cognition & Understanding the Past** | [`cognition/`](cognition/README.md) · [`cognition/decide/`](cognition/decide/hysteresis.py) | `model: "alex"` auto-router with **Thesis 1 Cache-Aware Session Hysteresis**, plus zero-invalidation sidecar micro-models (`alex-decide`, `alex-date`, `alex-memory-guard`, `alex-ocr-triage`, `alex-turn`, `alex-rerank`) |
-| **4. Commons, Consent & PII Scrubber** | [`commons/consent/`](commons/consent/README.md) · [`commons/pii/`](commons/pii/brazil_validators.py) · [`commons/datasets/`](commons/datasets/README.md) | Two-boundary privacy contract (Arca private pods & Brain = *"No; never shared"*), deterministic Brazilian/universal PII scrubber (`alex-pii`) with zero-raw-PII audit manifests, LGPD health/legal exclusion |
-| **5. Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) | Held-out evaluation board + mandatory `speed_sla` promotion gate so no challenger model degrades live user speed |
-| **6. Sustainability & Carbon Ledger** | [`sustainability/`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) | Per-token `Wh/1M`, `gCO2e/1M`, PUE `1.15`, and `2×` verified carbon removal at `$150/t` pass-through — strictly labelled **Proposal** until the first public retirement receipt is published (zero crypto tokens) |
-| **7. Runtime, Pools & Canaries** | [`runtime/`](runtime/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) | Dynamic 5-tier GPU pool policy, 3-prompt health canaries, pre-baked SM80/89/120 OCI worker builds, and the `vllm-scope` live TUI |
-| **8. Calm Brand & Web Tokens** | [`web/brand/`](web/brand/README.md) · [`web/brand/tokens.json`](web/brand/tokens.json) | Green, natural, calm botanical design system (*calm — yet blazing fast*) shared across `automagik.si/alexandria` and `weunfold.ai` |
-| **9. Master Index, CI & Mirroring** | [`scrolls.json`](scrolls.json) · [`scripts/`](scripts/verify-all.py) · [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Automated unit tests, JSON schema & invariant verification, fail-closed public privacy scanner, and dual-remote release mirroring |
+</div>
 
 ---
 
-## Alex Public Model Roster & Fair Economics
+## Why We Built This
 
-All public `alex-*` LLMs currently run on stock **`Qwen/Qwen4-35B-A3B`** (`Apache-2.0`, 3.8B active / 35B total) while we align hardware capacity and benchmark challengers under mandatory `speed_sla` gates.
+Humanity is standing in front of the greatest amplifier of human mind we have ever made — and the default future being assembled right now turns eight billion people into permanent renters of three closed black boxes.
 
-- **Fair Economics Formula:**
-  - `50%` target utilization (never pricing off 100%-saturated synthetic bursts)
-  - `15%` fair margin = `10%` infrastructure reserve (capped at 6 months runway) + `5%` Commons training & `alex-free` marginal energy
-  - **Half-Savings** on our own measured efficiency gains (`50%` immediate user price cut / `50%` reserve until capped, then `100%` to users — never pegged to competitor pricing)
-  - **2× Verified Carbon Removal (*Proposal until first public receipt*):** `$150/tonne CO2e` direct pass-through (`0%` margin, `PUE 1.15`, zero crypto/tradable tokens)
-  - **Brazilian *por dentro* tax gross-up:** `gross = net / (1 - tax_rate)` (default `15%`, overridable via `ALEX_TAX_RATE`)
-- **Zero-Waste `alex-free` (`$0.00`):** Work-conserving spare capacity — no static rate limit when idle capacity exists; tracks real `Wh/1M` and `gCO2e/1M` internally funded by the 5% Commons slice.
-- **License Hard-Gate:** Only permissive commercial licenses (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`) may ever enter the public billing roster. Research/NC weights (e.g., `fishaudio/drama-3` internal PT-BR/EN voice demo) are hard-blocked from public pricing and LiteLLM generation by unit tests.
+Closed weights. Opaque tolls. Silent model swaps. Private lives traded for a chat box. Billions of brilliant people priced out of thinking faster, learning deeper, healing sooner, and building what their communities actually need.
 
-Inspect live computed pricing or emit LiteLLM / `/open.json` feeds directly:
+**We want humans to thrive — not beg for API quota.**
 
+A student teaching themselves to code at 2 AM in São Paulo. A nurse triaging rural clinics in Lagos. A researcher running two used RTX 4060 Ti cards under a wooden desk. A small cooperative building software in Portuguese, Spanish, Yoruba, or Hindi. An elder speaking naturally to a voice assistant that actually listens, remembers with consent, and respects their dignity.
+
+None of them should have to ask permission from a trillion-dollar gatekeeper to use intelligence.
+
+**Alexandria** is our answer — not a manifesto floating in the clouds, not a pitch deck, not a token sale, but **the complete, forkable, self-hostable open monorepo** containing everything required to run, price, route, scrub, benchmark, and sustain open-weight intelligence on real hardware:
+
+- **One-command consumer GPU inference recipes** with pure BF16 KV records, kernel patches, and `<= 200 ms` watt-hour receipts.
+- **The Alex open-weight model roster** (`24` permissive public roles + `0`-waste work-conserving `alex-free`), priced from physics instead of hype.
+- **Small open models that understand the past** — sub-15 ms routers, 4.8M-param temporal resolvers, PDF OCR triagers, memory-poisoning guards, and acoustic turn detectors composing around one cache-warm brain.
+- **Two hard privacy boundaries enforced in code** — private pods and local memory are permanently *"No; never shared"*; any opt-in Commons lane scrubs Brazilian & universal PII deterministically before disk.
+- **Mirrored in public from day one** across [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria), [`weunfold/alexandria`](https://github.com/weunfold/alexandria), and the [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes) bridge — **because libraries survive when copies outnumber matches.**
+
+> **Zero crypto. Zero hype as evidence.**  
+> Alexandria is part of [**`we unfold`**](https://weunfold.ai/manifesto.html) (*Open Intelligence*, [Manifesto Link](MANIFESTO-LINK.md)). "Open Tokens" means tokens generated by open-weight models during inference — **never** a cryptocurrency or tradable asset. Every benchmark, watt-hour figure, cost line, and sustainability commitment carries its exact measured state (`live_verified`, `catalog_seed`, `estimated_until_measured_receipt`, or `proposal_until_first_public_receipt`). If we haven't shipped or paid for it yet, we say so out loud — and CI fails if anyone tries to exaggerate.
+
+---
+
+## Proof First: Real Numbers From Real Silicon
+
+Big promises are cheap. Watt-hours and `tok/s` on real GPUs do not lie. Every figure below is reproducible from the JSON feeds and receipts in this repository:
+
+| What We Measured | Verified Number | Hardware / Condition | Receipt |
+|---|---:|---|---|
+| **Peak Throughput & Energy** | **`5,306.7 tok/s`** · **`14.5 Wh/1M`** | `RTX PRO 6000 Max-Q 96GB` (`c=128`, Qwen4-35B-A3B) | [`MULTI-GPU-RANKING.md`](models/qwen4/MULTI-GPU-RANKING.md) |
+| **Pure BF16 KV Floor** | **`2,669.1 tok/s`** · **`$0.045/1M`** raw | `CMP 170HX 64GB` (our SM80 FP8-PLE patch, zero KV quant) | [`gpu-economics.json`](gpu-economics.json) |
+| **Desk Consumer Hardware** | **`924.59 tok/s`** pk · **`144.4 tok/s`** 1-stream | `2× RTX 4060 Ti 16GB` (SM89, **no NVLink / no P2P**) | [`BENCHMARKS.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **41.6-Min Multi-Agent Coding Swarm** | **`$0.020`** total · **`207.7 FPS`** PASS | `2× RTX 4060 Ti 16GB` (`6×131K` slots, zero compaction) | [`RECIPE-CARD.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) |
+| **Live Fast & Voice Canaries** | **`525 tok/s`** · **`92.6 ms`** 1st sentence | `RTX 5090 32GB` (`alex-fast` & `alex-voice`, `reasoning_tokens: 0`) | [`jerry-pools.json`](jerry-pools.json) |
+| **All-In Fair Public Price (`alex` / `alex-eco`)** | **`$0.1255/1M`** out · **`$0.0156/1M`** cached | 50% util + 15% margin + 15% tax + 2× carbon (*Proposal*) | [`alex-catalog.json`](alex-catalog.json) |
+| **Zero-Waste Free Tier (`alex-free`)** | **`$0.0000 / 1M`** | Work-conserving spare GPU capacity, no static rate limit when idle | [`alex-catalog.json`](alex-catalog.json) |
+
+---
+
+## Small Open Minds Working Together
+
+Frontier labs want you to throw one giant expensive model at every keystroke. Physics — and your electricity bill — disagree.
+
+A multi-turn conversation builds up tens of thousands of KV-cache tokens. **Thesis 1** in Alexandria is simple: *naive per-turn model switching destroys `93–96%` of your Radix/KV prefix cache hits and multiplies energy and latency.*
+
+So **`model: "alex"`** routes cleanly on Turn 1 with a sub-15 ms, zero-output-token decision model (`alex-decide`), pins the warm KV prefix with cache-aware hysteresis ([`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py)), and attaches **zero-invalidation micro-model sidecars** that understand time, documents, speech turns, memory safety, and retrieval **without flushing a single cached KV block**:
+
+```text
+User Prompt / Audio / Document
+              │
+              ▼
+  ┌───────────────────────┐     Zero-Invalidation "Understanding the Past" Sidecars
+  │  alex-decide (0.8B)   │────▶ alex-date (4.8M, ~1ms CPU)    Resolve "ontem" / "last week"
+  │  <15ms, 0 output tok  │────▶ alex-ocr-triage (0.8B, 20ms)  Skip GPU OCR on clean text PDFs
+  └───────────┬───────────┘────▶ alex-memory-guard (Apache2)   Block episodic memory poisoning
+              │            ────▶ alex-turn (8M, 12ms CPU)      Natural human voice cadence
+              │            ────▶ alex-rerank (15M active)      Rerank retrieved memories
+              ▼            ────▶ alex-guard (0.6B)             Multilingual safety check
+  ┌───────────────────────┐
+  │ Thesis 1 Hysteresis   │  Keep warm KV prefix sticky unless gain > recompute + Wh penalty
+  └───────────┬───────────┘
+              │
+   ┌──────────┼──────────┬──────────────┬──────────────┐
+   ▼          ▼          ▼              ▼              ▼
+alex-free  alex-eco  alex-fast     alex-voice     Specialists
+ $0.00/1M  $0.1255   525 tok/s     92.6ms 1st     alex-ocr (2B, 95.8% 1-NED)
+ spare GPU  & cx/    & swarm        sentence      alex-stt (776M, 4.32% PT WER)
+ capacity   code/    & vision     (no thinking)   alex-embed-v1 & omni-v1 (immutable)
+            cyber
+```
+
+Every model in the public roster is **license hard-gated in CI** to permissive open licenses (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`). Research / non-commercial weights (such as internal PT-BR/EN voice demo `fishaudio/drama-3`) are physically separated into `internal_only_roster` and blocked from ever entering public billing or LiteLLM configs by automated unit tests.
+
+All conversational and specialist LLMs (`alex`, `alex-free`, `alex-eco`, `alex-fast`, `alex-swarm`, `alex-voice`, `alex-vision`, `alex-cx`, `alex-code`, `alex-translate`, `alex-cyber-red`, `alex-cyber-blue`) currently run on stock **`Qwen/Qwen4-35B-A3B`** (`Apache-2.0`, 3.8B active / 35B total) while we align hardware capacity. A challenger (`Cyber-Frost-35B-NVFP4`, `Looped-Qwen4-35B-A3B`, `Mubit-Qwen4-35B-A3B-NGram-Memory-512`) only graduates if it beats the incumbent on **both** our held-out quality board **and** the role's mandatory hardware `speed_sla` ([`intelligence-score/README.md`](intelligence-score/README.md)).
+
+---
+
+## Fair Economics: Open Books to the Pico-Dollar
+
+No hidden markups. No "enterprise quote" walls. Every public price in Alexandria is generated deterministically in integer pico-dollars (`10⁻¹² USD/token`) directly from measured GPU telemetry by [`tools/alex-roster/generate_litellm_pricing.py`](tools/alex-roster/generate_litellm_pricing.py):
+
+1. **`50%` Realistic Utilization:** We never price off cherry-picked 100%-saturated synthetic bursts.
+2. **`15%` Fair Margin Split:** `10%` infrastructure reserve (hard-capped at 6 months runway) + `5%` Commons training and `alex-free` marginal electricity.
+3. **Half-Savings Rule:** Whenever our own engineering cuts inference cost, `50%` goes immediately to lowering user prices and `50%` fills the reserve — once the 6-month reserve is full, **`100%` of every efficiency gain goes straight back to users**. Never pegged to competitor pricing.
+4. **Honest Tax Gross-Up:** Brazilian *por dentro* tax formula `gross = net / (1 - tax_rate)` (default `15%`, overridable via `ALEX_TAX_RATE`).
+5. **2× Verified Carbon Removal (*Proposal until first public receipt*):** `$150 / tonne CO2e` durable verified removal at `PUE 1.15` passed through at **`0%` margin**, zero crypto carbon tokens. **Status is strictly labelled `Proposal`** until the first public third-party retirement certificate URL is posted in [`sustainability/receipts/README.md`](sustainability/receipts/README.md) — enforced by unit tests so we never print green badges we haven't paid for yet.
+
+### Live Public Tiers (`tax=15% por dentro`, `GLOBAL_CONSERVATIVE 400 gCO2e/kWh`)
+
+| Model ID | Role | Measured Energy | 2× Carbon *(Proposal)* | Input / 1M | Cached Input / 1M | Output / 1M | Dedicated GPU |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **`alex-free`** | Zero-waste spare GPU capacity | `25.46 Wh` | `$0.00351` *(Commons-funded)* | **`$0.0000`** | **`$0.0000`** | **`$0.0000`** | — |
+| **`alex`** | Auto-routed core (`alex-decide` + Thesis 1) | `25.46 Wh` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
+| **`alex-eco`** | High-efficiency default (+ `cx`/`code`/`translate`/`cyber-*`) | `25.46 Wh` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
+| **`alex-voice`** | Sub-100ms real-time voice (`enable_thinking=false`) | `109.96 Wh` | `$0.01517` | **`$0.0947`** | **`$0.0095`** | **`$0.4302`** | — |
+| **`alex-swarm`** | Multi-agent parallel coding swarm | `155.21 Wh` | `$0.02142` | **`$0.0642`** | **`$0.0064`** | **`$0.6664`** | `$0.827/h` |
+| **`alex-fast`** | Blazing single-stream speed (`525 tok/s` canary) | `188.61 Wh` | `$0.02603` | **`$0.0635`** | **`$0.0063`** | **`$1.1717`** | `$0.808/h` |
+| **`alex-vision`** | Native multimodal vision + HiCache | `209.86 Wh` | `$0.02896` | **`$0.1869`** | **`$0.0187`** | **`$1.3744`** | — |
+
+<details>
+<summary><strong>Expand full 24-model public roster (including "Understanding the Past" sidecars, OCR, STT & immutable embeddings)</strong></summary>
+
+| Model ID | Stage | Underlying Open Weights | License | Wh / 1M | Input / 1M | Output / 1M |
+|---|---|---|---|---:|---:|---:|
+| `alex-decide` | `specialist_target` | `hindsight-ai/hs-decide-1-flash` (`v1127`) | Apache-2.0 | `0.69` | `$0.0032` | `$0.0000` |
+| `alex-decide-pro` | `specialist_target` | `Cloudflare/clef-flash` | Apache-2.0 | `4.00` | `$0.0266` | `$0.0000` |
+| `alex-date` | `specialist_target` | `hindsight-ai/hs-date-1` (4.8M, ~1ms CPU) | MIT | `0.03` | `$0.0001` | `$0.0000` |
+| `alex-memory-guard` | `specialist_target` | `yuu1ch13/momonga-memory-guard-small` | Apache-2.0 | `0.14` | `$0.0006` | `$0.0000` |
+| `alex-ocr-triage` | `specialist_target` | `davanstrien/ocr-decision-0.8b` | Apache-2.0 | `0.69` | `$0.0032` | `$0.0000` |
+| `alex-turn` | `specialist_target` | `pipecat-ai/smart-turn-v3` (8M, 12ms CPU) | BSD-2-Clause | `0.04` | `$0.0001` | `$0.0000` |
+| `alex-embed-v1` | `specialist_target` | `Qwen/Qwen3-Embedding-0.6B` *(immutable)* | Apache-2.0 | `0.67` | `$0.0028` | `$0.0000` |
+| `alex-embed-omni-v1` | `specialist_target` | `google/embeddinggemma-2` *(immutable)* | Apache-2.0 | `0.80` | `$0.0034` | `$0.0000` |
+| `alex-rerank` | `specialist_target` | `hindsight-ai/hs-rerank-1` (15M active) | MIT | `0.16` | `$0.0006` | `$0.0000` |
+| `alex-ocr` | `specialist_target` | `ibm-granite/granite-docling-v2-2b` (95.8% 1-NED) | Apache-2.0 | `7.50` | `$0.0498` | `$0.0498` |
+| `alex-stt` | `specialist_target` | `ai-sage/GigaAM-Multilingual-v2` (4.32% PT WER) | MIT | `0.37/hr*` | `(per-hr)` | `$0.0017/hr*` |
+| `alex-guard` | `specialist_target` | `Qwen/Qwen3Guard-0.6B` | Apache-2.0 | `0.61` | `$0.0028` | `$0.0000` |
+
+*\* `alex-stt` shows estimated Wh and gross USD per audio-hour until hardware-measured receipt lands.*
+
+Recompute the exact table or emit `/open.json` yourself at any time:
 ```bash
 python3 tools/alex-roster/generate_litellm_pricing.py --format table
 python3 tools/alex-roster/generate_litellm_pricing.py --format open-json
 ```
+</details>
 
 ---
 
-## Quick Start — Self-Host Consumer GPU Inference (1 command)
+## Two Hard Privacy Promises (Enforced in Code, Not Fine Print)
 
-Anyone can run Alexandria's verified inference recipes locally with zero obligation to our cloud:
+*Private lives are not the price of participation.*
+
+1. **Private Pods & Local Memory (`No; never shared`):** Isolated Arca pods and local Brain/episodic memory are **never** collected, never logged to Commons, and never used for training. Self-hosting any recipe in this repository carries **zero telemetry and zero obligation**.
+2. **Opt-In Commons Lane (Auditable & Reversible):** Anyone who explicitly opts into the Commons lane to help make open weights smarter for humanity gets upfront disclosure, deterministic Brazilian & universal PII scrubbing **before storage** ([`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) — exact mod-11 CPF/CNPJ, ANATEL-validated phones, CEP, PIX UUIDs, emails, secrets, emitting zero-raw-PII `PiiManifest` audit records), default LGPD exclusion of health & legal domains, and cryptographic withdrawal tombstones. Commons datasets published to date: **`None yet`** ([`commons/datasets/README.md`](commons/datasets/README.md)).
+
+---
+
+## Use It Today
+
+### 1. Self-Host on Consumer GPUs (1 Command, Zero Obligation)
 
 ```bash
 git clone https://github.com/automagik-si/alexandria.git && cd alexandria
 ./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv
 ```
 
-Preview the exact command without launching:
-
+Preview the exact launch command without starting:
 ```bash
 ./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv --dry-run
 ```
 
+### 2. Call the Live OpenAI-Compatible Endpoint (`https://llm.automagik.si/v1`)
+
+```bash
+curl https://llm.automagik.si/v1/chat/completions \
+  -H "Authorization: Bearer $ALEX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "alex",
+    "messages": [{"role": "user", "content": "Explain why open weights matter in 3 calm sentences."}]
+  }'
+```
+*(Swap `"model": "alex"` for `"alex-free"`, `"alex-fast"`, `"alex-swarm"`, `"alex-voice"`, `"alex-vision"`, `"alex-cx"`, `"alex-code"`, `"alex-translate"`, `"alex-cyber-red"`, or `"alex-cyber-blue"`.)*
+
+### 3. Watch Live GPU `/metrics` With Zero Prometheus (`vllm-scope`)
+
+```bash
+uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/vllm-scope" \
+  vllm-scope http://127.0.0.1:8000
+```
+
+### 4. Audit & Verify Every Single Invariant Locally
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
+```
+Runs all `16` unit tests (`tools/alex-roster`, `cognition/decide`, `commons/pii`), validates all `8` canonical JSON feeds and `14` scroll paths, checks LiteLLM + `/open.json` emission, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
+
 ---
 
-## Verified Consumer GPU Model Families
+## Verified Consumer GPU Leaderboards
 
-| Model Family | Status | Verified Consumer GPU Rigs | Best Verified Throughput | Folder |
+### Model Families
+
+| Model Family | Status | Verified GPU Rigs | Best Verified Throughput | Folder |
 |---|---|---|---|---|
+| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Native Vision, **7-GPU Ranking**)* | **Live & Verified** | **7 GPU Configs:** RTX PRO 6000 Max-Q 96GB · RTX PRO 5000 48GB · RTX 5090 32GB · 2× RTX 5070 Ti 16GB · RTX 4090 48GB · 2× RTX 4060 Ti 16GB · CMP 170HX 64GB | **`5,306.7 tok/s`** (`PRO 6000 96GB` `c=128`, `14.5 Wh/1M`) · **`2,669.1 tok/s`** (`CMP 170HX 64GB` SM80 patch, **Pure BF16 KV**, **`$0.045/1M`** raw) · **`567.5 / 391.3 tok/s`** (`RTX 5090` `c=1`) | [models/qwen4](models/qwen4/README.md) · [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) |
 | **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **350.77 tok/s** steady (`Prime`, 16s @ 200k) · **334.05 tok/s** (`Base`) · **315.0 tok/s** (`Prime`, 8s @ 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
-| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Native Vision, **7-GPU Multi-Engine Ranking**)* | **Live & Verified** | **7 GPU Configs:** RTX PRO 6000 Max-Q 96GB · RTX PRO 5000 48GB · RTX 5090 32GB · 2× RTX 5070 Ti 16GB · RTX 4090 48GB · 2× RTX 4060 Ti 16GB · CMP 170HX 64GB | **`5,306.7 tok/s`** (`PRO 6000 96GB` `c=128`, `14.5 Wh/1M`) · **`2,669.1 tok/s`** (`CMP 170HX 64GB` SM80 patch, **Pure BF16 KV**, **`$0.045/1M`** / `$0.039` floor!) · **`567.5 / 391.3 tok/s`** (`RTX 5090` `c=1`) | [models/qwen4](models/qwen4/README.md) · [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) |
 
----
+### Qwen4-35B-A3B on Desk Hardware (`2× RTX 4060 Ti 16GB`, Ada SM89, No P2P)
 
-## Featured Leaderboard — Qwen4-35B-A3B (2× RTX 4060 Ti 16GB, Ada SM89, No P2P)
-
-Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0.0`, `llama.cpp`) with Q4+ weights only, `reasoning_effort=high`, `<= 200 ms` `nvidia-smi` telemetry, full-context admission proofs, and multi-agent Realism-Bench v2.0 swarm runs.
+Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0.0`, `llama.cpp`) with Q4+ weights only, `reasoning_effort=high`, `<= 200 ms` `nvidia-smi` telemetry, full-context admission proofs, and multi-agent Realism-Bench v2.0 swarm runs:
 
 | Profile & Engine | KV Cache | Context × Slots | Spec / Architecture | 1-Stream | Peak Aggregate | Highlights | Recipe |
 |---|---|---|---:|---:|---:|---|---|
@@ -92,9 +229,8 @@ Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0
 | `tqLLM 2.0.0` (`--split layer --split-at 20`) | FP16 / GGUF | `262K` (`16×16K`) | Flash-Next greedy MTP + `40.5K` vocab | **149.28** *(JSON `temp=0`)* | `211.41 tok/s` (`c=16`) | `0.35 s` 48K cache reuse; `40.8 tok/s` @ `temp=1.0` | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | `llama-262k-tensor-mtp` (`llama.cpp`) | **Pure F16 KV** | **`262K` × 1** | Tensor-split + native MTP3 | 83.5 / 70.4 | 83.52 tok/s (`c=1`) | Cross-engine reference | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 
----
-
-## Featured Leaderboard — Inkling-2-Mini (BF16 KV only)
+<details>
+<summary><strong>Expand Inkling-2-Mini Verified Leaderboard (Pure BF16 KV only, 2× RTX 4060 Ti 16GB)</strong></summary>
 
 All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temperature=1.0`, `reasoning_effort=high`, full-context admission proofs `PASS` at `>= 150 MiB` headroom) and 95k long-context coding prompts, with `<= 200 ms` `nvidia-smi` telemetry.
 
@@ -106,31 +242,43 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 | **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-dspark-s4` | 262,144 | 4 | DSpark (7) | 85.8 / 73.1 tok/s | 175.0 tok/s (4) | 128.4 tok/s | 84–94 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-nospec-s16` | 262,144 | 16 | None | 56.9 / 41.3 tok/s | 256.8 tok/s (16) | 173.5 tok/s | 81–91 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 
-> **Have a different GPU rig** or a new model recipe? Copy `models/<model>/gpus/_template/`, run the benchmark, and open a PR — see [CONTRIBUTING.md](CONTRIBUTING.md).
+</details>
 
 ---
 
-## Live Metrics TUI — `vllm-scope`
+## Inside the Monorepo (The 9 Pillars)
 
-Explore **all ~70 vLLM `/metrics`** live from any local or remote server (**zero Prometheus, zero Grafana**):
-
-```bash
-uv run --project tools/vllm-scope vllm-scope http://127.0.0.1:8000
-```
-
-Or run from anywhere via `uvx` without cloning:
-
-```bash
-uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/vllm-scope" \
-  vllm-scope https://your-vllm-server:8000
-```
+| # | Pillar | Key Paths |
+|---:|---|---|
+| **1** | **Alex Catalog & Fair Economics** | [`alex-catalog.json`](alex-catalog.json) · [`catalog/`](catalog/README.md) · [`tools/alex-roster/`](tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md) |
+| **2** | **Scrolls (GPU Recipes & Negative Results)** | [`recipes.json`](recipes.json) · [`gpu-economics.json`](gpu-economics.json) · [`models/`](models/qwen4/README.md) · [`scrolls/warnings/`](scrolls/warnings/README.md) |
+| **3** | **Cognition & Understanding the Past** | [`cognition/`](cognition/README.md) · [`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py) |
+| **4** | **Commons, Consent & Brazilian PII Scrubber** | [`commons/consent/`](commons/consent/README.md) · [`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) · [`commons/datasets/`](commons/datasets/README.md) |
+| **5** | **Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) |
+| **6** | **Sustainability & 2× Carbon Ledger** | [`sustainability/carbon-policy.md`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) |
+| **7** | **Runtime, Dynamic Pools & Canaries** | [`runtime/`](runtime/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) |
+| **8** | **Calm Botanical Brand & Web Tokens** | [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/brand/README.md`](web/brand/README.md) |
+| **9** | **Master Index, CI & Mirroring** | [`scrolls.json`](scrolls.json) · [`llms.txt`](llms.txt) · [`scripts/verify-all.py`](scripts/verify-all.py) · [`scripts/privacy-check.py`](scripts/privacy-check.py) · [`scripts/mirror-release.sh`](scripts/mirror-release.sh) |
 
 ---
 
-## Verify Everything Locally
+## Don't Just Star It — Fork It, Mirror It, Add Your GPU
 
-```bash
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
-```
+If you believe intelligence belongs to humanity and not to three balance sheets, here are four real things you can do **today**:
 
-This single gate runs all unit tests (`tools/alex-roster`, `cognition/decide`, `commons/pii`), validates every JSON feed & invariant, checks LiteLLM + `/open.json` generation, and runs the fail-closed public privacy scanner (`scripts/privacy-check.py`).
+1. **Fork and mirror Alexandria.** Keep a copy on your own GitHub, Codeberg, GitLab, or home server. The more copies exist, the harder it is to ever erase.
+2. **Benchmark your own GPU rig.** Have a `2× RTX 3090`, `RTX 4090`, `RTX 5090`, `RTX 5070 Ti`, or a modest home workstation? Copy `models/<model>/gpus/_template/`, run the benchmark with real watt-hour telemetry, and open a PR — see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+3. **Challenge any model in the roster.** Found a faster, warmer, smarter Apache-2.0 / MIT model for `alex-cx`, `alex-code`, `alex-cyber-red`, `alex-ocr`, or `alex-decide`? Open a PR with weights, license, and hardware speed receipts.
+4. **Publish what broke.** Hit a silent kernel bug, a marketplace GPU trap, or a router billing footgun? Add a warning scroll to [`scrolls/warnings/`](scrolls/warnings/README.md) so the next builder keeps their weekend.
+
+---
+
+<div align="center">
+
+**Alexandria** · Part of [**`we unfold`**](https://weunfold.ai/manifesto.html) *(Open Intelligence)*  
+[`automagik.si/alexandria`](https://automagik.si/alexandria) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/) · [`llms.txt`](llms.txt)
+
+*Code: [Apache-2.0](LICENSE) · Scrolls & Data: [CC BY 4.0](LICENSE-DATA)*  
+*Mirrors: [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · [`weunfold/alexandria`](https://github.com/weunfold/alexandria) · [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes)*
+
+</div>
