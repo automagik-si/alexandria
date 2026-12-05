@@ -32,7 +32,9 @@ CANONICAL_JSON_FILES = [
     "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
     "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
     "intelligence-score/engine-quality-ranking.json",
+    "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",
     "runtime/global-pops.json",
+    "runtime/resilience-policy.json",
     "finops-playbook.json",
     "web/model-cards/model-cards.json",
 ]
@@ -43,6 +45,7 @@ TEST_DIRS = [
     "cognition/decide",
     "commons/pii",
     "intelligence-score",
+    "runtime",
     "runtime/edge-worker",
     "web/model-cards",
 ]

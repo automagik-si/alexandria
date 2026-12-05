@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "name": "alexandria-cloud-resilience-policy",
+  "description": "Machine-readable resilience guardrails for Alexandria Cloud (crates/arca-roster, Cloudflare Edge Worker, Jerry autoscaler, and alex CLI) informed by live cluster saturation measurements.",
+  "priority_lanes": [
+    {
+      "lane": "realtime_voice",
+      "priority": 0,
+      "models": ["alex-voice", "alex-turn"],
+      "shed_under_pressure": false,
+      "max_queue_wait_ms": 120,
+      "preempts_free_tier": true,
+      "note": "Non-blocking voice lane; never queued behind long-context batch prefills."
+    },
+    {
+      "lane": "interactive_fast",
+      "priority": 1,
+      "models": ["alex-fast", "alex-cx", "alex-decide"],
+      "shed_under_pressure": false,
+      "max_queue_wait_ms": 400,
+      "preempts_free_tier": true
+    },
+    {
+      "lane": "paid_standard",
+      "priority": 2,
+      "models": ["alex", "alex-eco", "alex-swarm", "alex-vision", "alex-code", "alex-translate", "alex-cyber-red", "alex-cyber-blue", "alex-finops"],
+      "shed_under_pressure": false,
+      "max_queue_wait_ms": 2500,
+      "preempts_free_tier": true,
+      "overflow_spillover_order": ["sibling_pool", "sibling_regional_pop"]
+    },
+    {
+      "lane": "free_work_conserving",
+      "priority": 3,
+      "models": ["alex-free"],
+      "shed_under_pressure": true,
+      "max_worker_utilization_ratio": 0.65,
+      "retry_after_seconds": 5,
+      "note": "Uses 100% of spare GPU capacity when idle; yields cleanly with 429 Retry-After the moment paid queue pressure crosses max_worker_utilization_ratio."
+    }
+  ],
+  "circuit_breaker": {
+    "failure_threshold_consecutive": 2,
+    "ttft_breach_multiplier": 2.5,
+    "open_cooldown_seconds": 30,
+    "half_open_probe_requires_canary": true,
+    "retry_before_first_sse_token": true,
+    "max_pre_token_retries": 2,
+    "retryable_statuses": [404, 429, 500, 502, 503, 504],
+    "note": "Transparently fails over to a healthy sibling worker if an upstream worker fails or returns 404/5xx BEFORE the first SSE token is flushed to the client."
+  },
+  "prefix_affinity_routing": {
+    "algorithm": "bounded_load_consistent_hash",
+    "prefix_hash_bytes": 4096,
+    "virtual_nodes_per_worker": 64,
+    "max_inflight_per_worker_eco": 12,
+    "max_inflight_per_worker_fast": 6,
+    "spill_to_next_ring_neighbor_when_full": true,
+    "note": "Eliminates round-robin 0% Radix/KV cache thrashing across multi-GPU pools while preventing single-worker hotspot queues."
+  },
+  "graceful_drain": {
+    "drain_timeout_seconds": 90,
+    "admit_new_requests_while_draining": false,
+    "require_canary_before_rejoin": true
+  },
+  "overload_protection": {
+    "shed_free_tier_at_paid_inflight_ratio": 0.65,
+    "trigger_jerry_scale_up_at_inflight_ratio": 0.60,
+    "long_context_isolation_threshold_tokens": 8192
+  }
+}

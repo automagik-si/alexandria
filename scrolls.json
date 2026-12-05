@@ -228,6 +228,22 @@
       "path": "intelligence-score/engine-quality-ranking.json",
       "status": "live_verified",
       "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/cluster-saturation-2026-12-05@1",
+      "area": "intelligence-score",
+      "title": "Scientific Cluster Capacity & Quality-Under-Load Dataset (548 Live Requests, c=1..128)",
+      "path": "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:runtime/resilience-core@1",
+      "area": "runtime",
+      "title": "Alexandria Cloud Resilience Core (Prefix-Affinity Ring, Circuit Breaker & Priority Admission)",
+      "path": "runtime/resilience.py",
+      "status": "tested_reference",
+      "format": "python"
     }
   ]
 }
