@@ -13,4 +13,3 @@ Absorbed cleanly from `automagik-si/realism-bench` (`dev @ aa836b7`) as part of 
 
 - `https://raw.githubusercontent.com/automagik-si/alexandria/main/gpu-economics.json`
 - `https://raw.githubusercontent.com/automagik-si/alexandria/main/recipes.json`
-- Mirror: `https://raw.githubusercontent.com/weunfold/alexandria/main/`

@@ -23,7 +23,7 @@
     "recipes_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/recipes.json",
     "alex_catalog_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/alex-catalog.json",
     "global_pops_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/runtime/global-pops.json",
-    "mirror_raw_base_url": "https://raw.githubusercontent.com/weunfold/alexandria/main"
+    "canonical_raw_base_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main"
   },
   "core_principles": [
     "Protect 100% uptime and warm headroom on the highest-demand tiers (alex-eco, alex-fast, alex-voice).",

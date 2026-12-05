@@ -2,8 +2,7 @@
   "schema_version": "1.0",
   "updated_at": "2026-12-05",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
-  "mirrors": [
-    "https://github.com/weunfold/alexandria",
+  "bridges": [
     "https://github.com/namastex888/inference-recipes"
   ],
   "license_code": "Apache-2.0",
