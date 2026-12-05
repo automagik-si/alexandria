@@ -2,7 +2,7 @@
 
 **Alexandria refuses to trade real-world speed for synthetic benchmark theater.**
 
-As Felipe's hardware alignment rule states: *"If a given model isn't able to run as fast on our hardware, we don't promote it."*
+A model that cannot run fast on the hardware we serve from is not promoted.
 
 ## Two-Part Promotion Gate
 
