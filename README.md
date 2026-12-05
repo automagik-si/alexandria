@@ -23,20 +23,25 @@ Preview the exact command without launching:
 | Model Family | Status | Verified Consumer GPU Rigs | Best Verified Throughput | Folder |
 |---|---|---|---|---|
 | **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **350.77 tok/s** steady (`Prime`, 16s @ 200k) · **334.05 tok/s** (`Base`) · **315.0 tok/s** (`Prime`, 8s @ 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
-| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Strata & SGLang NVFP4)* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **588.63 tok/s** steady (SGLang NVFP4, 32s @ 131k) · **359.12 tok/s** (Strata, 8s) · **127.2 tok/s** med / **145.4 peak** (Strata, 1s @ 262k) | [models/qwen4](models/qwen4/README.md) |
+| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Native Vision, 4-Engine Benchmarks)* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **924.59 tok/s** peak (SGLang `s64` FP8 KV) · **588.63 tok/s** (Pure BF16 KV) · **585.56 tok/s** (Strata `w24` patch) · **127.2 med / 145.4 pk** (`c=1` 262K FP16 KV) | [models/qwen4](models/qwen4/README.md) |
 
 ---
 
-## Featured Leaderboard — Qwen4-35B-A3B (Pure BF16 / FP16 KV only)
+## Featured Leaderboard — Qwen4-35B-A3B (2× RTX 4060 Ti 16GB, Ada SM89, No P2P)
 
-All rows measured on realistic 4k & 95k coding prompts (`1,024` output tokens, `temperature=1.0`, `reasoning_effort=high`, Q4+ weights only, zero KV cache quantization) with `<= 200 ms` `nvidia-smi` telemetry and verified full-context admission proofs (`>= 150 MiB` VRAM headroom).
+Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0.0`, `llama.cpp`) with Q4+ weights only, `reasoning_effort=high`, `<= 200 ms` `nvidia-smi` telemetry, full-context admission proofs, and multi-agent Realism-Bench v2.0 swarm runs.
 
-| GPU Rig | Profile & Engine | Context | Max Seqs | Spec Decode | 1-stream (4k / 95k) | Peak Steady (Streams) | Peak Batch | Card Power (steady mean) | Recipe |
-|---|---|---:|---:|---|---:|---:|---:|---:|---|
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | **`strata-262k-mtp-pipe2`** *(default)* | **262,144** | 1 | Native `Q4_0` MTP + 2-stage pipe | **127.2 / 108.2 tok/s** *(145.4 pk)* | **127.24 tok/s** (1) | 103.3 tok/s | 81–84 / 103–114 W | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | **`strata-batch8-32k`** | 32,768 × 8 | **8** | 2-group pipelined batch | **117.5 tok/s** | **359.12 tok/s** (8) | **225.8 tok/s** | 115 / 136 W | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | **`sglang-131k-nvfp4-s32`** | 131,072 | **32** | None (TP2 NVFP4 + BF16 Mamba) | 63.3 / 61.0 tok/s | **588.63 tok/s** *(588.8 pk)* (32) | **316.4 tok/s** | 89 / 91 W | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `llama-262k-tensor-mtp` | **262,144** | 1 | Native `draft-mtp` (3) | 83.5 / 70.4 tok/s | 83.52 tok/s (1) | 66.6 tok/s | 89 / 90 W | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| Profile & Engine | KV Cache | Context × Slots | Spec / Architecture | 1-Stream | Peak Aggregate | Highlights | Recipe |
+|---|---|---|---:|---:|---:|---|---|
+| **`sglang-maxtps-s64`** (SGLang NVFP4) | FP8 KV (`164K`) | `131K` (`64` seqs) | TP2 NVFP4 + BF16 Mamba | 63.3 tok/s | **`924.59 tok/s` pk** (`837.9` E2E @ `c=64`) | All-time consumer record (`64/64` OK, `0` OOM) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **`sglang-131k-nvfp4-s32`** (SGLang NVFP4) | **Pure BF16 KV** | `131K` (`32` seqs) | TP2 NVFP4 + BF16 Mamba | 63.3 / 61.0 | **`588.63 tok/s`** (`588.8` pk @ `c=32`) | Zero KV quant record (`+67.8%` vs Inkling-2-Mini-Prime) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **`strata-w24-batch48`** *(27-line patch)* | `Q4_0` KV (`393K`) | `8K × 48` | `WINDOW_MAX_T=24` + `NTILES=3` | 144.4 tok/s | **`585.56 tok/s` pk** (`407.5` E2E @ `c=48`) | `+63.1%` over vanilla `w8`, `100%` experts in VRAM | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **`strata-w16-batch32`** (Strata stock flag) | `Q4_0` KV (`524K`) | `16K × 32` | `WINDOW_MAX_T=16` adaptive | **144.4 tok/s** | **`560.1 tok/s` pk** (`419.1` E2E @ `c=32`) | Adaptive `c=1` MTP ↔ `c=32` (`+56%` vs `w8`) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **`strata-swarm-6x131k-pipedmtp`** (Strata) | `Q4_0` KV (`786K`) | **`131K × 6`** | `PIPED_MTP=1` Zero-Compaction | **122 tok/s** | **`292.93 tok/s`** live 5-slot (`328K` KV!) | **41.6m** Realism-Bench v2.0 PASS (`207.7 FPS`, `$0.020`) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **`sglang-swarm-vision-hicache-s16`** (SGLang) | FP8 (`87K`+`354K` RAM) | **`80K` (`16` seqs)** | **Native Vision** + Host-Only Mamba + `LPM` | 62.0 tok/s | **`255.5 tok/s`** live swarm | **5× 720p PNGs in `13.10 s`** (`1,033 MiB` free), `89.1%` cache | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **`strata-262k-mtp-pipe2`** *(default)* | **Pure FP16 KV** | **`262K` × 1** | Native `Q4_0` MTP + 2-stage pipe | **127.2 / 108.2** *(145.4 pk)* | **127.24 tok/s** (`205.4` code edit) | `262K` admission PASS (`2,500 / 1,532 MiB` free) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| `tqLLM 2.0.0` (`--split layer --split-at 20`) | FP16 / GGUF | `262K` (`16×16K`) | Flash-Next greedy MTP + `40.5K` vocab | **149.28** *(JSON `temp=0`)* | `211.41 tok/s` (`c=16`) | `0.35 s` 48K cache reuse; `40.8 tok/s` @ `temp=1.0` | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| `llama-262k-tensor-mtp` (`llama.cpp`) | **Pure F16 KV** | **`262K` × 1** | Tensor-split + native MTP3 | 83.5 / 70.4 | 83.52 tok/s (`c=1`) | Cross-engine reference | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 
 ---
 
@@ -94,7 +99,7 @@ inference-recipes/
     └── qwen4/                        # Qwen4-35B-A3B Strata q4_lite, SGLang NVFP4 SM89 & llama.cpp recipes
         ├── deploy.sh
         ├── bench.py
-        ├── patches/sglang-sm89/
+        ├── patches/{sglang-sm89,strata-w24}/
         ├── client-profiles/omp/
         └── gpus/<gpu-slug>/
 ```

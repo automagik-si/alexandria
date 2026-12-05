@@ -1,8 +1,14 @@
-# Ready-to-use `omp` client profile for local Qwen4-35B-A3B.
-# Uses `reasoningContentField: reasoning_content` (emitted by Strata, SGLang
-# `--reasoning-parser qwen4`, and llama.cpp `--reasoning-format deepseek`),
-# native `high` reasoning effort, and `maxTokens: 65536` to avoid truncation
-# on long thinking + multi-turn tool-calling sessions.
+# Ready-to-use `omp` client model definition for local Qwen4-35B-A3B.
+# Critical compatibility settings verified against SGLang, Strata, and llama.cpp:
+#   - `thinkingFormat: openai`: required so `omp` actually sends `reasoning_effort` for Qwen/* IDs
+#     instead of falling back to `enable_thinking: true` alone.
+#   - `reasoningEffortMap`: maps `omp`'s 5 effort levels cleanly to Qwen4's native (`low`, `high`, `xhigh`)
+#     so bundled subagents never hit chat_template validation errors.
+#   - `input: [text, image]`: enables Native Qwen4 Vision when paired with SGLang multimodal profiles
+#     (remove `image` when serving text-only Strata or SGLang `--disable-multimodal` profiles).
+#   - `contextWindow: 131072` + `maxTokens: 49152`: avoids mid-tool-call truncation at `--effort high`
+#     (32,768 can truncate long reasoning + 15KB file-write turns) while keeping SGLang scheduler
+#     reservations lean under `--schedule-conservativeness 0.12` (pair with `config.yml`).
 providers:
   local-qwen4:
     baseUrl: http://127.0.0.1:8000/v1
@@ -10,7 +16,14 @@ providers:
     auth: none
     compat:
       reasoningContentField: reasoning_content
+      thinkingFormat: openai
       supportsReasoningEffort: true
+      reasoningEffortMap:
+        minimal: low
+        low: low
+        medium: high
+        high: high
+        xhigh: xhigh
       supportsUsageInStreaming: true
       supportsDeveloperRole: false
       supportsStore: false
@@ -18,12 +31,13 @@ providers:
     models:
       - id: Qwen/Qwen4-35B-A3B
         name: Qwen4-35B-A3B (Local)
-        contextWindow: 262144  # Use 131072 when running the SGLang NVFP4 131k profile
-        maxTokens: 65536
+        contextWindow: 131072  # Raise to 262144 when running Strata 262K single-stream profile
+        maxTokens: 49152
         reasoning: true
         supportsTools: true
         input:
           - text
+          - image
         thinking:
           mode: effort
           efforts: [minimal, low, medium, high, xhigh]

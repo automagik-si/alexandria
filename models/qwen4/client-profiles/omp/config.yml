@@ -1,0 +1,65 @@
+# Zero-Compaction Agentic Swarm configuration for `omp` + local Qwen4-35B-A3B.
+# Design goals:
+#   1. Keep full recommended `reasoning_effort: high` (never dumb down reasoning quality).
+#   2. Keep Orchestrator (Lead) context lean and UNCOMPACTED from start to finish inside 131K:
+#      - Delegate heavy module creation/research to parallel scoped workers (`task.eager: always`,
+#        `task.autoParallel: on`, `task.softRequestBudget: 12`) so workers absorb file/tool churn
+#        in fresh disposable contexts and return compact summaries to the Orchestrator.
+#      - Enable non-destructive hygiene (`compaction.supersedeReads: true`, `compaction.dropUseless: true`,
+#        `read.defaultLimit: 200`, `read.summarize.enabled: true`, `tools.artifactSpillThreshold: 32`)
+#        so stale re-reads and huge build logs never bloat the Orchestrator window.
+#      - Keep destructive summarization compaction strictly as an 85% emergency backstop (`midTurnEnabled: true`,
+#        `asyncEnabled: false`) so multi-image Phase 3 visual-inspection loops (+2,040 tokens/720p PNG) can never
+#        overshoot `131,072` inside a single multi-tool turn, while preserving prefix caching (`provider.appendOnlyContext: on`).
+#   3. Pair with `models.yml` (`input: [text, image]`, `thinkingFormat: openai`, `maxTokens: 49152`).
+
+modelRoles:
+  default: local-qwen4/Qwen/Qwen4-35B-A3B
+  smol: local-qwen4/Qwen/Qwen4-35B-A3B
+  slow: local-qwen4/Qwen/Qwen4-35B-A3B
+  plan: local-qwen4/Qwen/Qwen4-35B-A3B
+  commit: local-qwen4/Qwen/Qwen4-35B-A3B
+  tiny: local-qwen4/Qwen/Qwen4-35B-A3B
+  memory: local-qwen4/Qwen/Qwen4-35B-A3B
+  task: local-qwen4/Qwen/Qwen4-35B-A3B
+  advisor: local-qwen4/Qwen/Qwen4-35B-A3B
+  widget: local-qwen4/Qwen/Qwen4-35B-A3B
+  vision: local-qwen4/Qwen/Qwen4-35B-A3B
+  judge: local-qwen4/Qwen/Qwen4-35B-A3B
+setupVersion: 3
+update:
+  auto: false
+task:
+  eager: always
+  autoParallel: on
+  batch: true
+  speculativeLaunch: true
+  enableEffort: true
+  maxConcurrency: 16
+  workerThreads: 8
+  softRequestBudget: 12
+defaultThinkingLevel: high
+provider:
+  appendOnlyContext: on
+includeWorkspaceTree: true
+textVerbosity: low
+read:
+  defaultLimit: 200
+  summarize:
+    enabled: true
+tools:
+  artifactSpillThreshold: 32
+  artifactMaxBytes: 12
+  artifactTailLines: 200
+compaction:
+  enabled: true
+  thresholdPercent: 85
+  asyncEnabled: false
+  midTurnEnabled: true
+  supersedeReads: true
+  dropUseless: true
+providers:
+  cacheRetention: long
+  cacheWarming: off
+async:
+  printWake: true

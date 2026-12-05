@@ -1,29 +1,35 @@
 # Qwen4-35B-A3B — Consumer GPU Recipes
 
-Verified, one-command serving recipes for [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B MoE, 3.8B active, 40 hybrid Gated DeltaNet + Qwen Sparse Attention layers, 20B PLE n-gram table in host RAM, native 1M context) on consumer NVIDIA GPUs — **zero overquantization (Q4+ weights only)** and **zero KV cache quantization (100% pure BF16 / FP16 KV)** across every primary profile.
+Verified, one-command serving recipes for [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B MoE, 3.8B active, 40 hybrid Gated DeltaNet + Qwen Sparse Attention layers, 20B PLE n-gram table in host RAM, native 1M context, native multimodal Vision) on consumer NVIDIA GPUs — **zero overquantization (Q4+ weights only)**, real multi-agent coding benchmarks, and reproducible receipts across **Strata**, **SGLang**, **`tqLLM 2.0.0`**, and **`llama.cpp`**.
 
-## Which Engine Should I Pick?
+## Which Profile Should I Pick?
 
-On `2× RTX 4060 Ti 16GB` (Ada SM89, no P2P, 576 GB/s aggregate bandwidth), **two complementary champions** emerge depending on concurrency:
+On `2× RTX 4060 Ti 16GB` (Ada SM89, no P2P, 576 GB/s aggregate bandwidth), pick the profile that matches your workload:
 
-| Use Case | Recommended Profile | Engine & Weights | Context (Pure KV) | Verified Speed |
+| Use Case | Recommended Profile | Engine & Weights | Context / KV | Verified Speed |
 |---|---|---|---|---|
-| **Coding Agents / Single-Stream (`c=1`, full 262K)** | **`strata-262k-mtp-pipe2`** *(default)* | Strata `qwen4-opt` (`q4_lite`) · `UD-IQ4_XS` + `Q4_0` MTP | **262,144** (**FP16 KV**) | **`127.24 tok/s`** med (**`145.43` peak**) 4k · **`108.15 tok/s`** 95k · **`262k` admission PASS** (`2,500 / 1,532 MiB` free) |
-| **Small Team / Multi-Agent (`c=2..8`)** | **`strata-batch8-32k`** / `strata-batch4-64k` | Strata `qwen4-opt` (`q4_lite`) · `UD-IQ4_XS` | `32k × 8` / `64k × 4` (**FP16 KV**) | **`359.12 tok/s`** (`c=8`, `35.8/stream`) · **`235.01 tok/s`** (`c=4`, `51.4/stream`) |
-| **Maximum Aggregate Throughput (`c=16..32`)** | **`sglang-131k-nvfp4-s32`** | SGLang PR #55182 + SM89 patches · `RadixArk/Qwen4-35B-A3B-NVFP4` | 131,072 (**BF16 KV**) | **`588.63 tok/s`** med (**`588.80` peak**) @ `c=32` · **`437.91`** @ `c=16` |
-| **SGLang 131K Admission-Verified (`c=1..16`)** | **`sglang-131k-nvfp4-s16`** | SGLang PR #55182 + SM89 patches · `RadixArk/Qwen4-35B-A3B-NVFP4` | **131,072** (**BF16 KV**) | **`131k` admission PASS** (`391 / 392 MiB` free) · `437.9 tok/s` @ `c=16` |
+| **Daily Single-Stream Coding (`c=1`, full 262K, pure KV)** | **`strata-262k-mtp-pipe2`** *(default)* | Strata `qwen4-opt` (`q4_lite`) · `UD-IQ4_XS` + `Q4_0` MTP | **262,144** (**Pure FP16 KV**) | **`127.24 tok/s`** med (**`145.43` pk**, `205.4` edit) · **`108.2`** @ 95k · **`262k` admission PASS** |
+| **Adaptive Multi-Agent Swarm (Text-Only, `c=1..6`)** | **`strata-swarm-6x131k-pipedmtp`** | Strata `qwen4-opt` + `PIPED_MTP=1` · `UD-IQ4_XS` | **`6 × 131K` (`786K` `Q4_0` KV)** | **`122 tok/s`** (`c=1`) ↔ **`292.93 tok/s` live 5-slot** (`328K` live KV) · **41.6m** Realism-Bench v2.0 PASS (`$0.020`) |
+| **Multimodal Agentic Swarm (Native Qwen4 Vision)** | **`sglang-swarm-vision-hicache-s16`** | SGLang PR #55182 + SM89 patches · `NVFP4` + Host-Only Mamba + 8 GB HiCache + `LPM` | **80K** (`87K` VRAM FP8 + `354K` RAM = `440K` KV) | **`62.0`** (`c=1`) ↔ **`255.5 tok/s` live swarm** · **5× 720p PNGs in `13.10 s`** (`1,033 MiB` free, `0` OOM) · `89.1%` cache |
+| **Adaptive `c=1..32` Strata (Stock Build Flag)** | **`strata-w16-batch32`** | Strata (`-DSTRATA_WINDOW_MAX_T=16`) · `UD-IQ4_XS` | `32 × 16K` (`524K` `Q4_0` KV) | **`144.4`** (`c=1` MTP) ↔ **`560.1 tok/s` PEAK** (`419.1` E2E @ `c=32`, `+56%` vs `w8`) |
+| **Peak Strata `c=32..48` (27-Line Patch)** | **`strata-w24-batch48`** | Strata + [`strata-w24-ntiles3.patch`](patches/strata-w24/README.md) | `48 × 8K` (`393K` `Q4_0` KV, 100% experts) | **`585.56 tok/s` PEAK** (`407.5` E2E @ `c=48`, **`+63.1%`** vs vanilla `w8`) |
+| **Pure BF16 KV Peak Aggregate (`c=16..32`)** | **`sglang-131k-nvfp4-s32`** | SGLang PR #55182 + SM89 patches · `NVFP4` | 131,072 (**Pure BF16 KV**) | **`588.63 tok/s`** steady (`588.8` pk) @ `c=32` · **`437.9`** @ `c=16` |
+| **All-Time Max-TPS Record (`c=32..64`, Text-Only)** | **`sglang-maxtps-s64`** | SGLang PR #55182 + SM89 patches · `NVFP4` | 131,072 (FP8 KV `164K`, `--disable-multimodal`) | **`924.59 tok/s` PEAK** (**`837.9` E2E** @ `c=64`) · `745.8` @ `c=48` · `636.0` @ `c=32` |
+| **Small Team Pure FP16 KV (`c=2..8`)** | `strata-batch8-32k` / `strata-batch8-64k-int8kv` | Strata `qwen4-opt` · `UD-IQ4_XS` | `8×32K` FP16 / `8×64K` INT8 + piped MTP | **`359.1`** (`c=8` FP16) · **`251.6`** (`c=4`) / **`427.1` pk** (`c=8` INT8 piped MTP) |
 
 ---
 
-## Quick Start 1 — Strata `qwen4-opt` (`262K` Pure FP16 KV, Default Champion)
+## Quick Start 1 — Strata `qwen4-opt` (Fastest Single-Stream & Text-Only Agentic Swarms)
 
 ### 1. Build Strata for Qwen4-35B-A3B (`q4_lite` Geometry)
 
-> **Important:** Upstream/fork Strata defaults to Flash-Next geometry (`48L / 512E / H=2560`). For Qwen4-35B-A3B (`40L / 256E / H=2048`), you **must** configure with **`-DSTRATA_GEOMETRY=q4_lite`**.
+> **Important:** Upstream Strata defaults to Flash-Next geometry (`48L / 512E / H=2560`). For Qwen4-35B-A3B (`40L / 256E / H=2048`), you **must** configure with **`-DSTRATA_GEOMETRY=q4_lite`**.
 
 ```bash
 git clone -b qwen4-opt https://github.com/alesha-pro/Strata.git strata-qwen4
 cd strata-qwen4
+
+# Standard q4_lite build (for default 262K, strata-swarm-6x131k-pipedmtp, strata-batch8-*):
 cmake -B build-q4lite -S engine -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DSTRATA_GEOMETRY=q4_lite \
@@ -32,7 +38,16 @@ cmake -B build-q4lite -S engine -G Ninja \
   -DCUDAToolkit_ROOT=/usr/local/cuda \
   -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc
 cmake --build build-q4lite --target strata -j
+
+# Optional wide-window build for strata-w16-batch32 (560.1 tok/s peak @ c=32):
+cmake -B build-w16 -S engine -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DSTRATA_GEOMETRY=q4_lite -DSTRATA_WINDOW_MAX_T=16 \
+  -DSTRATA_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89 \
+  -DCUDAToolkit_ROOT=/usr/local/cuda -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc
+cmake --build build-w16 --target strata -j
 ```
+
+*(For **`strata-w24-batch48` (`585.56 tok/s` peak)**, apply the 27-line patch in [patches/strata-w24/README.md](patches/strata-w24/README.md) first.)*
 
 ### 2. Download & Pack `UD-IQ4_XS` + Native `Q4_0` MTP
 
@@ -62,7 +77,7 @@ python3 strata-qwen4/terminal/tools/qwen4_mtp_rt.py \
   --experts q4_0
 cp strata-qwen4/terminal/data/draft_vocab_en.bin /data/qwen4-strata/mtp-rt-q4_0/draft_vocab.bin
 
-# 4) Generate neutral 40x256 expert profile (all 10,240/10,240 experts stay resident in VRAM)
+# 4) Generate neutral 40x256 expert profile (keeps 10,240/10,240 experts resident in VRAM)
 python3 -c '
 import sys
 sys.path += ["strata-qwen4/terminal", "strata-qwen4/terminal/tools"]
@@ -80,21 +95,20 @@ neutral_profile_if_other_shape(
 ### 3. Launch (1 Command)
 
 ```bash
-# Preview exact command without starting:
-./deploy.sh --model qwen4 \
-  --strata-dir /path/to/strata-qwen4 \
-  --strata-data-dir /data/qwen4-strata \
-  --ple-gguf /data/qwen4-gguf/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf \
-  --dry-run
-
-# Launch 262K pure FP16 KV champion (default):
+# 262K pure FP16 KV single-stream champion (default):
 ./deploy.sh --model qwen4 \
   --strata-dir /path/to/strata-qwen4 \
   --strata-data-dir /data/qwen4-strata \
   --ple-gguf /data/qwen4-gguf/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
 
-# Or launch 8-stream concurrent profile (359.1 tok/s @ c=8):
-./deploy.sh --model qwen4 --profile strata-batch8-32k \
+# Adaptive 6x131K multi-agent coding swarm (122 c=1 / 293 tok/s c=5, 41.6m v2.0 PASS):
+./deploy.sh --model qwen4 --profile strata-swarm-6x131k-pipedmtp \
+  --strata-dir /path/to/strata-qwen4 \
+  --strata-data-dir /data/qwen4-strata \
+  --ple-gguf /data/qwen4-gguf/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
+
+# Adaptive 32-stream build-w16 (144 c=1 <-> 560.1 tok/s peak @ c=32):
+./deploy.sh --model qwen4 --profile strata-w16-batch32 \
   --strata-dir /path/to/strata-qwen4 \
   --strata-data-dir /data/qwen4-strata \
   --ple-gguf /data/qwen4-gguf/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
@@ -102,36 +116,43 @@ neutral_profile_if_other_shape(
 
 ---
 
-## Quick Start 2 — SGLang NVFP4 TP2 (`588.63 tok/s` Peak Aggregate, Pure BF16 KV)
+## Quick Start 2 — SGLang NVFP4 TP2 (Multimodal Vision + HiCache Swarm & `924.59 tok/s` Max-TPS)
 
 ```bash
 # 1) Download RadixArk NVFP4 weights (~44 GiB, includes 19.1 GiB FP8 PLE table kept in host RAM)
 hf download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir /data/Qwen4-35B-A3B-NVFP4
 
-# 2) Launch peak 32-stream profile (automatically applies 3 minimal SM89 patches with .orig backups):
+# 2A) Multimodal Vision + Host-Only Mamba + 8 GB DDR5 HiCache + LPM swarm (5-PNG Vision PASS):
+./deploy.sh --model qwen4 --profile sglang-swarm-vision-hicache-s16 \
+  --model-dir /data/Qwen4-35B-A3B-NVFP4 \
+  --venv /path/to/sglang/.venv \
+  --sglang-src /path/to/sglang-qwen4-src
+
+# 2B) All-time max-throughput 64-stream profile (924.59 tok/s peak / 837.9 E2E, text-only):
+./deploy.sh --model qwen4 --profile sglang-maxtps-s64 \
+  --model-dir /data/Qwen4-35B-A3B-NVFP4 \
+  --venv /path/to/sglang/.venv \
+  --sglang-src /path/to/sglang-qwen4-src
+
+# 2C) Pure BF16 KV 32-stream peak (588.63 tok/s steady):
 ./deploy.sh --model qwen4 --profile sglang-131k-nvfp4-s32 \
   --model-dir /data/Qwen4-35B-A3B-NVFP4 \
   --venv /path/to/sglang/.venv \
   --sglang-src /path/to/sglang-qwen4-src
 ```
 
-Manage the 3 minimal SM89 SGLang patches independently anytime:
-```bash
-python3 models/qwen4/patches/sglang-sm89/apply_patches.py --sglang-src /path/to/sglang-qwen4-src --check
-python3 models/qwen4/patches/sglang-sm89/apply_patches.py --sglang-src /path/to/sglang-qwen4-src --revert
-```
+> **SM89 Tip:** `deploy.sh` automatically applies the 3 minimal SM89 patches (with `.orig` backups) and intentionally **omits** `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (which wastes `+0.43 GB/GPU` during weight load on Ada SM89). Manage patches anytime:
+> ```bash
+> python3 models/qwen4/patches/sglang-sm89/apply_patches.py --sglang-src /path/to/sglang-qwen4-src --check
+> python3 models/qwen4/patches/sglang-sm89/apply_patches.py --sglang-src /path/to/sglang-qwen4-src --revert
+> ```
 
 ---
 
-## Verified Consumer GPU Leaderboard (Pure BF16 / FP16 KV only)
+## Client Configuration — Zero-Compaction Agentic Swarm (`omp`)
 
-| GPU Rig | Profile & Engine | Context | Max Seqs | Spec Decode | 1-stream (4k / 95k) | Peak Steady (Streams) | Peak Batch | Card Power (mean) | Folder |
-|---|---|---:|---:|---|---:|---:|---:|---:|---|
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | **`strata-262k-mtp-pipe2`** *(default)* | **262,144** | 1 | Native `Q4_0` MTP + 2-stage pipe | **127.2 / 108.2 tok/s** *(145.4 pk)* | **127.24 tok/s** (1) | 103.3 tok/s | 81–84 / 103–114 W | [rtx-4060-ti-16gb-x2](gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | **`strata-batch8-32k`** | 32,768 × 8 | **8** | 2-group pipelined batch | **117.5 tok/s** | **359.12 tok/s** (8) | **225.8 tok/s** | 115 / 136 W | [rtx-4060-ti-16gb-x2](gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | **`sglang-131k-nvfp4-s32`** | 131,072 | **32** | None (TP2 NVFP4 + BF16 Mamba) | 63.3 / 61.0 tok/s | **588.63 tok/s** *(588.8 pk)* (32) | **316.4 tok/s** | 89 / 91 W | [rtx-4060-ti-16gb-x2](gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `llama-262k-tensor-mtp` | **262,144** | 1 | Native `draft-mtp` (3) | 83.5 / 70.4 tok/s | 83.52 tok/s (1) | 66.6 tok/s | 89 / 90 W | [rtx-4060-ti-16gb-x2](gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+Pair any local Qwen4 server with our verified `omp` client configs:
+- **[client-profiles/omp/models.yml](client-profiles/omp/models.yml):** Sets `thinkingFormat: openai`, `reasoningContentField: reasoning_content`, `reasoningEffortMap` (`minimal/low→low`, `medium/high→high`, `xhigh→xhigh`), `input: [text, image]` (for SGLang Vision profiles; drop `image` for text-only Strata), `contextWindow: 131072` (raise to `262144` for `strata-262k-mtp-pipe2`), and **`maxTokens: 49152`** (eliminating mid-tool-call `stop=length` truncations at `--effort high`).
+- **[client-profiles/omp/config.yml](client-profiles/omp/config.yml):** Zero-Compaction Orchestrator + parallel worker profile (`defaultThinkingLevel: high`, `task.eager: always`, `task.autoParallel: on`, `task.softRequestBudget: 12`, `read.defaultLimit: 200`, `read.summarize.enabled: true`, `compaction.supersedeReads: true`, `compaction.dropUseless: true`, `provider.appendOnlyContext: on`, and `compaction.thresholdPercent: 85` + `midTurnEnabled: true` as an emergency guard against multi-PNG vision loops exceeding 131K).
 
-## Client Configuration (`omp`)
-
-Use [client-profiles/omp/models.yml](client-profiles/omp/models.yml) — it explicitly sets `reasoningContentField: reasoning_content`, `defaultLevel: high`, `maxTokens: 65536`, and `contextWindow: 262144` so thinking traces and multi-turn tool calls work without silent truncation.
+See [gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md](gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) for the complete 4-engine benchmark matrix (including `tqLLM 2.0.0`, `llama.cpp`, PCIe Gen3 x4 → Gen4 x8 ceiling analysis, and Realism-Bench v2.0 swarm receipts).

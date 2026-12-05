@@ -32,12 +32,18 @@ Common Options:
   --gpu SLUG                 GPU profile folder under gpus/ (default: auto-detect)
   --profile NAME             Profile under gpus/<slug>/ (default: default)
                              rtx-4060-ti-16gb-x2 profiles:
-                               - default / strata-262k-mtp-pipe2  (Strata 262k FP16 KV, 127 tok/s med / 145 peak c=1)
-                               - strata-batch8-32k                (Strata 8x32k FP16 KV, 359 tok/s @ c=8)
-                               - strata-batch4-64k                (Strata 4x64k FP16 KV, 235 tok/s @ c=4)
-                               - sglang-131k-nvfp4-s32            (SGLang NVFP4 TP2 BF16 KV, 588.6 tok/s @ c=32)
-                               - sglang-131k-nvfp4-s16            (SGLang NVFP4 TP2 131k admission-verified)
-                               - llama-262k-tensor-mtp            (llama.cpp 262k F16 KV reference)
+                               - default / strata-262k-mtp-pipe2      (Strata 262k FP16 KV, 127 tok/s med / 145 peak c=1)
+                               - strata-swarm-6x131k-pipedmtp         (Strata 6x131K adaptive swarm + piped MTP, 122 c=1 / 293 c=5)
+                               - strata-batch8-32k                    (Strata 8x32k FP16 KV, 359 tok/s @ c=8)
+                               - strata-batch4-64k                    (Strata 4x64k FP16 KV, 235 tok/s @ c=4)
+                               - strata-batch8-64k-int8kv             (Strata 8x64k INT8 KV + piped MTP, 427.1 peak @ c=8)
+                               - strata-w16-batch32                   (Strata build-w16 adaptive 144 c=1 <-> 560.1 peak @ c=32)
+                               - strata-w24-batch48                   (Strata patched build-w24 48x8K Q4_0 KV, 585.6 peak @ c=32..48)
+                               - sglang-swarm-vision-hicache-s16      (SGLang multimodal swarm: 5-PNG Vision + 87K VRAM + 354K HiCache + LPM)
+                               - sglang-maxtps-s64                    (SGLang FP8 KV s64 record: 837.9 E2E / 924.59 peak @ c=64)
+                               - sglang-131k-nvfp4-s32                (SGLang NVFP4 TP2 pure BF16 KV, 588.6 tok/s @ c=32)
+                               - sglang-131k-nvfp4-s16                (SGLang NVFP4 TP2 131k pure BF16 KV admission-verified)
+                               - llama-262k-tensor-mtp                (llama.cpp 262k F16 KV reference)
   --served-model-name NAME   OpenAI served model ID (default: Qwen/Qwen4-35B-A3B)
   --host ADDR                Bind host (default: 127.0.0.1)
   --port PORT                Bind port (default: 8000)
@@ -146,13 +152,33 @@ case "$ENGINE" in
       echo "Error: Strata profiles require --strata-dir, --strata-data-dir, and --ple-gguf." >&2
       exit 2
     fi
-    STRATA_BIN="${STRATA_BIN:-$STRATA_DIR/build-q4lite/strata}"
+    STRATA_BUILD_SUBDIR="${STRATA_BUILD_DIR:-build-q4lite}"
+    STRATA_BIN="${STRATA_BIN:-$STRATA_DIR/$STRATA_BUILD_SUBDIR/strata}"
     PY="${VENV_DIR:+$VENV_DIR/bin/python}"
     PY="${PY:-python3}"
 
     EXTRA_ARGS=()
     if [[ "${PIPELINE_WINDOWS:-0}" != "0" ]]; then
       EXTRA_ARGS+=("\"--pipeline-windows\", \"${PIPELINE_WINDOWS}\",")
+    fi
+    if [[ "${BATCH_MTP:-0}" == "1" ]]; then
+      EXTRA_ARGS+=("\"--batch-mtp\",")
+    fi
+    if [[ -n "${BATCH_GROUPS:-}" ]]; then
+      EXTRA_ARGS+=("\"--batch-groups\", \"${BATCH_GROUPS}\",")
+    fi
+
+    EXTRA_ENV=()
+    if [[ "${PIPED_MTP:-0}" == "1" ]]; then
+      EXTRA_ENV+=("STRATA_PIPED_MTP=1")
+    fi
+    if [[ -n "${BATCH_SELF_COMMIT:-}" ]]; then
+      EXTRA_ENV+=("STRATA_BATCH_SELF_COMMIT=${BATCH_SELF_COMMIT}")
+    fi
+
+    ALLOWED_HOSTS_LINE=""
+    if [[ -n "${ALLOWED_HOSTS:-}" ]]; then
+      ALLOWED_HOSTS_LINE="  \"allowed_hosts\": ${ALLOWED_HOSTS},"
     fi
 
     CFG_JSON="$(cat <<EOF
@@ -162,7 +188,8 @@ case "$ENGINE" in
   "tokenizer": "${STRATA_DATA_DIR}/pack-trunk40/tokenizer",
   "model_name": "${SERVED_MODEL_NAME}",
   "answer_room": ${ANSWER_ROOM:-false},
-  "args": [
+${ALLOWED_HOSTS_LINE:+$ALLOWED_HOSTS_LINE
+}  "args": [
     "--gpu", "${GPU_LIST}",
     "--layer-split", "${LAYER_SPLIT}",
     "--split-device", "${SPLIT_DEVICE}",
@@ -194,6 +221,11 @@ EOF
 
     if [[ "$DRY_RUN" == "1" ]]; then
       echo ""
+      if [[ "${#EXTRA_ENV[@]}" -gt 0 ]]; then
+        echo "Environment:"
+        printf '  %s\n' "${EXTRA_ENV[@]}"
+        echo ""
+      fi
       echo "Generated Strata config:"
       echo "$CFG_JSON"
       echo ""
@@ -206,6 +238,9 @@ EOF
     CFG_FILE="$(mktemp "${TMPDIR:-/tmp}/strata-qwen4-XXXXXX.json")"
     printf '%s\n' "$CFG_JSON" > "$CFG_FILE"
     trap 'rm -f "$CFG_FILE"' EXIT
+    for kv in "${EXTRA_ENV[@]}"; do
+      export "$kv"
+    done
     cd "$STRATA_DIR/terminal"
     RUN_CMD=("$PY" -m serve.server --engine strata --config "$CFG_FILE" --host "$HOST" --port "$PORT")
     if [[ "${PARALLEL_SLOTS:-1}" -gt 1 ]]; then
@@ -263,6 +298,37 @@ EOF
     if [[ "${DISABLE_RADIX_CACHE:-0}" == "1" ]]; then
       CMD+=(--disable-radix-cache)
     fi
+    if [[ "${DISABLE_MULTIMODAL:-0}" == "1" ]]; then
+      CMD+=(--disable-multimodal)
+    fi
+    if [[ "${DISABLE_CUSTOM_ALL_REDUCE:-0}" == "1" ]]; then
+      CMD+=(--disable-custom-all-reduce)
+    fi
+    if [[ -n "${SCHEDULE_POLICY:-}" ]]; then
+      CMD+=(--schedule-policy "$SCHEDULE_POLICY")
+    fi
+    if [[ -n "${SCHEDULE_CONSERVATIVENESS:-}" ]]; then
+      CMD+=(--schedule-conservativeness "$SCHEDULE_CONSERVATIVENESS")
+    fi
+    if [[ -n "${MAMBA_RADIX_CACHE_STRATEGY:-}" ]]; then
+      CMD+=(--mamba-radix-cache-strategy "$MAMBA_RADIX_CACHE_STRATEGY")
+    fi
+    if [[ -n "${MAX_MAMBA_CACHE_SIZE:-}" ]]; then
+      CMD+=(--max-mamba-cache-size "$MAX_MAMBA_CACHE_SIZE")
+    fi
+    if [[ "${ENABLE_HICACHE:-0}" == "1" ]]; then
+      CMD+=(--enable-hierarchical-cache)
+      [[ -n "${HICACHE_SIZE:-}" ]] && CMD+=(--hicache-size "$HICACHE_SIZE")
+      [[ -n "${HICACHE_WRITE_POLICY:-}" ]] && CMD+=(--hicache-write-policy "$HICACHE_WRITE_POLICY")
+    fi
+
+    SGLANG_EXTRA_ENV=()
+    if [[ "${MAMBA_HOST_ONLY_CHECKPOINT:-0}" == "1" ]]; then
+      SGLANG_EXTRA_ENV+=("SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1")
+    fi
+    if [[ "${MAMBA_SKIP_DECODE_LOCK:-0}" == "1" ]]; then
+      SGLANG_EXTRA_ENV+=("SGLANG_OPT_MAMBA_SKIP_DECODE_LOCK=1")
+    fi
 
     if [[ "$DRY_RUN" == "1" ]]; then
       echo ""
@@ -271,6 +337,9 @@ EOF
       echo "  NCCL_P2P_DISABLE=1"
       echo "  SGLANG_ENABLE_POST_CAPTURE_KV_SIZING=0"
       echo "  SGLANG_QSA_TRITON_PACKED=1"
+      for kv in "${SGLANG_EXTRA_ENV[@]}"; do
+        echo "  $kv"
+      done
       [[ -n "$SGLANG_SRC" ]] && echo "  PYTHONPATH=$SGLANG_SRC/python"
       echo ""
       echo "Command:"
@@ -281,10 +350,14 @@ EOF
 
     export PATH="$VENV_DIR/bin:/usr/local/cuda/bin:$PATH"
     [[ -n "$SGLANG_SRC" ]] && export PYTHONPATH="$SGLANG_SRC/python:${PYTHONPATH:-}"
+    # NOTE: Do NOT export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (+0.43 GB/GPU overhead on SM89).
     export TRITON_NO_PDL=1
     export NCCL_P2P_DISABLE=1
     export SGLANG_ENABLE_POST_CAPTURE_KV_SIZING=0
     export SGLANG_QSA_TRITON_PACKED=1
+    for kv in "${SGLANG_EXTRA_ENV[@]}"; do
+      export "$kv"
+    done
     exec "${CMD[@]}"
     ;;
 

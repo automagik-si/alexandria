@@ -1,0 +1,112 @@
+diff --git a/engine/CMakeLists.txt b/engine/CMakeLists.txt
+index 267ab24..d2c1d80 100644
+--- a/engine/CMakeLists.txt
++++ b/engine/CMakeLists.txt
+@@ -122,10 +122,10 @@ endif()
+ # the HIP engines (a HIP code object loads on first use, so the extra kernels cost nothing until a wide window forms)
+ # and 8 for CUDA, which loads every kernel at start (CUDA_MODULE_LOADING=EAGER: the wide kernels would take VRAM from
+ # the expert cache of every card); -DSTRATA_WINDOW_MAX_T=16 builds the wide CUDA engine.
+-set(STRATA_WINDOW_MAX_T "auto" CACHE STRING "rows of a verify / batch window: 8, 12, 16 or auto (HIP 16, CUDA 8)")
+-set_property(CACHE STRATA_WINDOW_MAX_T PROPERTY STRINGS auto 8 12 16)
+-if(NOT STRATA_WINDOW_MAX_T STREQUAL "auto" AND NOT STRATA_WINDOW_MAX_T STREQUAL "8" AND NOT STRATA_WINDOW_MAX_T STREQUAL "12" AND NOT STRATA_WINDOW_MAX_T STREQUAL "16")
+-  message(FATAL_ERROR "STRATA_WINDOW_MAX_T must be auto, 8, 12 or 16 (got '${STRATA_WINDOW_MAX_T}')")
++set(STRATA_WINDOW_MAX_T "auto" CACHE STRING "rows of a verify / batch window: 8, 12, 16, 24 or auto (HIP 16, CUDA 8)")
++set_property(CACHE STRATA_WINDOW_MAX_T PROPERTY STRINGS auto 8 12 16 24)
++if(NOT STRATA_WINDOW_MAX_T STREQUAL "auto" AND NOT STRATA_WINDOW_MAX_T STREQUAL "8" AND NOT STRATA_WINDOW_MAX_T STREQUAL "12" AND NOT STRATA_WINDOW_MAX_T STREQUAL "16" AND NOT STRATA_WINDOW_MAX_T STREQUAL "24")
++  message(FATAL_ERROR "STRATA_WINDOW_MAX_T must be auto, 8, 12, 16 or 24 (got '${STRATA_WINDOW_MAX_T}')")
+ endif()
+ if(STRATA_ENABLE_HIP OR STRATA_ENABLE_CUDA)
+   if(STRATA_WINDOW_MAX_T STREQUAL "auto")
+diff --git a/engine/include/strata/kernels/window_limits.hpp b/engine/include/strata/kernels/window_limits.hpp
+index 44cfbe5..a830a26 100644
+--- a/engine/include/strata/kernels/window_limits.hpp
++++ b/engine/include/strata/kernels/window_limits.hpp
+@@ -22,6 +22,6 @@ inline constexpr int kVerifyNarrowT = 8;
+ /// The most rows one window can hold in this build (8 or 16).
+ inline constexpr int kWindowMaxT = STRATA_VERIFY_MAX_T;
+ 
+-static_assert(kWindowMaxT == 8 || kWindowMaxT == 12 || kWindowMaxT == 16, "STRATA_VERIFY_MAX_T is 8, 12 or 16");
++static_assert(kWindowMaxT == 8 || kWindowMaxT == 12 || kWindowMaxT == 16 || kWindowMaxT == 24, "STRATA_VERIFY_MAX_T is 8, 12, 16 or 24");
+ 
+ }  // namespace strata::kernels
+diff --git a/engine/src/kernels/cuda/dense_i8_tc.cu b/engine/src/kernels/cuda/dense_i8_tc.cu
+index 7a96e53..109d9ac 100644
+--- a/engine/src/kernels/cuda/dense_i8_tc.cu
++++ b/engine/src/kernels/cuda/dense_i8_tc.cu
+@@ -1732,7 +1732,7 @@ bool dense_i8_tc_prefill_enabled() {
+ bool dense_i8_tc_mmvq(int ggml_type, const void* weights, const void* x_q8_1, float* y,
+                       int n_in, int n_out, int T, void* stream) {
+     if (!dense_i8_tc_supported() || !dense_i8_tc_type_ok(ggml_type)) return false;
+-    if (weights == nullptr || x_q8_1 == nullptr || y == nullptr || T < 1 || T > 16 || n_out <= 0 || n_in <= 0)
++    if (weights == nullptr || x_q8_1 == nullptr || y == nullptr || T < 1 || T > 24 || n_out <= 0 || n_in <= 0)
+         return false;
+     const int align_k = (ggml_type == kTypeQ8_0 || ggml_type == kTypeIQ4_NL) ? 32 : 256;
+     if ((n_in % align_k) != 0) return false;
+@@ -1746,8 +1746,10 @@ bool dense_i8_tc_mmvq(int ggml_type, const void* weights, const void* x_q8_1, fl
+         constexpr int GT = decltype(type_tag)::value;
+         if (T <= 8) {
+             dense_i8_tc_decode_ksplit_kernel<GT, 1><<<grid, 256, 0, s>>>(w, xq, y, n_in, n_out, T);
+-        } else {
++        } else if (T <= 16) {
+             dense_i8_tc_decode_ksplit_kernel<GT, 2><<<grid, 256, 0, s>>>(w, xq, y, n_in, n_out, T);
++        } else {
++            dense_i8_tc_decode_ksplit_kernel<GT, 3><<<grid, 256, 0, s>>>(w, xq, y, n_in, n_out, T);
+         }
+     };
+ 
+diff --git a/engine/src/kernels/cuda/native_bf16.cu b/engine/src/kernels/cuda/native_bf16.cu
+index 889322f..2120120 100644
+--- a/engine/src/kernels/cuda/native_bf16.cu
++++ b/engine/src/kernels/cuda/native_bf16.cu
+@@ -590,6 +590,13 @@ bool bf16_gemv_fp32_mmvf_multi_aux(const float* x, int64_t ldx, const uint16_t*
+ void bf16_gemv_fp32_mmvf_multi(const float* x, int64_t ldx, const uint16_t* w, float* y, int64_t ldy,
+                                int64_t n_in, int64_t n_out, int n_tok, void* stream) {
+     if (n_tok == 1 && ldy >= n_out) { bf16_gemv_fp32_mmvf(x, w, y, n_in, n_out, stream); return; }
++    if (n_tok > 16 && n_tok <= STRATA_VERIFY_MAX_T) {
++        for (int t0 = 0; t0 < n_tok; t0 += 16) {
++            const int nt = (n_tok - t0 < 16) ? (n_tok - t0) : 16;
++            bf16_gemv_fp32_mmvf_multi(x + (size_t) t0 * (size_t) ldx, ldx, w, y + (size_t) t0 * (size_t) ldy, ldy, n_in, n_out, nt, stream);
++        }
++        return;
++    }
+     if (n_tok < 1 || n_tok > STRATA_VERIFY_MAX_T || n_in <= 0 || (n_in & 1) != 0 || n_out <= 0 || (ldx & 1) != 0 ||
+         x == nullptr || w == nullptr || y == nullptr || (reinterpret_cast<uintptr_t>(x) & 7u) != 0)
+         throw std::invalid_argument("bf16_gemv_fp32_mmvf_multi: 1..8 rows (16 in a wide build), even n_in/ldx, aligned pointers");
+diff --git a/engine/src/kernels/cuda/native_mmvq.cu b/engine/src/kernels/cuda/native_mmvq.cu
+index e2419b8..6937e4c 100644
+--- a/engine/src/kernels/cuda/native_mmvq.cu
++++ b/engine/src/kernels/cuda/native_mmvq.cu
+@@ -2547,6 +2547,15 @@ void wave_launch_n(const void* weights, const void* x_q8_1, float* y, int n_in,
+ }
+ template<typename F>
+ void wave_launch(const void* weights, const void* x_q8_1, float* y, int n_in, int n_out, int ncols, void* stream) {
++    if (ncols > 16) {
++        const std::size_t x_col_bytes = std::size_t(n_in / 32) * sizeof(Q81Block);
++        const auto* xb = static_cast<const uint8_t*>(x_q8_1);
++        for (int c0 = 0; c0 < ncols; c0 += 16) {
++            const int nc = (ncols - c0 < 16) ? (ncols - c0) : 16;
++            wave_launch<F>(weights, xb + std::size_t(c0) * x_col_bytes, y + std::size_t(c0) * std::size_t(n_out), n_in, n_out, nc, stream);
++        }
++        return;
++    }
+     const auto s = static_cast<cudaStream_t>(stream);
+     switch (ncols) {
+         case 1: wave_launch_n<F, 1>(weights, x_q8_1, y, n_in, n_out, s); break;
+@@ -2796,7 +2805,7 @@ bool q8_packed_mmvq(const void* weights, const void* x_q8_1, float* y, int n_in,
+         }
+     }
+ #endif
+-    if (registry.empty() || (ncols > 1 && !g_multi_exact)) return false;   // packed = the EXACT layout only
++    if (registry.empty() || ncols > 16 || (ncols > 1 && !g_multi_exact)) return false;   // packed = the EXACT layout only
+     const auto found = registry.find(weights);
+     if (found == registry.end() || found->second.n_in != n_in || found->second.n_out != n_out) return false;
+     validate_shape(n_in, ncols, 32);
+@@ -2943,7 +2952,7 @@ void q6_packed_launch(const Q6Packed& w, const Q81Block* x, float* y, cudaStream
+ 
+ bool q6_packed_mmvq(const void* weights, const void* x_q8_1, float* y, int n_in, int n_out, int ncols, void* stream) {
+     auto& registry = q6_packed_registry();
+-    if (registry.empty() || g_q6_bypass || (ncols > 1 && !g_multi_exact)) return false;
++    if (registry.empty() || ncols > 16 || g_q6_bypass || (ncols > 1 && !g_multi_exact)) return false;
+     const auto found = registry.find(weights);
+     if (found == registry.end() || found->second.n_in != n_in || found->second.n_out != n_out) return false;
+     validate_shape(n_in, ncols, 256);
