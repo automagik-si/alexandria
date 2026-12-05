@@ -420,8 +420,11 @@
       "network_rtt_policy": {
         "preferred_country_codes": ["US", "BR", "CA", "DE", "NL", "GB", "FR", "PT", "ES", "CZ"],
         "excluded_high_rtt_for_americas": ["CN", "HK", "VN", "KR", "JP", "SG", "AU"],
+        "require_active_rtt_probe": true,
+        "excluded_spoofed_geo_ip_prefixes": ["179.253.", "179.255."],
         "max_probe_rtt_ms": 80,
-        "note": "Network RTT directly adds to spoken turn latency; always pin Voice workers to low-RTT regions close to the Pipecat media server."
+        "max_probe_rtt_ms_from_br": 180,
+        "note": "Never trust self-reported Vast.ai geolocation alone (some CN hosts spoof 'California, US' with 350ms RTT & Chinese apt mirrors). Actively probe RTT before admission."
       },
       "transparency_headers": [
         "X-Arca-Mode",
