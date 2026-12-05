@@ -1,6 +1,8 @@
-# Qwen4-35B-A3B — Consumer GPU Recipes
+# Qwen4-35B-A3B — Multi-GPU & Consumer GPU Recipes
 
-Verified, one-command serving recipes for [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B MoE, 3.8B active, 40 hybrid Gated DeltaNet + Qwen Sparse Attention layers, 20B PLE n-gram table in host RAM, native 1M context, native multimodal Vision) on consumer NVIDIA GPUs — **zero overquantization (Q4+ weights only)**, real multi-agent coding benchmarks, and reproducible receipts across **Strata**, **SGLang**, **`tqLLM 2.0.0`**, and **`llama.cpp`**.
+> **NEW — 7-GPU Multi-Engine Ranking & Rent-vs-Buy Economics:** See **[`MULTI-GPU-RANKING.md`](MULTI-GPU-RANKING.md)** (`RTX PRO 6000 Max-Q 96GB`, `RTX PRO 5000 48GB`, `RTX 5090 32GB`, `2× RTX 5070 Ti 16GB`, `RTX 4090 48GB`, `2× RTX 4060 Ti 16GB`, `CMP 170HX 64GB`) and machine-readable **[`gpu-economics.json`](../../gpu-economics.json)** (Schema v1.1).
+
+Verified, one-command serving recipes for [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B MoE, 3.8B active, 40 hybrid Gated DeltaNet + Qwen Sparse Attention layers, 20B PLE n-gram table in host RAM, native 1M context, native multimodal Vision) on consumer and workstation NVIDIA GPUs — **zero overquantization (Q4+ weights only)**, real multi-agent coding benchmarks, and reproducible receipts across **Strata**, **SGLang**, **`tqLLM 2.0.0`**, and **`llama.cpp`**.
 
 ## Which Profile Should I Pick?
 

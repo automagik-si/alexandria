@@ -23,7 +23,7 @@ Preview the exact command without launching:
 | Model Family | Status | Verified Consumer GPU Rigs | Best Verified Throughput | Folder |
 |---|---|---|---|---|
 | **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **350.77 tok/s** steady (`Prime`, 16s @ 200k) · **334.05 tok/s** (`Base`) · **315.0 tok/s** (`Prime`, 8s @ 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
-| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Native Vision, 4-Engine Benchmarks)* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **924.59 tok/s** peak (SGLang `s64` FP8 KV) · **588.63 tok/s** (Pure BF16 KV) · **585.56 tok/s** (Strata `w24` patch) · **127.2 med / 145.4 pk** (`c=1` 262K FP16 KV) | [models/qwen4](models/qwen4/README.md) |
+| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Native Vision, **7-GPU Multi-Engine Ranking**)* | **Live & Verified** | **7 GPU Configs:** RTX PRO 6000 Max-Q 96GB · RTX PRO 5000 48GB · RTX 5090 32GB · 2× RTX 5070 Ti 16GB · RTX 4090 48GB · 2× RTX 4060 Ti 16GB · CMP 170HX 64GB | **`5,306.7 tok/s`** (`PRO 6000 96GB` `c=128`, `$0.064/1M`, `14.5 Wh/1M`) · **`2,245.3 tok/s`** (`PRO 5000 48GB` `c=32`, `$0.075/1M`) · **`567.5 / 391.3 tok/s`** (`RTX 5090` `c=1`) | [models/qwen4](models/qwen4/README.md) · [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) |
 
 ---
 
@@ -61,9 +61,9 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 
 ---
 
-## Public Inference Library (`recipes.json`) & Realism-Bench Integration
+## Public Inference Library (`recipes.json`), GPU Economics (`gpu-economics.json`), & Realism-Bench Integration
 
-Every verified profile is published as a structured, 3DMark-style recipe entry in **[`recipes.json`](recipes.json)** with an agent-ready copy-paste prompt and full Model Card (starting with our current Realism-Bench v2.0 winner: **[`RECIPE-CARD.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md)**). Coding agents and benchmark leaderboards (such as [Realism-Bench](https://realism.automagik.si)) can resolve any recipe directly by ID from `https://raw.githubusercontent.com/namastex888/inference-recipes/main/recipes.json` to reproduce verified local-inference results end to end.
+Every verified profile is published as a structured, 3DMark-style recipe entry in **[`recipes.json`](recipes.json)** alongside our multi-GPU economics & power telemetry feed **[`gpu-economics.json`](gpu-economics.json)** (Schema v1.1 — powering rent-vs-buy, payback, and `$/1M` Open Token calculators across 7 tested GPU configurations; see **[`MULTI-GPU-RANKING.md`](models/qwen4/MULTI-GPU-RANKING.md)**). Coding agents and benchmark leaderboards (such as [Realism-Bench](https://realism.automagik.si)) can resolve recipes directly from `https://raw.githubusercontent.com/namastex888/inference-recipes/main/recipes.json` and economics data from `https://raw.githubusercontent.com/namastex888/inference-recipes/main/gpu-economics.json`.
 
 ---
 

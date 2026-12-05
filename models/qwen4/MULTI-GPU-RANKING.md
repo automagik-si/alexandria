@@ -1,0 +1,59 @@
+# Qwen4-35B-A3B Multi-GPU Benchmark & Economics Ranking (7 GPU Configs)
+
+> **Machine-Readable Economics Feed (Schema v1.1):** [`gpu-economics.json`](../../gpu-economics.json)  
+> **Machine-Readable Recipe Catalog:** [`recipes.json`](../../recipes.json)  
+> **Updated:** `2026-12-05` · **Model:** [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B total / 3.8B active MoE + 20B PLE n-gram table in host RAM)
+
+In this catalog, **Open Tokens** refers strictly to tokens produced by open-weight models during inference (never a tradable crypto token). Every throughput, TTFT, and GPU power number below comes from direct end-to-end measurement (`200 ms` `nvidia-smi` telemetry, coding prompt at `temperature=1.0`, `reasoning_effort=high`, cache-busting nonces per request, zero overquantization below 4-bit).
+
+---
+
+## Executive Leaderboard — Best Measured Recipe per GPU Configuration
+
+> **Reading the `$/1M` column honestly:** saturated output `$/1M` (`rent_usd_per_hr / (agg_e2e_tps × 3600 / 1e6)`) represents **100% continuous batch utilization**. Interactive solo coding or sporadic agent traffic sees higher effective cost due to idle time and prefill; use [`gpu-economics.json`](../../gpu-economics.json) with full prefill/cache-miss/idle modeling for rent-vs-buy and payback calculations.
+
+| GPU Configuration | Arch · VRAM | Measured Vast.ai Rate *(Floor)* | Best Solo (`c=1` Code / JSON) | Best Agent Swarm (`c=6`) | Peak Batch E2E (`c`, per-stream) | `7.3K` Prefill | Saturated `$/1M out` *(Vast / Floor)* | Energy (`Wh / 1M out`) | Winner Role |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **1× RTX PRO 6000 Max-Q 96GB** *(280 W)* | SM120 · 96 GiB | `$1.221/h` *(`$1.00` Vast / `$0.89` RunPod)* | `340.0` / `481.0` *(Strata)* | `552.2` (`98.9`/s, Strata) | **`5,306.7 tok/s`** *(`c=128`, `43.1`/s, SGLang)* | **`10,647 tok/s`** | **`$0.064`** *(`$0.052` / `$0.047`)* | **`14.5 Wh`** (`$0.002`!) | **All-time Batch, Energy & `$/1M` King (`c=64..128+`)** |
+| **1× RTX PRO 5000 48GB** *(300 W)* | SM120 · 48 GiB | `$0.609/h` *(`$0.607`)* | `303.9` / `413.2` *(Strata)* | `505.2` (`91.5`/s, Strata) | **`2,245.3 tok/s`** *(`c=32`, `75.5`/s, SGLang)* | `5,157 tok/s` | **`$0.075`** *(`$0.075`)* | **`33.8–34.2 Wh`** | **Best Team Sweet Spot (`c=16..64` — beats 5090 & PRO 6000!)** |
+| **1× RTX 5090 32GB** *(575 W)* | SM120 · 32 GiB | `$0.567/h` *(`$0.467`)* | **`391.3` / `567.5`** *(Strata)* | **`664.7`** (`117.7`/s, Strata) | `1,241.4 tok/s` *(`c=64`, `136.8`/s queued, SGLang)* | `6,894 tok/s` | `$0.127` *(`$0.104`)* | `91.5 Wh` | **Fastest Solo & `c=1..6` Interactive Coding on Earth** |
+| **2× RTX 5070 Ti 16GB** *(PCIe Gen3, no P2P)* | SM120 · 32 GiB | `$0.363/h` *(`$0.320`)* | `220.1` / `327.0` *(Strata)* | **`564.4`** (`109.7`/s, Strata `6×131K`) | `564.4 tok/s` *(Strata beats SGLang `493.4`!)* | `3,347 tok/s` | `$0.179` *(`$0.157`)* | `160.4 Wh` | **Best Budget Buy / Rent for `c=1..6` Coding Swarms** |
+| **1× RTX 4090 48GB** *(Modded VRAM, 300 W)* | SM89 · 48 GiB | `$0.481/h` *(`$0.401`)* | `276.9` / `375.0` *(Strata)* | `465.6` (`84.6`/s, Strata) | `561.1 tok/s` *(`c=24`, `25.2`/s, Strata)* | `5,132 tok/s` | `$0.238` *(`$0.199`)* | `136.2 Wh` | **Strong Single-Card Ada 48GB Strata Server** |
+| **2× RTX 4060 Ti 16GB** *(no P2P, Local Ref)* | SM89 · 32 GiB | `~$0.18/h` *(approx)* | `124.4` / `205.4` *(Strata)* | `292.9–300.4` (`50.1`/s, Strata `6×131K`) | `837.9 tok/s` *(`924.6` pk @ `c=64`, SGLang)* | `2,951 tok/s` | `~$0.060` *(approx @ `c=64`)* | `~61 Wh` *(SGLang)* | **Lowest CapEx Home Rig (`$900` GPUs) · Realism-Bench v2.0 Proven** |
+| **1× CMP 170HX 64GB HBM2e** *(GA100 Mining)* | SM80 · 64 GiB | `$0.431/h` *(`$0.373`)* | `169.6–175.0` / `205.5` *(Strata)* | `330.7` (`59.1`/s, Strata `Q4 KV`) | `349.3 tok/s` *(Strata `c=24`; SGLang SM80 pending)* | `2,433 tok/s` | `$0.342` *(`$0.297`)* | `159.0 Wh` | **Salvage-Buy Niche Only (`Q8_0` 4×131K, Pure FP16 KV) — Poor Rental ROI** |
+
+---
+
+## Key Engineering Findings (What Marketing Slides Don't Tell You)
+
+### 1. Why `RTX PRO 6000 Max-Q 96GB` Destroys `RTX 5090 32GB` by `4.27×` at High Concurrency
+- Qwen4-35B-A3B NVFP4 weights occupy **`23.4 GiB`** in VRAM.
+- On a **`32 GB` RTX 5090**, only `~5 GiB` remains for Mamba states + FP8 KV cache, capping SGLang to ~10–12 simultaneously running requests (`1,241.4 tok/s`, `$0.127/1M`, `91.5 Wh/1M`).
+- On a **`96 GB` RTX PRO 6000 Max-Q**, **`~68 GiB`** remains purely for **`976` Mamba state slots + `3,288,384` FP8 KV tokens**, allowing **all `128` requests to run concurrently inside one NVFP4 Tensor Core batch** at **`5,306.7 tok/s` E2E (`43.1 tok/s` per stream — still well above the 30 tok/s usability floor!)** while drawing only **`276.1 W`** (**`14.5 Wh / 1M` output tokens = `$0.0022` electricity at `$0.15/kWh`**!).
+
+### 2. The Hidden Sweet Spot: `RTX PRO 5000 48GB` Wins `c=16..64`
+- At **`$0.609/h`** (half the rental cost of `PRO 6000 96GB`), `RTX PRO 5000 48GB` leaves `~22 GiB` free for **`288` Mamba slots + `977,792` FP8 KV tokens**.
+- It saturates compute at just **`c=32`** (`2,245.3 tok/s` E2E, **`75.5 tok/s` per stream × 32**) for **`$0.0753 / 1M`**, beating BOTH `RTX 5090` (`$0.127–$0.141/1M`) AND `RTX PRO 6000` (`$0.127/1M` @ `c=32`, `$0.085/1M` @ `c=64`) across the entire `16–64` concurrent-agent range. `PRO 6000 96GB` only overtakes it when sustained demand reaches `c=64..128+`.
+
+### 3. Strata vs SGLang Crossover Rule (Applies Across Every GPU!)
+- **Low Concurrency (`c=1..6` interactive coding / personal agent swarm):** **Strata `v0.2.28`** wins per-stream speed by **`2.0×–3.0×`** on every single GPU thanks to native `Q4_0` MTP speculative decoding (`RTX 5090`: `391–568 tok/s` vs SGLang `189 tok/s`; `PRO 6000`: `340–481 tok/s` vs SGLang `175 tok/s`).
+  - **Single-GPU flag rule:** Always set **`STRATA_PIPED_MTP=0`** on 1-GPU rigs (`+16%` faster single-stream); enable `STRATA_PIPED_MTP=1` only on 2-GPU pipeline splits.
+- **High Concurrency (`c=16..128` team / API pool):** **SGLang 1.0 Native SM120 NVFP4** pulls massively ahead whenever VRAM >= 32 GB single-GPU (`2×` on 5090, `4.4×` on PRO 5000, `9.6×` on PRO 6000).
+- **Important Negative Finding on `2× RTX 5070 Ti 16GB` (PCIe Gen3, No P2P):** **Strata `6×131K` Swarm (`564.4 tok/s`, `$0.179/1M`) beat SGLang `TP=2` NVFP4 (`493.4 tok/s`, `$0.204/1M`) on BOTH solo AND peak batch throughput!** Strata's 2-stage pipeline (`--layer-split 22`) crosses PCIe once per token, whereas `TP=2` pays 80 PCIe AllReduces (`--disable-custom-all-reduce` required!) and gets starved of Mamba slots on `2× 16 GB`.
+
+### 4. Honest Verdict on `CMP 170HX 64GB HBM2e` (GA100 Mining Cards)
+- **Physical silicon facts (`cudaDeviceGetAttribute`):** GA100 `SM80`, `70 SMs` (vs A100's 108), `1,410 MHz` core, `1,525 GB/s` real HBM2e bandwidth (`4096-bit` bus, 4×16 GB stacks = **64 GB hardware ceiling; no 80 GB version exists**), `PCIe Gen2 x16`, **no native FP8 or NVFP4 Tensor Cores**.
+- **Rental verdict:** Poor value at `$0.37–$0.43/h` on Vast.ai. Even `2× RTX 5070 Ti` rents for less (`$0.32/h`) and runs `62%` faster; `PRO 5000` (`$0.61/h`) and `PRO 6000` (`$1.00–$1.22/h`) deliver **`4.4×–6.5×` lower `$/1M`** and **`5×–11×` lower `Wh/1M`**.
+- **Where it still shines:** Used/salvage local purchase (`~$600–$1,200`) when you specifically want **`64 GB` contiguous HBM2e** on one card for **lossless `Q8_0` (`4×131K` @ `119–151 tok/s`)**, **Pure FP16 KV (`6×131K` @ `175 tok/s`)**, **`12×131K = 1.57M` VRAM KV tokens**, or single-GPU **`tqLLM 2.0.0` Native Vision** (`106–155 tok/s`, `0.24s` PNG TTFT).
+
+---
+
+## Per-GPU Detailed Benchmark Receipts
+
+- [`rtx-pro-6000-maxq-96gb/BENCHMARKS.md`](gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) — `5,306.7 tok/s` SGLang NVFP4 (`c=128`, `$0.064/1M`, `14.5 Wh/1M`) + Strata `w24` + `tqLLM`
+- [`rtx-pro-5000-48gb/BENCHMARKS.md`](gpus/rtx-pro-5000-48gb/BENCHMARKS.md) — `2,245.3 tok/s` SGLang NVFP4 (`c=32`, `$0.075/1M`, `34.2 Wh/1M`) + Strata `w24` + `tqLLM`
+- [`rtx-5090-32gb/BENCHMARKS.md`](gpus/rtx-5090-32gb/BENCHMARKS.md) — `567.5 tok/s` JSON / `391.3 tok/s` Code Strata `c=1` + `1,241.4 tok/s` SGLang NVFP4 (`c=64`) + `tqLLM`
+- [`rtx-5070-ti-16gb-x2/BENCHMARKS.md`](gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) — `564.4 tok/s` Strata `6×131K` Swarm (`$0.179/1M`) vs `493.4 tok/s` SGLang `TP=2` NVFP4
+- [`rtx-4090-48gb/BENCHMARKS.md`](gpus/rtx-4090-48gb/BENCHMARKS.md) — `561.1 tok/s` Strata `w24` (`$0.238/1M`) + `347.8 tok/s` `tqLLM` JSON
+- [`rtx-4060-ti-16gb-x2/BENCHMARKS.md`](gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) — Full 4-engine reference + Realism-Bench v2.0 live PASS receipts ([Recipe Card](gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md))
+- [`cmp-170hx-64gb/BENCHMARKS.md`](gpus/cmp-170hx-64gb/BENCHMARKS.md) — Strata `6×131K` Pure FP16 KV, `12×131K` (1.57M KV), `24×16K`, `Q8_0` lossless, `tqLLM` Native Vision, `llama.cpp` Vision, and SGLang SM80
