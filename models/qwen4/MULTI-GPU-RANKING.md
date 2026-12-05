@@ -20,7 +20,7 @@ In this catalog, **Open Tokens** refers strictly to tokens produced by open-weig
 | **2× RTX 5070 Ti 16GB** *(PCIe Gen3, no P2P)* | SM120 · 32 GiB | `$0.363/h` *(`$0.320`)* | `220.1` / `327.0` *(Strata)* | **`564.4`** (`109.7`/s, Strata `6×131K`) | `564.4 tok/s` *(Strata beats SGLang `493.4`!)* | `3,347 tok/s` | `$0.179` *(`$0.157`)* | `160.4 Wh` | **Best Budget Buy / Rent for `c=1..6` Coding Swarms** |
 | **1× RTX 4090 48GB** *(Modded VRAM, 300 W)* | SM89 · 48 GiB | `$0.481/h` *(`$0.401`)* | `276.9` / `375.0` *(Strata)* | `465.6` (`84.6`/s, Strata) | `561.1 tok/s` *(`c=24`, `25.2`/s, Strata)* | `5,132 tok/s` | `$0.238` *(`$0.199`)* | `136.2 Wh` | **Strong Single-Card Ada 48GB Strata Server** |
 | **2× RTX 4060 Ti 16GB** *(no P2P, Local Ref)* | SM89 · 32 GiB | `~$0.18/h` *(approx)* | `124.4` / `205.4` *(Strata)* | `292.9–300.4` (`50.1`/s, Strata `6×131K`) | `837.9 tok/s` *(`924.6` pk @ `c=64`, SGLang)* | `2,951 tok/s` | `~$0.060` *(approx @ `c=64`)* | `~61 Wh` *(SGLang)* | **Lowest CapEx Home Rig (`$900` GPUs) · Realism-Bench v2.0 Proven** |
-| **1× CMP 170HX 64GB HBM2e** *(GA100 Mining)* | SM80 · 64 GiB | `$0.431/h` *(`$0.373`)* | `169.6–175.0` / `205.5` *(Strata)* | `330.7` (`59.1`/s, Strata `Q4 KV`) | `349.3 tok/s` *(Strata `c=24`; SGLang SM80 pending)* | `2,433 tok/s` | `$0.342` *(`$0.297`)* | `159.0 Wh` | **Salvage-Buy Niche Only (`Q8_0` 4×131K, Pure FP16 KV) — Poor Rental ROI** |
+| **1× CMP 170HX 64GB HBM2e** *(GA100 Mining)* | SM80 · 64 GiB | `$0.431/h` *(`$0.373`)* | `169.6–175.0` / `205.5` *(Strata)* | `330.7` (`59.1`/s, Strata) | **`2,669.1 tok/s`** *(`c=64`, `44.1`/s, **SGLang SM80 Pure BF16 KV!**)* | `2,433 tok/s` | **`$0.045`** *(`$0.039` floor!!)* | **`25.5 Wh`** | **#1 Cheapest Vast.ai `$/1M` & Pure BF16 KV Batch King (w/ our SM80 patch!)** |
 
 ---
 
@@ -41,10 +41,14 @@ In this catalog, **Open Tokens** refers strictly to tokens produced by open-weig
 - **High Concurrency (`c=16..128` team / API pool):** **SGLang 1.0 Native SM120 NVFP4** pulls massively ahead whenever VRAM >= 32 GB single-GPU (`2×` on 5090, `4.4×` on PRO 5000, `9.6×` on PRO 6000).
 - **Important Negative Finding on `2× RTX 5070 Ti 16GB` (PCIe Gen3, No P2P):** **Strata `6×131K` Swarm (`564.4 tok/s`, `$0.179/1M`) beat SGLang `TP=2` NVFP4 (`493.4 tok/s`, `$0.204/1M`) on BOTH solo AND peak batch throughput!** Strata's 2-stage pipeline (`--layer-split 22`) crosses PCIe once per token, whereas `TP=2` pays 80 PCIe AllReduces (`--disable-custom-all-reduce` required!) and gets starved of Mamba slots on `2× 16 GB`.
 
-### 4. Honest Verdict on `CMP 170HX 64GB HBM2e` (GA100 Mining Cards)
+### 4. Plot Twist of the Lab: Unlocking `CMP 170HX 64GB HBM2e` (and `A100`) to **`2,669 tok/s` (`$0.0448/1M`, Pure BF16 KV!)**
 - **Physical silicon facts (`cudaDeviceGetAttribute`):** GA100 `SM80`, `70 SMs` (vs A100's 108), `1,410 MHz` core, `1,525 GB/s` real HBM2e bandwidth (`4096-bit` bus, 4×16 GB stacks = **64 GB hardware ceiling; no 80 GB version exists**), `PCIe Gen2 x16`, **no native FP8 or NVFP4 Tensor Cores**.
-- **Rental verdict:** Poor value at `$0.37–$0.43/h` on Vast.ai. Even `2× RTX 5070 Ti` rents for less (`$0.32/h`) and runs `62%` faster; `PRO 5000` (`$0.61/h`) and `PRO 6000` (`$1.00–$1.22/h`) deliver **`4.4×–6.5×` lower `$/1M`** and **`5×–11×` lower `Wh/1M`**.
-- **Where it still shines:** Used/salvage local purchase (`~$600–$1,200`) when you specifically want **`64 GB` contiguous HBM2e** on one card for **lossless `Q8_0` (`4×131K` @ `119–151 tok/s`)**, **Pure FP16 KV (`6×131K` @ `175 tok/s`)**, **`12×131K = 1.57M` VRAM KV tokens**, or single-GPU **`tqLLM 2.0.0` Native Vision** (`106–155 tok/s`, `0.24s` PNG TTFT).
+- **Stock SGLang crashed on SM80:** Stock SGLang PR #55182 crashed in `qwen4_exp.py` (`_gather_ple_embedding_from_pinned_kernel`) with `type fp8e4nv not supported in this architecture`, leaving SM80 stuck on Strata (`349 tok/s`, `$0.342/1M`).
+- **Our 12-line SM80 bit-exact FP8 E4M3FN Triton patch (`patches/sglang-sm89/apply_patches.py`):** Decodes the host-pinned FP8 E4M3FN PLE table bit-exact via `uint8 -> fp32` bit-math inside Triton, unlocking **`SGLang 1.0 Marlin W4A16` + `858,944` Pure Unquantized BF16 KV tokens + `493` Mamba slots (`98` concurrent requests!)** on `1× CMP 170HX 64GB` — verified 100% coherent on code & math!
+- **Result (`7.64×` speedup over Strata on the exact same card!):** **`2,669.1 tok/s` E2E @ `c=64` (`44.1 tok/s` per stream × 64, `244.6 W`, `25.5 Wh/1M`) = `$0.0448 / 1M output` (`$0.0388 / 1M` at `$0.373/h` live Vast.ai floor)** — **30% cheaper per million tokens on Vast.ai than `RTX PRO 6000 Max-Q 96GB` (`$0.064/1M` / `$0.052/1M` floor), with zero KV quantization!**
+- **Clear split between the two champions:**
+  - **`1× CMP 170HX 64GB` + SGLang SM80 patch:** #1 **lowest `$/1M` on Vast.ai (`$0.039–$0.045/1M`)**, Pure BF16 KV, lowest CapEx if bought salvage (`~$1,200`), great `c=32..64` batch farms — but slower `c=1` (`112–175 tok/s`) and slower prefill (`2,146 tok/s`).
+  - **`1× RTX PRO 6000 Max-Q 96GB` + SGLang NVFP4:** #1 **single-card density (`5,307 tok/s`, `c=128`)**, **#1 energy efficiency (`14.5 Wh/1M`)**, **`5×` faster prefill (`10,647 tok/s`)**, **`3.8×` larger KV (`3.28M` FP8 KV)**, and **`2×` faster solo coding (`340–481 tok/s`)**.
 
 ---
 

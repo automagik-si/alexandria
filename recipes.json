@@ -668,6 +668,47 @@
       "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
       "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
       "agent_prompt": "Deploy Strata v0.2.28 w24 (sm_80, STRATA_PIPED_MTP=0, 24x16K Q4_0 KV) on 1x CMP 170HX 64GB per models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md."
+    },
+    {
+      "id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+      "badge": "SGLang SM80 Marlin · Pure BF16 KV (859K) · c=64 · 2,669 tok/s ($0.045/1M!)",
+      "status": "winner-lowest-usd-per-1m-vast",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "weights_repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+      "weights_quant": "NVFP4 via Marlin W4A16 on SM80 + bit-exact FP8 PLE patch",
+      "ple_table": "19.1 GiB FP8 PLE pinned in host RAM (decoded bit-exact in Triton on SM80)",
+      "engine": "SGLang",
+      "engine_version": "1.0 + PR #55182 + SM80/SM89 patches",
+      "engine_repo": "https://github.com/sgl-project/sglang",
+      "engine_patches": [
+        "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/patches/sglang-sm89/apply_patches.py"
+      ],
+      "kv_quant": "bf16",
+      "context_window": 131072,
+      "parallel_slots": 98,
+      "total_vram_kv_tokens": 858944,
+      "spec_decode": "None (Marlin W4A16 + 493 Mamba slots + 859K Pure BF16 KV)",
+      "vision": false,
+      "hardware": {
+        "gpu_slug": "cmp-170hx-64gb",
+        "gpus": "1× NVIDIA CMP 170HX 64GB HBM2e",
+        "arch": "Ampere SM80",
+        "vram_gib_total": 64,
+        "p2p": false
+      },
+      "verified_metrics": {
+        "prefill_7k_tps": 2145.6,
+        "c1_decode_tps": 111.9,
+        "c16_e2e_tps": 1062.3,
+        "c32_e2e_tps": 1782.4,
+        "c64_e2e_tps": 2669.1,
+        "c64_per_stream_tps": 44.1,
+        "c64_gpu_watts": 244.6,
+        "c64_wh_per_1m": 25.5
+      },
+      "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
+      "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv from https://github.com/namastex888/inference-recipes: apply models/qwen4/patches/sglang-sm89/apply_patches.py (includes SM80 bit-exact FP8 E4M3FN PLE Triton patch), set TRITON_NO_PDL=1 SGLANG_QSA_TRITON_PACKED=1 SGLANG_ENABLE_JIT_DEEPGEMM=0, and launch SGLang PR #55182 on RadixArk/Qwen4-35B-A3B-NVFP4 (--tp 1 --kv-cache-dtype bfloat16 --mamba-ssm-dtype bfloat16 --mem-fraction-static 0.88 --disable-prefill-cuda-graph --trust-remote-code --chat-template .../tokenizer-compat/chat_template.jinja) for 2,669.1 tok/s E2E @ c=64 ($0.0448/1M @ $0.431/h, Pure BF16 KV)."
     }
   ]
 }

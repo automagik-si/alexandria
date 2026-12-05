@@ -596,6 +596,44 @@
         }
       },
       "bench": null
+    },
+    {
+      "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+      "gpu": "cmp-170hx-64gb",
+      "engine": "SGLang",
+      "engine_version": "1.0 + PR #55182 + SM80 FP8-PLE bit-exact patch (Marlin W4A16, Pure BF16 KV 859K)",
+      "weights_quant": "NVFP4 (Marlin W4A16 on SM80)",
+      "kv_quant": "bf16",
+      "fit": {
+        "context_tokens_per_slot": 131072,
+        "parallel_slots": 98,
+        "vision": false
+      },
+      "measured": {
+        "prefill_tps": 2145.6,
+        "decode_tps": {
+          "1": 111.9,
+          "16": 1062.3,
+          "32": 1782.4,
+          "64": 2669.1,
+          "128": 2568.7
+        },
+        "per_stream_decode_tps": {
+          "1": 111.9,
+          "16": 73.6,
+          "32": 58.5,
+          "64": 44.1,
+          "128": 38.8
+        },
+        "measured_at_context_tokens": 7281,
+        "power_scope": "gpu",
+        "wall_watts": {
+          "idle": 34.9,
+          "solo": 180.3,
+          "saturated": 244.6
+        }
+      },
+      "bench": null
     }
   ]
 }
