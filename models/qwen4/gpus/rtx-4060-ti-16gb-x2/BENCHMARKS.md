@@ -78,9 +78,9 @@ Strata's automatic 2-group pipelined batching keeps **both GPUs active simultane
 | `strata-batch4-64k` | stock `w8` / **FP16** | `4 × 64K` (`262K`) | `10,240/10,240` | 2 / 4 | 111.5 / 151.3 | **145.0** / **235.0** | 67.7 / 50.1 | `2,324 / 1,168 MiB` |
 | `strata-batch8-32k` | stock `w8` / **FP16** | `8 × 32K` (`262K`) | `10,240/10,240` | 4 / 8 | 168.7 / 225.8 | **235.0** / **359.1** | 51.4 / 35.8 | `1,854 / 1,392 MiB` |
 | **`strata-batch8-64k-int8kv`** | stock `w8` + `PIPED_MTP=1` / `INT8` | `8 × 64K` (`524K`) | `10,240/10,240` | 1 / 4 / 8 | — | `147.6` / **`251.6`** / **`427.1`** | 147.6 / **62.9** / 53.4 | `>1,000 MiB` |
-| **`strata-swarm-6x131k-pipedmtp`** | stock `w8` + `PIPED_MTP=1` / `Q4_0` | **`6 × 131K` (`786K`)** | `10,197/10,240` (99.6%) | 1 / **5 live** | `145.8` (41.6m E2E) | `122` / **`292.93` live** | 122 / **40–63** *(328K live KV!)* | `1,480 / 378 MiB` |
+| **`strata-swarm-6x131k-pipedmtp`** | `Niko1221/Strata v0.2.28` + `PIPED_MTP=1` / `Q4_0` | **`6 × 131K` (`786K`)** | `10,197/10,240` (99.6%) | 1 / **6** | `260.1` (`145.8` 41.6m E2E) | `104–122` / **`300.41`** (`292.9` live 5-slot) | 122 / **50.1** *(328K live KV!)* | `1,441 / 380 MiB` |
 | **`strata-w16-batch32`** | `-DSTRATA_WINDOW_MAX_T=16` / `Q4_0` | `32 × 16K` (`524K`) | `10,240/10,240` | 1 / 16 / 24 / **32** | — / 359.6 / 383.9 / **419.1** | **`144.4`** / — / — / **`560.1`** | 144.4 / 22.5 / 16.0 / 13.1 | `1,515 / 1,128 MiB` |
-| **`strata-w24-batch48`** *(patch)* | `-DSTRATA_WINDOW_MAX_T=24` + `NTILES=3` / `Q4_0` | `48 × 8K` (`393K`) | **`10,240/10,240`** | **32** / 40 / **48** | 397.2 / 399.7 / **407.5** | **`585.56`** / `561.9` / **`584.56`** | 12.4 / 10.0 / 8.5 | `1,031 / 662 MiB` |
+| **`strata-w24-batch48`** *(patch, `v0.2.28`)* | `-DSTRATA_WINDOW_MAX_T=24` + `NTILES=3` / `Q4_0` | `48 × 8K` (`393K`) | **`10,240/10,240`** | **32** / **48** | **`435.75`** (`+9.7%` vs `a8f4598`) / **`427.53`** | **`585.56`** *(peak)* | 15.6 / 10.3 | `1,009 / 672 MiB` |
 
 **Strata Wide-Window Patch Engineering Notes (`../../patches/strata-w24/`):**
 - Compiling stock Strata with `-DSTRATA_WINDOW_MAX_T=16` (`build-w16`) alone jumps peak throughput **`+56%`** (`359.1 → 560.1 tok/s`) with zero source changes.
@@ -129,15 +129,16 @@ Runs `RadixArk/Qwen4-35B-A3B-NVFP4` on SGLang PR #55182 + our 3 minimal SM89 pat
 
 ---
 
-### 4. `tqLLM 2.0.0` (`turbo-tan/tqllm`, commit `5429504`) — Dual-GPU Consumer Evaluation
+### 4. `tqLLM 2.0.0` (`turbo-tan/tqllm`, commits `5429504` → `fdd255e`) — Dual-GPU Consumer Evaluation
 
-Compiled from source for SM89 + NCCL (`tqserve`, 129 MB) and evaluated apples-to-apples on the **exact same `UD-IQ4_XS` GGUF** (using in-file `blk.40` MTP + `40.5K` draft vocab).
+Compiled from source for SM89 + NCCL (`tqserve`, 135 MB) and evaluated apples-to-apples on the **exact same `UD-IQ4_XS` GGUF** (using in-file `blk.40` MTP + `40.5K` draft vocab + `mmproj-BF16.gguf`).
 
 | Configuration | Workload | Streams | Decode / E2E tok/s | Notes |
 |---|---|---:|---:|---|
-| `--split layer --split-at 20 --np 1 --exact on` | JSON greedy (`temp=0`, think off) | 1 | **`149.28` decode** (`142.8` E2E) | **Fastest `c=1` JSON greedy** (`+3.4%` over Strata's `144.4`), `5.4 GiB` free VRAM/card, 27s boot |
-| `--split layer --split-at 20 --np 1 --exact on` | Code greedy (`temp=0`, think off) | 1 | `109.94–110.93` | `48K` cold prefill `1,852 tok/s` (`26.14 s`); **warm `48K` prefix reuse in `0.35 s` (`136,372 tok/s` eff.)**, decode `105.68` |
-| `--split layer --split-at 20 --np 1 --exact on` | Sampled (`temp=1.0`, `--effort high`) | 1 | **`40.76–42.51`** | Flash-Next MTP path only drafts greedy (`temp=0`), so full-sampling coding agents drop `3.1×` behind Strata (`127.2`) |
+| `--split layer --split-at 20 --np 1 --exact on` | JSON greedy (`temp=0`, think off) | 1 | **`149.28` decode** (`142.8` E2E; `125.7` on 60-obj mixed) | **Fastest `c=1` JSON greedy** (`+3.4%` over Strata's `144.4`), `4.5–5.4 GiB` free VRAM/card, `22.8s` boot (`fdd255e`) |
+| `--split layer --split-at 20 --np 1 --exact on` | Code greedy (`temp=0`, think off) | 1 | `103.83–110.93` | `48K` cold prefill `1,852 tok/s` (`26.14 s`); **warm `48K` prefix reuse in `0.35 s` (`136,372 tok/s` eff.)**, decode `105.68` |
+| `--split layer --split-at 20 --np 1 --exact on` | Sampled (`temp=1.0`, `--effort high`) | 1 | **`40.76–45.63`** (`45.63` on `fdd255e`) | Flash-Next MTP path only drafts greedy (`temp=0`), so full-sampling coding agents stay `2.3–2.8×` behind Strata |
+| `--split layer --split-at 20 --mmproj mmproj-BF16.gguf` | Multi-GPU Native Vision (`fdd255e`) | 1 | *Unsupported (`HTTP 500`)* | `tqserve: generation failed: image input runs on one GPU (not with --split)` — Vision on `qwen4exp` is single-GPU only; SGLang `mem=0.86` remains the only working multi-GPU Vision engine on `2× 16 GB` |
 | `--split layer --split-at 20 --np 16 --context 262144 --exact off` | Multi-stream (`16 × 16K`, `2.97 GiB` free) | 1 / 4 / 8 / **16** | `76.2` / `133.3` / `112.8` / **`211.41` E2E** | Serial layer-split leaves each card idle ~50% (`57.6 / 55.0 W`) vs Strata's 2-group pipelined `~250 W` (`585.6` = `2.77×` faster) |
 | `--split experts --exact off` | Multi-GPU expert split | 1 | `22–30` | Only `188/256` experts fit per 16 GB card → 68 experts spill to host RAM |
 
@@ -157,6 +158,7 @@ Evaluated `unsloth/Qwen4-35B-A3B-GGUF` (`UD-IQ4_XS`, `-ot per_layer_token_embd=C
 | `b12977` `--split-mode layer` + MTP3 | long (95k) | 1 | 19.30 | 69.25 | 69.92 | **38.29** | 51.5 / 87.7 W | `13,594 / 14,500 MiB` | 0 / 0 |
 | `b12992` NCCL `--split-mode tensor` + MTP2 | smoke | 1 | — | 83.67 | 83.67 | — | — | `15,148 / 15,164 MiB` | 0 / 0 |
 | `b12992` `--split-mode layer` + `draft-dflash2` (`Q8_0`) | smoke | 1 | — | 70.37 | 70.37 | — | — | `13,528 / 13,998 MiB` | 0 / 0 |
+| `b13007` *(MTP `#33778`+`#33702`)* `--split-mode tensor` | reasoning (`t=1.0` / `t=0.0`) | 1 | 66.9 / 67.7 | **69.5** (`len=2.03`) / **77.2** (`len=2.26`) | 77.2 | 0.57 | — | `15,232 / 15,248 MiB` | 0 / 0 |
 
 ---
 
