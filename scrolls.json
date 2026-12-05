@@ -189,6 +189,22 @@
       "path": "runtime/edge-worker/worker.js",
       "status": "tested_reference",
       "format": "javascript"
+    },
+    {
+      "id": "scroll:runtime/finops-playbook@1",
+      "area": "runtime",
+      "title": "Autonomous FinOps Playbook & RLVR Trajectory Spec (alex-finops)",
+      "path": "finops-playbook.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:commons/finops-seed-traces@1",
+      "area": "commons",
+      "title": "Sanitized Operational FinOps RLVR Seed Traces (Zero User Data)",
+      "path": "tools/finops/seed_traces_2026_12_05.jsonl",
+      "status": "live_verified",
+      "format": "jsonl"
     }
   ]
 }

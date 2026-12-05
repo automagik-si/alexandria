@@ -2,9 +2,11 @@
 
 > **Charter Honesty Rule ("No hype as evidence"):** We never list unbuilt datasets as shipped.
 
-## Published Datasets
+## Published User Commons Datasets
 
-**Datasets published to date:** `None yet`
+**User Commons datasets published to date:** `None yet`
+
+*(Separately from user Commons conversations — which remain `None yet` — Alexandria publishes sanitized internal operational FinOps RLVR seed traces containing zero user prompts or PII in [`../../tools/finops/seed_traces_2026_12_05.jsonl`](../../tools/finops/seed_traces_2026_12_05.jsonl), validated in CI by `tools/finops/validate_trace.py` to seed the future `alex-finops` model.)*
 
 ## Publication Preconditions
 

@@ -32,6 +32,7 @@ CANONICAL_JSON_FILES = [
     "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
     "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
     "runtime/global-pops.json",
+    "finops-playbook.json",
 ]
 
 TEST_DIRS = [
@@ -115,6 +116,10 @@ def main() -> int:
 
     verify_json_and_scrolls()
     verify_pricing_outputs()
+    run_step(
+        "Validate FinOps RLVR seed traces (zero PII/IP/secret/host leak)",
+        [sys.executable, "tools/finops/validate_trace.py", "tools/finops/seed_traces_2026_12_05.jsonl"],
+    )
     run_step("Fail-closed public privacy check", [sys.executable, "scripts/privacy-check.py"])
 
     print("\nALL ALEXANDRIA VERIFICATION GATES PASSED.")
