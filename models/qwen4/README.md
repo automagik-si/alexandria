@@ -8,8 +8,8 @@ On `2× RTX 4060 Ti 16GB` (Ada SM89, no P2P, 576 GB/s aggregate bandwidth), pick
 
 | Use Case | Recommended Profile | Engine & Weights | Context / KV | Verified Speed |
 |---|---|---|---|---|
-| **Daily Single-Stream Coding (`c=1`, full 262K, pure KV)** | **`strata-262k-mtp-pipe2`** *(default)* | Strata `qwen4-opt` (`q4_lite`) · `UD-IQ4_XS` + `Q4_0` MTP | **262,144** (**Pure FP16 KV**) | **`127.24 tok/s`** med (**`145.43` pk**, `205.4` edit) · **`108.2`** @ 95k · **`262k` admission PASS** |
-| **Adaptive Multi-Agent Swarm (Text-Only, `c=1..6`)** | **`strata-swarm-6x131k-pipedmtp`** | Strata `qwen4-opt` + `PIPED_MTP=1` · `UD-IQ4_XS` | **`6 × 131K` (`786K` `Q4_0` KV)** | **`122 tok/s`** (`c=1`) ↔ **`292.93 tok/s` live 5-slot** (`328K` live KV) · **41.6m** Realism-Bench v2.0 PASS (`$0.020`) |
+| **Daily Single-Stream Coding (`c=1`, full 262K, pure KV)** | **`strata-262k-mtp-pipe2`** *(default)* | Official Strata `v0.2.28` (`q4_lite`) · `UD-IQ4_XS` + `Q4_0` MTP | **262,144** (**Pure FP16 KV**) | **`127.24 tok/s`** med (**`145.43` pk**, `205.4` edit) · **`108.2`** @ 95k · **`262k` admission PASS** |
+| **Adaptive Multi-Agent Swarm (Text-Only, `c=1..6`, Realism-Bench Winner)** | **`strata-swarm-6x131k-pipedmtp`** ([Recipe Card](gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md)) | Official Strata `v0.2.28` + `evict-fix` + `PIPED_MTP=1` · `UD-IQ4_XS` | **`6 × 131K` (`786K` `Q4_0` KV + `12 GiB` RAM)** | **`124.4 tok/s`** (`c=1` EN code) ↔ **`292.9–300.4 tok/s` live 5–6 slot** (`328K` live KV) · **41.6m** Realism-Bench v2.0 PASS (`$0.020`) |
 | **Multimodal Agentic Swarm (Native Qwen4 Vision)** | **`sglang-swarm-vision-hicache-s16`** | SGLang PR #55182 + SM89 patches · `NVFP4` + Host-Only Mamba + 8 GB HiCache + `LPM` | **80K** (`87K` VRAM FP8 + `354K` RAM = `440K` KV) | **`62.0`** (`c=1`) ↔ **`255.5 tok/s` live swarm** · **5× 720p PNGs in `13.10 s`** (`1,033 MiB` free, `0` OOM) · `89.1%` cache |
 | **Adaptive `c=1..32` Strata (Stock Build Flag)** | **`strata-w16-batch32`** | Strata (`-DSTRATA_WINDOW_MAX_T=16`) · `UD-IQ4_XS` | `32 × 16K` (`524K` `Q4_0` KV) | **`144.4`** (`c=1` MTP) ↔ **`560.1 tok/s` PEAK** (`419.1` E2E @ `c=32`, `+56%` vs `w8`) |
 | **Peak Strata `c=32..48` (27-Line Patch)** | **`strata-w24-batch48`** | Strata + [`strata-w24-ntiles3.patch`](patches/strata-w24/README.md) | `48 × 8K` (`393K` `Q4_0` KV, 100% experts) | **`585.56 tok/s` PEAK** (`407.5` E2E @ `c=48`, **`+63.1%`** vs vanilla `w8`) |
@@ -19,14 +19,16 @@ On `2× RTX 4060 Ti 16GB` (Ada SM89, no P2P, 576 GB/s aggregate bandwidth), pick
 
 ---
 
-## Quick Start 1 — Strata `qwen4-opt` (Fastest Single-Stream & Text-Only Agentic Swarms)
+## Quick Start 1 — Official Strata `v0.2.28` (`q4_lite`) (Fastest Single-Stream & Text-Only Agentic Swarms)
 
 ### 1. Build Strata for Qwen4-35B-A3B (`q4_lite` Geometry)
 
-> **Important:** Upstream Strata defaults to Flash-Next geometry (`48L / 512E / H=2560`). For Qwen4-35B-A3B (`40L / 256E / H=2048`), you **must** configure with **`-DSTRATA_GEOMETRY=q4_lite`**.
+> **Important:** Official [`Niko1221/Strata`](https://github.com/Niko1221/Strata) `v0.2.28+` natively includes `q4_lite` (`40L / 256E / H=2048`) and beats earlier forks by `+2.5–9.7%`. Configure with **`-DSTRATA_GEOMETRY=q4_lite`**. For long-running `STRATA_PIPED_MTP` swarms, use our [`official-fix/evict-deferred-batch-graphs`](https://github.com/namastex888/Strata/tree/official-fix/evict-deferred-batch-graphs) branch (fixes a deferred-commit CUDA graph leak in `Verifier::evict_batch_graph()`).
 
 ```bash
-git clone -b qwen4-opt https://github.com/alesha-pro/Strata.git strata-qwen4
+# Official v0.2.28 + deferred-commit CUDA graph eviction fix (recommended for 6x131K piped MTP):
+git clone -b official-fix/evict-deferred-batch-graphs https://github.com/namastex888/Strata.git strata-qwen4
+# (Or stock upstream: git clone https://github.com/Niko1221/Strata.git strata-qwen4)
 cd strata-qwen4
 
 # Standard q4_lite build (for default 262K, strata-swarm-6x131k-pipedmtp, strata-batch8-*):
