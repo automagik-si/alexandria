@@ -15,6 +15,8 @@ MIN_VRAM_GIB="${MIN_VRAM_GIB:-15}"
 export HF_HUB_ENABLE_HF_TRANSFER="${HF_HUB_ENABLE_HF_TRANSFER:-1}"
 export TORCHINDUCTOR_CACHE_DIR="${TORCHINDUCTOR_CACHE_DIR:-/opt/jit-cache/inductor}"
 export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-/opt/jit-cache/triton}"
+# DeepGEMM JIT requires nvcc >= 12.9; disable cleanly on CUDA 12.8 containers
+export SGLANG_ENABLE_JIT_DEEPGEMM="${SGLANG_ENABLE_JIT_DEEPGEMM:-0}"
 
 log() {
   echo "[arca-worker $(date -u +%H:%M:%SZ)] $*"
@@ -239,12 +241,10 @@ case "$RECIPE_ID" in
       exit 43
     fi
 
-    # Single-GPU Strata MUST disable piped MTP (+16% solo speed); 2-GPU enables it!
-    GPU_LIST="0"
-    LAYER_SPLIT="0"
-    SPLIT_DEVICE="0"
+    # Single-GPU Strata MUST disable piped MTP (+16% solo speed) and omit multi-GPU split flags!
+    GPU_LIST="${GPU_INDEX:-0}"
+    MULTI_GPU_ARGS=""
     PARALLEL_SLOTS="6"
-    BATCH_GROUPS="1"
     MAX_CONTEXT="131072"
     KV_DTYPE="q4_0"
     VRAM_RESERVE_MIB="256"
@@ -261,10 +261,8 @@ case "$RECIPE_ID" in
       *rtx-5070-ti-16gb-x2*)
         export STRATA_PIPED_MTP=1
         GPU_LIST="0,1"
-        LAYER_SPLIT="22"
-        SPLIT_DEVICE="1"
+        MULTI_GPU_ARGS='"--layer-split", "22", "--split-device", "1", "--batch-mtp", "--batch-groups", "2",'
         PARALLEL_SLOTS="6"
-        BATCH_GROUPS="2"
         MAX_CONTEXT="131072"
         KV_DTYPE="q4_0"
         VRAM_RESERVE_MIB="192"
@@ -293,12 +291,10 @@ case "$RECIPE_ID" in
   "tokenizer": "${STRATA_DATA_DIR}/pack-trunk40/tokenizer",
   "model_name": "${SERVED_MODEL_NAME}",
   "answer_room": false,
+  "allowed_hosts": ["*"],
   "args": [
     "--gpu", "${GPU_LIST}",
-    "--layer-split", "${LAYER_SPLIT}",
-    "--split-device", "${SPLIT_DEVICE}",
-    "--batch-mtp",
-    "--batch-groups", "${BATCH_GROUPS}",
+    ${MULTI_GPU_ARGS}
     "--pack", "${STRATA_DATA_DIR}/pack-trunk40",
     "--native", "${STRATA_DATA_DIR}/Qwen4-35B-A3B-UD-IQ4_XS-trunk40.gguf",
     "--ple-gguf", "${PLE_GGUF}",
@@ -306,6 +302,7 @@ case "$RECIPE_ID" in
     "--kv", "${KV_DTYPE}",
     "--max-context", "${MAX_CONTEXT}",
     "--vram-reserve-mib", "${VRAM_RESERVE_MIB}",
+    "--conversation-cache-mib", "12288",
     "--expert-profile", "${STRATA_DATA_DIR}/pack-trunk40/expert-profile-40x256.bin",
     "--expert-cache", "10240",
     "--mtp", "${STRATA_DATA_DIR}/mtp-rt-q4_0",
