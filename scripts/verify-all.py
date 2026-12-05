@@ -30,6 +30,7 @@ CANONICAL_JSON_FILES = [
     "web/brand/tokens.json",
     "intelligence-score/heldout_prompts.json",
     "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
+    "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
 ]
 
 TEST_DIRS = [

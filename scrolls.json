@@ -165,6 +165,14 @@
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
       "status": "live_verified",
       "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/live-post-fix-2026-12-05@1",
+      "area": "intelligence-score",
+      "title": "Post-Fix Live Held-Out & Speed-SLA Receipt (Zero CoT Leaks Verified)",
+      "path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }

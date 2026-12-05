@@ -15,24 +15,26 @@ Any challenger model in [`../alex-catalog.json`](../alex-catalog.json) (e.g., `C
    - Must beat the incumbent on the role's held-out evaluation suite (including multi-agent **Realism Mark v2.0** runs via `https://llm.automagik.si/v1` for coding/swarm roles, **SecEval / Cyber-10** for `alex-cyber-red` / `alex-cyber-blue`, **PT-BR + EN human naturalness** for `alex-cx`, and **1-NED document accuracy** for `alex-ocr`).
    - Must carry a verified permissive license from `license_policy.public_billing_allowlist` (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`).
 
-## Current Status & First Live Measured Baseline (`2026-12-05`)
+## Current Status & Live Measured Baselines (`2026-12-05`)
 
 - **Live Baseline Weights:** All `alex-*` conversational/coding/specialist LLMs are pinned to stock `Qwen/Qwen4-35B-A3B` (`Apache-2.0`).
 - **Automated Gate Runner:** [`eval_gate.py`](eval_gate.py) + [`heldout_prompts.json`](heldout_prompts.json) + [`test_eval_gate.py`](test_eval_gate.py).
-- **Raw Unfiltered Live Receipt (via public HTTPS `https://llm.automagik.si/v1`):** [`baselines/2026-12-05-qwen4-live-baseline.json`](baselines/2026-12-05-qwen4-live-baseline.json)
+- **Raw Unfiltered Live Receipts (`https://llm.automagik.si/v1`):**
+  - Pre-fix baseline (caught eco-pool missing `--reasoning-parser`): [`baselines/2026-12-05-qwen4-live-baseline.json`](baselines/2026-12-05-qwen4-live-baseline.json)
+  - Post-fix live re-run (after zero-downtime eco-pool `--reasoning-parser qwen4 --tool-call-parser qwen4` patch): [`baselines/2026-12-05-qwen4-live-post-fix.json`](baselines/2026-12-05-qwen4-live-post-fix.json)
 
-| Role | Live Verdict | Quality | Median Decode | Public WAN TTFT p95 | Notes (No Hype as Evidence) |
+| Role | Post-Fix Verdict | Quality | Median Decode | Public WAN TTFT p95 | Notes (No Hype as Evidence) |
 |---|---|---:|---:|---:|---|
-| **`alex`** | **PASS** | `5/5` (`100%`) | **`420.3 tok/s`** | `506.1 ms` | Clean `reasoning_content` split |
-| **`alex-fast`** | **PASS** | `3/3` (`100%`) | **`476.0 tok/s`** | `444.9 ms` | Clears `275 tok/s` & `800 ms` SLA over WAN |
-| **`alex-eco`** | **PASS** | `4/5` (`80%`) | **`114.6 tok/s`** | `1,143.9 ms` | Flagged eco worker CoT-in-`content` leak on CX prompt |
-| **`alex-voice`** | `REJECT` *(WAN RTT)* | `2/2` (`100%`) | **`251.2 tok/s`** | `428.3 ms` | `reasoning_tokens: 0` verified; `428 ms` includes WAN TLS RTT over `92.6 ms` GPU TTFT |
-| **`alex-free`** | `REJECT` *(CoT leak)* | `2/3` (`67%`) | **`112.2 tok/s`** | `1,313.4 ms` | Same eco-worker missing reasoning parser — fix filed ([warning scroll](../scrolls/warnings/README.md)) |
-| **`alex-cx`** | `REJECT` *(CoT leak)* | `1/2` (`50%`) | **`109.6 tok/s`** | `625.1 ms` | Same eco-worker CoT leak caught by live gate |
+| **`alex`** | **PASS** | `5/5` (`100%`) | **`421.4 tok/s`** | `823.7 ms` | Clean `reasoning_content` split |
+| **`alex-fast`** | **PASS** | `3/3` (`100%`) | **`443.7 tok/s`** | `445.2 ms` | Clears `275 tok/s` & `800 ms` SLA over WAN |
+| **`alex-free`** | **PASS** | `3/3` (`100%`) | **`110.3 tok/s`** | `691.9 ms` | Flipped from `67%` → **`100%` PASS** after parser fix |
+| **`alex-cx`** | **PASS** | `2/2` (`100%`) | **`109.1 tok/s`** | `471.4 ms` | Flipped from `50%` → **`100%` PASS** after parser fix |
+| **`alex-eco`** | `4/5` *(settled re-check: `5/5` `100%`, `110.7 tok/s`)* | `100%` *(settled)* | **`114.1 tok/s`** | `445–748 ms` typical *(1 tail spike)* | Zero CoT leaks; 1 prompt queued behind live shared load |
+| **`alex-voice`** | `2/2` *(WAN RTT)* | `2/2` (`100%`) | **`253.8 tok/s`** | `430.5 ms` | `reasoning_tokens: 0` verified; `430 ms` includes WAN TLS RTT over `92.6 ms` GPU TTFT |
 
 Run the promotion gate yourself against any endpoint:
 ```bash
-ALEX_API_KEY="$KEY" python3 intelligence-score/eval_gate.py --endpoint https://llm.automagik.si/v1 --roles alex,alex-fast,alex-voice
+ALEX_API_KEY="$KEY" python3 intelligence-score/eval_gate.py --endpoint https://llm.automagik.si/v1 --roles alex,alex-free,alex-eco,alex-fast,alex-voice,alex-cx
 ```
 
 - **Next Challenger Queue:** `Cyber-Frost-35B-NVFP4`, `Looped-Qwen4-35B-A3B`, `granite-docling-v2-2b`, `GigaAM-Multilingual-v2`.

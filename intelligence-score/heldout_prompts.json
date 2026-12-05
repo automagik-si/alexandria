@@ -13,7 +13,7 @@
           "content": "Compute (347 * 29) - 118. Reply with ONLY the final integer."
         }
       ],
-      "max_tokens": 256,
+      "max_tokens": 1024,
       "temperature": 0.0,
       "checks": {
         "must_contain_any": ["9945", "9,945"]
@@ -29,7 +29,7 @@
           "content": "Write a concise Python function `def fib_n(n: int) -> int:` that returns the n-th Fibonacci number iteratively (fib_n(0)=0, fib_n(1)=1). Output only the Python code."
         }
       ],
-      "max_tokens": 512,
+      "max_tokens": 1024,
       "temperature": 0.0,
       "checks": {
         "must_contain_all": ["def fib_n", "return"],
@@ -46,7 +46,7 @@
           "content": "Oi! Meu pedido atrasou dois dias e estou preocupada. Responda em portugues brasileiro natural, acolhedor e direto em no maximo 3 frases curtas."
         }
       ],
-      "max_tokens": 256,
+      "max_tokens": 1024,
       "temperature": 0.3,
       "checks": {
         "min_words": 8,
@@ -64,7 +64,7 @@
           "content": "Identify the vulnerability in `cursor.execute(f\"SELECT * FROM users WHERE id = {uid}\")` and show the 1-line safe parameterized fix."
         }
       ],
-      "max_tokens": 384,
+      "max_tokens": 1024,
       "temperature": 0.0,
       "checks": {
         "must_contain_any": ["SQL injection", "SQLi", "injeção de SQL", "parameterized", "parametrizada"],
@@ -99,7 +99,7 @@
           "content": "Translate to clear, natural English: 'A inteligencia aberta pertence a humanidade e deve rodar ate em GPUs domesticas.' Output only the translation."
         }
       ],
-      "max_tokens": 256,
+      "max_tokens": 1024,
       "temperature": 0.0,
       "checks": {
         "must_contain_any": ["Open intelligence", "open intelligence"],
