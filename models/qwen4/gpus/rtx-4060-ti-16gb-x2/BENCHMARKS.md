@@ -87,6 +87,10 @@ Strata's automatic 2-group pipelined batching keeps **both GPUs active simultane
 - Our clean **27-line / 5-file patch** (`strata-w24-ntiles3.patch`) unlocks `-DSTRATA_WINDOW_MAX_T=24` (`2 × 24 = 48` pipelined slots, fitting the existing 256-thread `resident_plan_kernel` since `24 × 10 = 240 <= 256`) and instantiates single-pass INT8 Tensor Core `NTILES=3` for `T=17..24`, reaching **`585.56 tok/s` PEAK** (**`+63.1%`** over vanilla `w8`, `48/48` OK, coherent code).
 - **Expert-residency cliff at 48 slots:** Using `--max-context 16384 --parallel 48` spills `368` experts on GPU 1 (`9,872/10,240`), capping peak at `~552 tok/s`. Keeping `--max-context 8192` (`393K` KV) preserves `10,240/10,240` (100%) VRAM residency and unlocks the full `585.56 tok/s` peak.
 - **KV cache choice on `6 × 131K`:** `--kv k8v4` spilled `948` experts (`9,292/10,240`); switching to `--kv q4_0` restored `10,197/10,240` (99.6%) residency with `1,480 / 378 MiB` headroom and sustained `292.93 tok/s` at `327,617` live KV tokens!
+- **Wide-Window `STRATA_PIPED_MTP` + Upstream Eviction Leak Fix (`namastex888/Strata` `feat/w24-wide-piped-mtp`):**
+  - Fixed a real deferred-commit CUDA graph leak in `Verifier::evict_batch_graph()` (`verify.cpp`), which destroyed `exec_bm_` & `commit_bm_` on eviction but leaked `save_bm_` & `dcommit_bm_`.
+  - Lifted `STRATA_PIPED_MTP`'s group-row cap from `kVerifyNarrowT` (`8`) to `kVerifyMaxT` (`16`/`24`) in `generate.cpp`, unlocking `STRATA_PIPED_MTP=1` on `--parallel 16` (`16 × 16K`, `1,022 MiB` free VRAM): **`110.4` (`c=1` `t=1.0`) / `119.4` (`t=0.0`)**, **`265.0 tok/s` (`66.3/stream` @ `c=4`)**, **`353.0 tok/s` (`+7.4%` vs plain `328.7` @ `c=8` `t=1.0`)**, **`374.6 tok/s` (`c=8` `t=0.0`)**, and **`429.1 tok/s` (`376.9` E2E @ `c=16` `t=0.0`)**.
+  - Verified the exact MoE crossover at `c=6` (`6 × 131K`, `temp=1.0`, `--effort high`): `PIPED_MTP=1` (`294.4 tok/s`, `49.1/stream`) decisively beats `PIPED_MTP=2/3/4` (`233.0 / 202.7 / 178.4 tok/s`) because extra draft rows multiply distinct routed MoE experts faster than 2nd/3rd-draft acceptance at `temp=1.0`.
 
 ---
 
