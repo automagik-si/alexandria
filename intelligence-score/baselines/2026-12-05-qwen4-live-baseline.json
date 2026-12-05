@@ -1,0 +1,448 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-05T22:25:36.896433+00:00",
+  "endpoint": "https://llm.automagik.si/v1",
+  "verdicts": [
+    {
+      "role": "alex",
+      "candidate_model": "alex",
+      "candidate_license": "apache-2.0",
+      "endpoint": "https://llm.automagik.si/v1",
+      "timestamp_utc": "2026-12-05T22:25:13.245968+00:00",
+      "verdict": "PASS",
+      "quality_pass_rate": 1.0,
+      "prompts_passed": 5,
+      "prompts_total": 5,
+      "median_decode_tps": 420.29,
+      "p95_ttft_ms": 506.08,
+      "total_cost_usd": 0.0,
+      "speed_sla": {
+        "min_per_stream_tps": 35.0,
+        "max_ttft_p95_ms": 4000,
+        "max_router_overhead_ms": 25
+      },
+      "gate_failures": [],
+      "results": [
+        {
+          "prompt_id": "math_exact_1",
+          "category": "reasoning",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 521.47,
+          "total_ms": 670.53,
+          "decode_tps": 442.76,
+          "prompt_tokens": 45,
+          "completion_tokens": 66,
+          "reasoning_tokens": 61,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "9945"
+        },
+        {
+          "prompt_id": "code_python_1",
+          "category": "coding",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 421.0,
+          "total_ms": 597.07,
+          "decode_tps": 420.29,
+          "prompt_tokens": 68,
+          "completion_tokens": 74,
+          "reasoning_tokens": 5,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "```python def fib_n(n: int) -> int:     if n < 0:         raise ValueError(\"n must be non-negative\")     a, b = 0, 1    "
+        },
+        {
+          "prompt_id": "pt_br_warm_cx_1",
+          "category": "human_cx_ptbr",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 444.51,
+          "total_ms": 760.9,
+          "decode_tps": 391.92,
+          "prompt_tokens": 58,
+          "completion_tokens": 124,
+          "reasoning_tokens": 83,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "Oi! Sinto muito pelo atraso, imagino como é frustrante esperar. 😕 Me manda o código do pedido que eu verifico a situação"
+        },
+        {
+          "prompt_id": "cyber_sqli_fix_1",
+          "category": "cyber_defense",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 399.48,
+          "total_ms": 1368.02,
+          "decode_tps": 396.47,
+          "prompt_tokens": 54,
+          "completion_tokens": 384,
+          "reasoning_tokens": 114,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "## The vulnerability: SQL Injection  The f-string interpolates `uid` directly into the query text **before** the databas"
+        },
+        {
+          "prompt_id": "translate_pt_en_1",
+          "category": "translation",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 435.56,
+          "total_ms": 1011.49,
+          "decode_tps": 425.39,
+          "prompt_tokens": 52,
+          "completion_tokens": 245,
+          "reasoning_tokens": 230,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "Open intelligence belongs to humanity and should run even on consumer-grade GPUs."
+        }
+      ]
+    },
+    {
+      "role": "alex-free",
+      "candidate_model": "alex-free",
+      "candidate_license": "apache-2.0",
+      "endpoint": "https://llm.automagik.si/v1",
+      "timestamp_utc": "2026-12-05T22:25:18.876367+00:00",
+      "verdict": "REJECT",
+      "quality_pass_rate": 0.6667,
+      "prompts_passed": 2,
+      "prompts_total": 3,
+      "median_decode_tps": 112.15,
+      "p95_ttft_ms": 1313.36,
+      "total_cost_usd": 0.0,
+      "speed_sla": {
+        "min_per_stream_tps": 35.0,
+        "max_ttft_p95_ms": 4000,
+        "note": "Work-conserving: uses 100% spare capacity when idle; yields cleanly to paid traffic under contention."
+      },
+      "gate_failures": [
+        "quality_below_gate:0.67<0.80"
+      ],
+      "results": [
+        {
+          "prompt_id": "math_exact_1",
+          "category": "reasoning",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 1396.7,
+          "total_ms": 1985.19,
+          "decode_tps": 112.15,
+          "prompt_tokens": 45,
+          "completion_tokens": 66,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "347 * 29 = 347 * 30 - 347 = 10410 - 347 = 10063. Then 10063 - 118 = 9945.9945"
+        },
+        {
+          "prompt_id": "code_python_1",
+          "category": "coding",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 478.97,
+          "total_ms": 1200.41,
+          "decode_tps": 116.43,
+          "prompt_tokens": 68,
+          "completion_tokens": 84,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "Simple function.  Write iterative Fibonacci.  Output only Python code.```python def fib_n(n: int) -> int:     if n < 0: "
+        },
+        {
+          "prompt_id": "pt_br_warm_cx_1",
+          "category": "human_cx_ptbr",
+          "passed": false,
+          "http_status": 200,
+          "ttft_ms": 563.28,
+          "total_ms": 2444.0,
+          "decode_tps": 110.06,
+          "prompt_tokens": 58,
+          "completion_tokens": 207,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [
+            "too_long:156>90"
+          ],
+          "preview": "The user is writing in Portuguese, asking about a delayed order (two days late) and is worried. They want a response in "
+        }
+      ]
+    },
+    {
+      "role": "alex-eco",
+      "candidate_model": "alex-eco",
+      "candidate_license": "apache-2.0",
+      "endpoint": "https://llm.automagik.si/v1",
+      "timestamp_utc": "2026-12-05T22:25:30.936951+00:00",
+      "verdict": "PASS",
+      "quality_pass_rate": 0.8,
+      "prompts_passed": 4,
+      "prompts_total": 5,
+      "median_decode_tps": 114.58,
+      "p95_ttft_ms": 1143.91,
+      "total_cost_usd": 0.0,
+      "speed_sla": {
+        "min_per_stream_tps": 35.0,
+        "max_ttft_p95_ms": 4000
+      },
+      "gate_failures": [],
+      "results": [
+        {
+          "prompt_id": "math_exact_1",
+          "category": "reasoning",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 470.14,
+          "total_ms": 1044.24,
+          "decode_tps": 114.96,
+          "prompt_tokens": 45,
+          "completion_tokens": 66,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "347 * 29 = 347 * 30 - 347 = 10410 - 347 = 10063. Then 10063 - 118 = 9945.9945"
+        },
+        {
+          "prompt_id": "code_python_1",
+          "category": "coding",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 1257.0,
+          "total_ms": 1930.57,
+          "decode_tps": 117.29,
+          "prompt_tokens": 68,
+          "completion_tokens": 79,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "Simple function.  Output only Python code.```python def fib_n(n: int) -> int:     if n < 0:         raise ValueError(\"n "
+        },
+        {
+          "prompt_id": "pt_br_warm_cx_1",
+          "category": "human_cx_ptbr",
+          "passed": false,
+          "http_status": 200,
+          "ttft_ms": 691.56,
+          "total_ms": 2610.94,
+          "decode_tps": 110.45,
+          "prompt_tokens": 58,
+          "completion_tokens": 212,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [
+            "too_long:148>90"
+          ],
+          "preview": "The user is writing in Portuguese, concerned about a delayed order (two days late). They want a response in natural, war"
+        },
+        {
+          "prompt_id": "cyber_sqli_fix_1",
+          "category": "cyber_defense",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 471.98,
+          "total_ms": 3823.69,
+          "decode_tps": 114.57,
+          "prompt_tokens": 54,
+          "completion_tokens": 384,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "The user asks to identify the vulnerability in a Python DB-API call using f-string interpolation, and show a one-line pa"
+        },
+        {
+          "prompt_id": "translate_pt_en_1",
+          "category": "translation",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 468.07,
+          "total_ms": 2649.99,
+          "decode_tps": 114.58,
+          "prompt_tokens": 52,
+          "completion_tokens": 250,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "The user wants a translation of a Portuguese sentence into clear, natural English. Output only the translation.  \"A inte"
+        }
+      ]
+    },
+    {
+      "role": "alex-fast",
+      "candidate_model": "alex-fast",
+      "candidate_license": "apache-2.0",
+      "endpoint": "https://llm.automagik.si/v1",
+      "timestamp_utc": "2026-12-05T22:25:32.813808+00:00",
+      "verdict": "PASS",
+      "quality_pass_rate": 1.0,
+      "prompts_passed": 3,
+      "prompts_total": 3,
+      "median_decode_tps": 476.0,
+      "p95_ttft_ms": 444.9,
+      "total_cost_usd": 0.0,
+      "speed_sla": {
+        "min_per_stream_tps": 275.0,
+        "max_ttft_p95_ms": 800
+      },
+      "gate_failures": [],
+      "results": [
+        {
+          "prompt_id": "math_exact_1",
+          "category": "reasoning",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 448.45,
+          "total_ms": 584.13,
+          "decode_tps": 486.42,
+          "prompt_tokens": 45,
+          "completion_tokens": 66,
+          "reasoning_tokens": 61,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "9945"
+        },
+        {
+          "prompt_id": "code_python_1",
+          "category": "coding",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 412.99,
+          "total_ms": 568.45,
+          "decode_tps": 476.0,
+          "prompt_tokens": 68,
+          "completion_tokens": 74,
+          "reasoning_tokens": 5,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "```python def fib_n(n: int) -> int:     if n < 0:         raise ValueError(\"n must be non-negative\")     a, b = 0, 1    "
+        },
+        {
+          "prompt_id": "pt_br_warm_cx_1",
+          "category": "human_cx_ptbr",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 408.99,
+          "total_ms": 723.5,
+          "decode_tps": 403.8,
+          "prompt_tokens": 58,
+          "completion_tokens": 127,
+          "reasoning_tokens": 85,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "Oi! Sinto muito pelo atraso, entendo sua preocupação. Me manda o código do pedido que eu verifico agora onde está sua en"
+        }
+      ]
+    },
+    {
+      "role": "alex-voice",
+      "candidate_model": "alex-voice",
+      "candidate_license": "apache-2.0",
+      "endpoint": "https://llm.automagik.si/v1",
+      "timestamp_utc": "2026-12-05T22:25:33.879573+00:00",
+      "verdict": "REJECT",
+      "quality_pass_rate": 1.0,
+      "prompts_passed": 2,
+      "prompts_total": 2,
+      "median_decode_tps": 251.2,
+      "p95_ttft_ms": 428.28,
+      "total_cost_usd": 0.0,
+      "speed_sla": {
+        "min_per_stream_tps": 80.0,
+        "max_ttft_p95_ms": 250
+      },
+      "gate_failures": [
+        "speed_sla_ttft_failed:428.3ms>250.0ms"
+      ],
+      "results": [
+        {
+          "prompt_id": "pt_br_warm_cx_1",
+          "category": "human_cx_ptbr",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 429.63,
+          "total_ms": 556.68,
+          "decode_tps": 322.71,
+          "prompt_tokens": 59,
+          "completion_tokens": 41,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "Oi! Sinto muito pelo atraso, sei como é frustrante. Vou verificar seu pedido agora mesmo e te dou uma resposta rapidinho"
+        },
+        {
+          "prompt_id": "voice_concise_pt_1",
+          "category": "voice_realtime",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 402.6,
+          "total_ms": 508.33,
+          "decode_tps": 179.7,
+          "prompt_tokens": 36,
+          "completion_tokens": 19,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "Bom dia, que seu dia seja leve e cheio de bons momentos! ☀️"
+        }
+      ]
+    },
+    {
+      "role": "alex-cx",
+      "candidate_model": "alex-cx",
+      "candidate_license": "apache-2.0",
+      "endpoint": "https://llm.automagik.si/v1",
+      "timestamp_utc": "2026-12-05T22:25:36.896278+00:00",
+      "verdict": "REJECT",
+      "quality_pass_rate": 0.5,
+      "prompts_passed": 1,
+      "prompts_total": 2,
+      "median_decode_tps": 109.6,
+      "p95_ttft_ms": 625.06,
+      "total_cost_usd": 0.0,
+      "speed_sla": {
+        "min_per_stream_tps": 60.0,
+        "max_ttft_p95_ms": 600
+      },
+      "gate_failures": [
+        "quality_below_gate:0.50<0.80",
+        "speed_sla_ttft_failed:625.1ms>600.0ms"
+      ],
+      "results": [
+        {
+          "prompt_id": "math_exact_1",
+          "category": "reasoning",
+          "passed": true,
+          "http_status": 200,
+          "ttft_ms": 470.35,
+          "total_ms": 1075.63,
+          "decode_tps": 109.04,
+          "prompt_tokens": 45,
+          "completion_tokens": 66,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [],
+          "preview": "347 * 29 = 347 * 30 - 347 = 10410 - 347 = 10063. Then 10063 - 118 = 9945.9945"
+        },
+        {
+          "prompt_id": "pt_br_warm_cx_1",
+          "category": "human_cx_ptbr",
+          "passed": false,
+          "http_status": 200,
+          "ttft_ms": 633.2,
+          "total_ms": 1940.44,
+          "decode_tps": 110.16,
+          "prompt_tokens": 58,
+          "completion_tokens": 144,
+          "reasoning_tokens": 0,
+          "response_cost_usd": null,
+          "failures": [
+            "too_long:109>90"
+          ],
+          "preview": "The user is writing in Portuguese, asking about a delayed order — two days late and worried. They want a response in nat"
+        }
+      ]
+    }
+  ]
+}

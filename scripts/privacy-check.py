@@ -11,7 +11,9 @@ Scans all git-tracked and non-ignored working-tree text files for:
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
+import os
 import re
 import subprocess
 import sys
@@ -62,6 +64,40 @@ FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 
 IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
+
+HASH_SALT = "alexandria-privacy-v1:"
+# Salted SHA-256 prefixes (24 hex chars) of private personal names and private host aliases
+# so public scanner code never stores private strings in cleartext.
+HASHED_BLOCKLIST: dict[str, str] = {
+    "01a9c5254f4f571cc84ba302": "private_personal_name",
+    "cee1db1d7a33b3affcc3c014": "private_host_alias",
+    "77765396156670ca2cdef410": "private_host_alias",
+    "b9a3fc9fb45842cd4d43578c": "private_host_alias",
+    "1852b507208dbae5c603df91": "private_host_alias",
+    "dcbc88941200f541643f02a2": "private_host_slug",
+    "5670fa2cfc27cb0cc5f6cbd0": "private_host_slug",
+}
+
+
+def _digest(token: str) -> str:
+    return hashlib.sha256((HASH_SALT + token.lower()).encode("utf-8")).hexdigest()[:24]
+
+
+def _load_local_blocklist(repo_root: Path) -> list[str]:
+    candidates = []
+    env_path = os.environ.get("ALEX_PRIVACY_BLOCKLIST", "").strip()
+    if env_path:
+        candidates.append(Path(env_path))
+    candidates.append(repo_root / ".git" / "privacy-blocklist")
+    terms: list[str] = []
+    for p in candidates:
+        if p.is_file():
+            for raw in p.read_text(encoding="utf-8").splitlines():
+                t = raw.strip().lower()
+                if t and not t.startswith("#"):
+                    terms.append(t)
+    return terms
 
 TAILSCALE_CGNAT = ipaddress.ip_network("100.64.0.0/10")
 PRIVATE_LAN_NETS = [
@@ -100,7 +136,7 @@ def list_candidate_files(repo_root: Path) -> list[Path]:
     return out
 
 
-def scan_file(path: Path, repo_root: Path) -> list[str]:
+def scan_file(path: Path, repo_root: Path, local_terms: list[str] | None = None) -> list[str]:
     findings: list[str] = []
     rel = path.relative_to(repo_root).as_posix()
     # Skip scanning this scanner script's own regex patterns
@@ -122,6 +158,30 @@ def scan_file(path: Path, repo_root: Path) -> list[str]:
                 if label == "local_home_path" and val in ("/home/user", "/Users/user"):
                     continue
                 findings.append(f"{rel}:{line_no}: [{label}] matched '{val}'")
+
+        # Check hashed private names / host aliases (full compound tokens, sub-tokens, and adjacent pairs)
+        for match in TOKEN_RE.finditer(line):
+            raw_tok = match.group(0).lower()
+            candidates_tok = {raw_tok}
+            parts = re.split(r"[-_]", raw_tok)
+            if len(parts) > 1:
+                candidates_tok.update(parts)
+                for i in range(len(parts) - 1):
+                    candidates_tok.add(f"{parts[i]}-{parts[i+1]}")
+                    candidates_tok.add(f"{parts[i]}_{parts[i+1]}")
+                for i in range(len(parts) - 2):
+                    candidates_tok.add(f"{parts[i]}-{parts[i+1]}-{parts[i+2]}")
+            for tok in candidates_tok:
+                cat = HASHED_BLOCKLIST.get(_digest(tok))
+                if cat:
+                    findings.append(f"{rel}:{line_no}: [{cat}] matched blocked private token")
+                    break
+
+        if local_terms:
+            lowered = line.lower()
+            for term in local_terms:
+                if term in lowered:
+                    findings.append(f"{rel}:{line_no}: [local_blocklist] matched blocked term")
 
         for match in IPV4_RE.finditer(line):
             raw_ip = match.group(0)
@@ -151,9 +211,10 @@ def scan_file(path: Path, repo_root: Path) -> list[str]:
 
 def main() -> int:
     files = list_candidate_files(REPO_ROOT)
+    local_terms = _load_local_blocklist(REPO_ROOT)
     all_findings: list[str] = []
     for path in files:
-        all_findings.extend(scan_file(path, REPO_ROOT))
+        all_findings.extend(scan_file(path, REPO_ROOT, local_terms=local_terms))
 
     if all_findings:
         print(f"PRIVACY CHECK FAILED ({len(all_findings)} findings):", file=sys.stderr)

@@ -28,6 +28,8 @@ CANONICAL_JSON_FILES = [
     "scrolls.json",
     "sustainability/grid-factors.json",
     "web/brand/tokens.json",
+    "intelligence-score/heldout_prompts.json",
+    "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
 ]
 
 TEST_DIRS = [
@@ -35,6 +37,7 @@ TEST_DIRS = [
     "tools/alex-cli",
     "cognition/decide",
     "commons/pii",
+    "intelligence-score",
 ]
 
 

@@ -22,6 +22,10 @@
 - [web/calculator/README.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/web/calculator/README.md): Fable-audited GPU Rent-vs-Buy & Payback Calculator (`worthit` v1.1 importer) absorbed from Realism Mark (`aa836b7`).
 - [commons/profile/README.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/commons/profile/README.md): Progressive community onboarding & strictly private user-owned living profile contract (`commons_sharing: false`).
 - [cognition/decide/hysteresis.py](https://raw.githubusercontent.com/automagik-si/alexandria/main/cognition/decide/hysteresis.py): Thesis 1 Cache-Aware Session Hysteresis reference implementation for `model: "alex"`.
+- [cognition/decide/router_proxy.py](https://raw.githubusercontent.com/automagik-si/alexandria/main/cognition/decide/router_proxy.py): Runnable zero-dependency OpenAI-compatible `model: "alex"` HTTP proxy with Thesis 1 session pinning and observability headers.
+- [cognition/decide/thesis1-report.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/cognition/decide/thesis1-report.md): Quantitative Thesis 1 simulation proving 91.6% prefill, 61.5% Wh, and 84.8% USD savings on 50-turn sessions vs naive switching.
+- [intelligence-score/eval_gate.py](https://raw.githubusercontent.com/automagik-si/alexandria/main/intelligence-score/eval_gate.py): Streaming Speed-SLA + License + Held-Out Quality Promotion Gate runner.
+- [intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json): First raw unfiltered live baseline receipt against `https://llm.automagik.si/v1`.
 - [commons/pii/brazil_validators.py](https://raw.githubusercontent.com/automagik-si/alexandria/main/commons/pii/brazil_validators.py): Deterministic Brazilian (CPF/CNPJ mod-11, CEP, phone, PIX UUID) & universal PII scrubber emitting zero-raw-PII audit manifests.
 
 ## Philosophy, Privacy & Honesty Contracts

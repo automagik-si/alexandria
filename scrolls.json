@@ -149,6 +149,22 @@
       "path": "commons/profile/README.md",
       "status": "active_policy",
       "format": "markdown"
+    },
+    {
+      "id": "scroll:cognition/thesis-1-benchmark@1",
+      "area": "cognition",
+      "title": "Thesis 1 Cache-Aware Session Hysteresis Quantitative Report & Proxy",
+      "path": "cognition/decide/thesis1-report.md",
+      "status": "tested_reference",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:intelligence-score/live-baseline-2026-12-05@1",
+      "area": "intelligence-score",
+      "title": "First Live Held-Out & Speed-SLA Baseline Receipt (https://llm.automagik.si/v1)",
+      "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }

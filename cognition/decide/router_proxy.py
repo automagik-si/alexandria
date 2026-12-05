@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Runnable zero-dependency OpenAI-compatible HTTP proxy implementing Thesis 1 for `model: "alex"`.
+
+Usage:
+  python3 cognition/decide/router_proxy.py --port 4190 --upstream https://llm.automagik.si/v1
+
+Behavior:
+- Requests for `model: "alex"` are routed through Thesis 1 Cache-Aware Session Hysteresis:
+  - Session key derived from `X-Alex-Session-Id` header or SHA-256 of the system+first-user prefix.
+  - Detects multimodal vision payloads (`image_url`), temporal recall cues (`alex-date`), PDF triage
+    cues (`alex-ocr-triage`), memory-write cues (`alex-memory-guard`), and specialist intent.
+  - Pins warm sessions (`> 4096` ctx tokens) unless expected gain exceeds prefill recompute + Wh penalty.
+  - Forwards to upstream with `body["model"]` rewritten to `outcome.chosen_model` and attaches live
+    observability headers (`X-Alex-Chosen-Model`, `X-Alex-Session-Pinned`, `X-Alex-Prefill-Tokens-Saved`,
+    `X-Alex-Wh-Saved`, `X-Alex-Sidecars`, `X-Alex-Reason`).
+- All other models (`alex-free`, `alex-fast`, `alex-eco`, etc.) pass through untouched.
+- `GET /healthz` and `GET /v1/alex/stats` expose cumulative cache-preservation telemetry.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import http.server
+import json
+import re
+import sys
+import threading
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "tools" / "alex-roster"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from generate_litellm_pricing import TokenPricing, compute_roster_pricing  # noqa: E402
+from hysteresis import CandidateDecision, RoutingOutcome, SessionState, choose_route  # noqa: E402
+
+USER_AGENT = "alex-router-proxy/0.1 (+https://github.com/automagik-si/alexandria)"
+
+TEMPORAL_RE = re.compile(
+    r"\b(yesterday|last week|last month|ago|ontem|semana passada|mes passado|mês passado|anteontem)\b",
+    re.IGNORECASE,
+)
+PDF_RE = re.compile(r"\b(\.pdf|invoice|nota fiscal|boleto|ocr|scanned document)\b", re.IGNORECASE)
+MEMORY_RE = re.compile(r"\b(remember that|save to memory|lembre que|guarda isso|salva no meu perfil)\b", re.IGNORECASE)
+CODE_RE = re.compile(r"(```|\b(def |func |fn |class |SELECT |cargo test|pytest|traceback|refactor)\b)", re.IGNORECASE)
+CYBER_RE = re.compile(r"\b(cve-\d{4}|pentest|sql injection|xss|exploit|hardening|threat model)\b", re.IGNORECASE)
+TRANSLATE_RE = re.compile(r"\b(translate|traduza|traduzir|em portugues|em português|into english)\b", re.IGNORECASE)
+
+
+def estimate_messages_tokens(messages: list[dict[str, Any]]) -> tuple[int, bool, str]:
+    """Estimate total prompt tokens (~4 chars/tok), detect image attachments, and return latest user text."""
+    total_chars = 0
+    has_image = False
+    latest_user = ""
+    for msg in messages:
+        content = msg.get("content", "")
+        if isinstance(content, str):
+            total_chars += len(content)
+            if msg.get("role") == "user":
+                latest_user = content
+        elif isinstance(content, list):
+            parts_text: list[str] = []
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                ptype = part.get("type", "")
+                if ptype in ("image_url", "input_image"):
+                    has_image = True
+                    total_chars += 2400  # ~600 visual tokens equivalent
+                elif isinstance(part.get("text"), str):
+                    total_chars += len(part["text"])
+                    parts_text.append(part["text"])
+            if msg.get("role") == "user":
+                latest_user = " ".join(parts_text)
+    return max(1, total_chars // 4), has_image, latest_user
+
+
+def derive_session_id(headers: dict[str, str], messages: list[dict[str, Any]]) -> str:
+    explicit = headers.get("x-alex-session-id") or headers.get("X-Alex-Session-Id")
+    if explicit:
+        return explicit.strip()
+    seed_parts: list[str] = []
+    for msg in messages[:2]:
+        role = str(msg.get("role", ""))
+        content = msg.get("content", "")
+        text = content if isinstance(content, str) else json.dumps(content, sort_keys=True)
+        seed_parts.append(f"{role}:{text[:512]}")
+    raw = "|".join(seed_parts) or "anon-session"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]
+
+
+def classify_intent_heuristic(
+    latest_user: str,
+    has_image: bool,
+    pricing_by_id: dict[str, TokenPricing],
+) -> CandidateDecision:
+    """Deterministic local fallback classifier until live `alex-decide` (`hs-decide-1-flash`) endpoint is bound."""
+    needs_temporal = bool(TEMPORAL_RE.search(latest_user))
+    has_pdf = bool(PDF_RE.search(latest_user))
+    proposes_mem = bool(MEMORY_RE.search(latest_user))
+
+    if has_image:
+        proposed = "alex-vision"
+        gain = 0.08  # Modality capability jump justifies cache recompute
+        conf = 0.99
+    elif CYBER_RE.search(latest_user):
+        proposed = "alex-cyber-blue"
+        gain = 0.0025
+        conf = 0.85
+    elif CODE_RE.search(latest_user):
+        proposed = "alex-code"
+        gain = 0.0020
+        conf = 0.85
+    elif TRANSLATE_RE.search(latest_user):
+        proposed = "alex-translate"
+        gain = 0.0012
+        conf = 0.82
+    else:
+        proposed = "alex-eco"
+        gain = 0.0010
+        conf = 0.78
+
+    p = pricing_by_id.get(proposed, pricing_by_id["alex-eco"])
+    return CandidateDecision(
+        proposed_model=proposed,
+        confidence=conf,
+        expected_gain_usd=gain,
+        target_prefill_usd_per_1m=p.input_usd_per_1m,
+        target_prefill_wh_per_1m=p.wh_per_1m_out,
+        needs_temporal_recall=needs_temporal,
+        has_pdf_attachment=has_pdf,
+        proposes_memory_write=proposes_mem,
+    )
+
+
+@dataclass
+class RouterEngine:
+    upstream_base: str
+    pricing_by_id: dict[str, TokenPricing]
+    sticky_threshold_tokens: int = 4096
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+    _sessions: dict[str, str] = field(default_factory=dict)
+    requests_routed: int = 0
+    pinned_hits: int = 0
+    model_switches: int = 0
+    prefill_tokens_saved: int = 0
+    wh_saved: float = 0.0
+    sidecar_invocations: int = 0
+
+    def route_chat_request(
+        self,
+        headers: dict[str, str],
+        body: dict[str, Any],
+    ) -> tuple[str, RoutingOutcome]:
+        messages = body.get("messages") or []
+        ctx_tokens, has_image, latest_user = estimate_messages_tokens(messages)
+        sid = derive_session_id(headers, messages)
+        decision = classify_intent_heuristic(latest_user, has_image, self.pricing_by_id)
+
+        with self._lock:
+            pinned = self._sessions.get(sid)
+            outcome = choose_route(
+                SessionState(sid, pinned, ctx_tokens),
+                decision,
+                sticky_threshold_tokens=self.sticky_threshold_tokens,
+            )
+            self._sessions[sid] = outcome.chosen_model
+            self.requests_routed += 1
+            if outcome.session_pinned_hit:
+                self.pinned_hits += 1
+            if outcome.switched_model:
+                self.model_switches += 1
+            self.prefill_tokens_saved += outcome.estimated_prefill_tokens_saved
+            self.wh_saved += outcome.estimated_wh_saved
+            self.sidecar_invocations += len(outcome.sidecar_primitives)
+
+        return sid, outcome
+
+    def stats(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "router": "alex-thesis1-v1",
+                "upstream": self.upstream_base,
+                "active_sessions": len(self._sessions),
+                "requests_routed": self.requests_routed,
+                "pinned_hits": self.pinned_hits,
+                "model_switches": self.model_switches,
+                "prefill_tokens_saved": self.prefill_tokens_saved,
+                "wh_saved": round(self.wh_saved, 4),
+                "sidecar_invocations": self.sidecar_invocations,
+            }
+
+
+def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandler]:
+    class AlexRouterHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def _send_json(self, code: int, payload: dict[str, Any], extra_headers: dict[str, str] | None = None) -> None:
+            raw = json.dumps(payload).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            for k, v in (extra_headers or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self.path == "/healthz":
+                self._send_json(200, {"status": "ok", "router": "alex-thesis1-v1"})
+                return
+            if self.path == "/v1/alex/stats":
+                self._send_json(200, engine.stats())
+                return
+            self._forward_upstream("GET", None, {})
+
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length) if length > 0 else b""
+            extra_headers: dict[str, str] = {}
+
+            if self.path.rstrip("/") == "/v1/chat/completions" and raw:
+                try:
+                    body = json.loads(raw.decode("utf-8"))
+                except json.JSONDecodeError:
+                    self._send_json(400, {"error": "Invalid JSON body"})
+                    return
+                if body.get("model") == "alex":
+                    hdrs = {k.lower(): v for k, v in self.headers.items()}
+                    sid, outcome = engine.route_chat_request(hdrs, body)
+                    body["model"] = outcome.chosen_model
+                    raw = json.dumps(body).encode("utf-8")
+                    extra_headers = {
+                        "X-Alex-Router": "thesis1-v1",
+                        "X-Alex-Session-Id": sid,
+                        "X-Alex-Chosen-Model": outcome.chosen_model,
+                        "X-Alex-Session-Pinned": "true" if outcome.session_pinned_hit else "false",
+                        "X-Alex-Prefill-Tokens-Saved": str(outcome.estimated_prefill_tokens_saved),
+                        "X-Alex-Wh-Saved": f"{outcome.estimated_wh_saved:.6f}",
+                        "X-Alex-Sidecars": ",".join(outcome.sidecar_primitives),
+                        "X-Alex-Reason": outcome.reason,
+                    }
+
+            self._forward_upstream("POST", raw, extra_headers)
+
+        def _forward_upstream(self, method: str, raw_body: bytes | None, extra_headers: dict[str, str]) -> None:
+            rel = self.path
+            base = engine.upstream_base.rstrip("/")
+            if base.endswith("/v1") and rel.startswith("/v1/"):
+                url = base + rel[3:]
+            else:
+                url = base + rel
+
+            fwd_headers = {"User-Agent": USER_AGENT}
+            for hname in ("Authorization", "Content-Type", "Accept"):
+                val = self.headers.get(hname)
+                if val:
+                    fwd_headers[hname] = val
+            if raw_body is not None and "Content-Type" not in fwd_headers:
+                fwd_headers["Content-Type"] = "application/json"
+
+            req = urllib.request.Request(url, data=raw_body, headers=fwd_headers, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=120.0) as resp:
+                    payload = resp.read()
+                    self.send_response(resp.status)
+                    ct = resp.headers.get("Content-Type", "application/json")
+                    self.send_header("Content-Type", ct)
+                    self.send_header("Content-Length", str(len(payload)))
+                    cost_hdr = resp.headers.get("x-litellm-response-cost")
+                    if cost_hdr:
+                        self.send_header("x-litellm-response-cost", cost_hdr)
+                    for k, v in extra_headers.items():
+                        self.send_header(k, v)
+                    self.end_headers()
+                    self.wfile.write(payload)
+            except urllib.error.HTTPError as err:
+                payload = err.read()
+                self.send_response(err.code)
+                self.send_header("Content-Type", err.headers.get("Content-Type", "application/json"))
+                self.send_header("Content-Length", str(len(payload)))
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
+                self.end_headers()
+                self.wfile.write(payload)
+            except Exception as exc:
+                self._send_json(502, {"error": f"Upstream error: {exc}"}, extra_headers=extra_headers)
+
+    return AlexRouterHandler
+
+
+def create_server(host: str, port: int, upstream: str) -> tuple[http.server.ThreadingHTTPServer, RouterEngine]:
+    catalog = json.loads((REPO_ROOT / "alex-catalog.json").read_text(encoding="utf-8"))
+    econ = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
+    pricing = compute_roster_pricing(catalog, econ, tax_rate=0.15)
+    by_id = {p.model_id: p for p in pricing}
+    sticky = int(catalog["auto_router_policy"]["thesis_1_cache_aware_hysteresis"]["sticky_threshold_tokens"])
+    engine = RouterEngine(upstream_base=upstream, pricing_by_id=by_id, sticky_threshold_tokens=sticky)
+    server = http.server.ThreadingHTTPServer((host, port), make_handler(engine))
+    return server, engine
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=4190)
+    ap.add_argument("--upstream", default="https://llm.automagik.si/v1")
+    args = ap.parse_args()
+
+    server, _ = create_server(args.host, args.port, args.upstream)
+    print(f"Alex Thesis 1 Router Proxy listening on http://{args.host}:{args.port} -> {args.upstream}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down Alex Router Proxy.")
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

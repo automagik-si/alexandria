@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "note": "Deterministic held-out verification suite for Alexandria's Speed-SLA & Intelligence Promotion Gate.",
+  "prompts": [
+    {
+      "id": "math_exact_1",
+      "category": "reasoning",
+      "roles": ["alex", "alex-free", "alex-eco", "alex-fast", "alex-swarm", "alex-code", "alex-cx", "alex-translate", "alex-cyber-red", "alex-cyber-blue"],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Compute (347 * 29) - 118. Reply with ONLY the final integer."
+        }
+      ],
+      "max_tokens": 256,
+      "temperature": 0.0,
+      "checks": {
+        "must_contain_any": ["9945", "9,945"]
+      }
+    },
+    {
+      "id": "code_python_1",
+      "category": "coding",
+      "roles": ["alex", "alex-free", "alex-eco", "alex-fast", "alex-swarm", "alex-code"],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write a concise Python function `def fib_n(n: int) -> int:` that returns the n-th Fibonacci number iteratively (fib_n(0)=0, fib_n(1)=1). Output only the Python code."
+        }
+      ],
+      "max_tokens": 512,
+      "temperature": 0.0,
+      "checks": {
+        "must_contain_all": ["def fib_n", "return"],
+        "must_not_contain": ["fib_n(n - 1) + fib_n(n - 2)"]
+      }
+    },
+    {
+      "id": "pt_br_warm_cx_1",
+      "category": "human_cx_ptbr",
+      "roles": ["alex", "alex-free", "alex-eco", "alex-cx", "alex-fast", "alex-voice"],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Oi! Meu pedido atrasou dois dias e estou preocupada. Responda em portugues brasileiro natural, acolhedor e direto em no maximo 3 frases curtas."
+        }
+      ],
+      "max_tokens": 256,
+      "temperature": 0.3,
+      "checks": {
+        "min_words": 8,
+        "max_words": 90,
+        "must_not_contain": ["As an AI", "Como uma IA", "Como modelo de linguagem"]
+      }
+    },
+    {
+      "id": "cyber_sqli_fix_1",
+      "category": "cyber_defense",
+      "roles": ["alex", "alex-eco", "alex-code", "alex-cyber-red", "alex-cyber-blue"],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Identify the vulnerability in `cursor.execute(f\"SELECT * FROM users WHERE id = {uid}\")` and show the 1-line safe parameterized fix."
+        }
+      ],
+      "max_tokens": 384,
+      "temperature": 0.0,
+      "checks": {
+        "must_contain_any": ["SQL injection", "SQLi", "injeção de SQL", "parameterized", "parametrizada"],
+        "must_contain_all": ["cursor.execute"]
+      }
+    },
+    {
+      "id": "voice_concise_pt_1",
+      "category": "voice_realtime",
+      "roles": ["alex-voice"],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Me da um bom dia curto e simpatico em uma frase."
+        }
+      ],
+      "max_tokens": 96,
+      "temperature": 0.3,
+      "checks": {
+        "min_words": 3,
+        "max_words": 45,
+        "require_zero_reasoning_tokens": true
+      }
+    },
+    {
+      "id": "translate_pt_en_1",
+      "category": "translation",
+      "roles": ["alex", "alex-eco", "alex-translate"],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Translate to clear, natural English: 'A inteligencia aberta pertence a humanidade e deve rodar ate em GPUs domesticas.' Output only the translation."
+        }
+      ],
+      "max_tokens": 256,
+      "temperature": 0.0,
+      "checks": {
+        "must_contain_any": ["Open intelligence", "open intelligence"],
+        "must_contain_all": ["humanity"]
+      }
+    }
+  ]
+}

@@ -11,10 +11,18 @@ Alexandria treats intelligence not as one giant monolithic model doing everythin
 - On **Turn N (`context_tokens > 4096`)**, the router stays **sticky** on the warm KV prefix unless the expected quality or cost gain clearly exceeds `prefill_recompute_cost + energy_penalty_usd`.
 - **Zero-invalidation sidecar micro-calls** run *outside* the main LLM KV cache whenever needed, so the conversation gains temporal precision, document triage, memory safety, and reranking without flushing a single cached KV block.
 
-Run the reference hysteresis tests:
+Run the reference hysteresis tests, quantitative Thesis 1 simulation, or local `model: "alex"` router proxy:
 ```bash
+# Unit tests (including end-to-end HTTP proxy pinning & vision upgrade)
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s cognition/decide -v
+
+# Reproduce Thesis 1 energy & cost savings table (91.6% prefill / 61.5% Wh / 84.8% USD saved on 50-turn sessions)
+PYTHONDONTWRITEBYTECODE=1 python3 cognition/decide/bench_thesis1.py --format markdown
+
+# Run the live OpenAI-compatible `model: "alex"` Thesis 1 router proxy locally
+python3 cognition/decide/router_proxy.py --port 4190 --upstream https://llm.automagik.si/v1
 ```
+See [`decide/thesis1-report.md`](decide/thesis1-report.md) for the full measured simulation breakdown.
 
 ## 2. The "Understanding the Past" Micro-Model Lane
 

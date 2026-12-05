@@ -29,3 +29,9 @@ Every entry below was observed firsthand during live Alexandria hardware and rou
 - **Guardrail:**
   1. [`../../tools/alex-roster/generate_litellm_pricing.py`](../../tools/alex-roster/generate_litellm_pricing.py) emits all three pricing fields inside **both** `litellm_params` and `model_info` (enforced by unit test `test_fish_audio_and_internal_models_never_emit_to_public_litellm`).
   2. Always verify live DB deployments with a read-back check (`GET /model/info`) **and** a live completion checking the `x-litellm-response-cost` HTTP header.
+
+---
+
+### `scroll:warnings/eco-pool-cot-leak-into-content@1` — Reasoning Chain-of-Thought Leaking Into User `content` Without `--reasoning-parser`
+- **Observed:** On `2026-12-05`, our first live run of [`../../intelligence-score/eval_gate.py`](../../intelligence-score/eval_gate.py) against `https://llm.automagik.si/v1` (raw receipt: [`../../intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json`](../../intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json)) passed `alex` (`5/5`, `420.3 tok/s`) and `alex-fast` (`3/3`, `476.0 tok/s`) cleanly, while immediately catching `alex-eco` / `alex-free` / `alex-cx` leaking raw English thinking traces directly into `delta.content` (`reasoning_tokens: 0`) whenever the backing inference worker lacks a separated Qwen4 reasoning parser.
+- **Guardrail:** Always run `intelligence-score/eval_gate.py` (including strict output length & Portuguese CX checks) against every pool after deploy — a single missing `--reasoning-parser` flag silently degrades human CX quality even when `HTTP 200` and arithmetic accuracy look green.

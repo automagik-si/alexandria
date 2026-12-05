@@ -3,9 +3,15 @@
 
 from __future__ import annotations
 
+import http.server
+import json
+import threading
 import unittest
+import urllib.request
 
+from bench_thesis1 import run_benchmark
 from hysteresis import CandidateDecision, SessionState, choose_route
+from router_proxy import create_server
 
 
 class HysteresisTests(unittest.TestCase):
@@ -55,6 +61,109 @@ class HysteresisTests(unittest.TestCase):
         out = choose_route(s, d)
         self.assertEqual(out.chosen_model, "alex-vision")
         self.assertTrue(out.switched_model)
+
+    def test_thesis1_benchmark_proves_energy_and_prefill_savings_on_deep_sessions(self) -> None:
+        report = run_benchmark()
+        by_w = {row["workload"]: row for row in report["comparisons"]}
+        deep = by_w["50-turn-agentic"]
+        self.assertGreater(deep["prefill_tokens_saved_pct"], 85.0)
+        self.assertGreater(deep["wh_saved_pct"], 50.0)
+        self.assertGreater(deep["usd_saved_pct"], 70.0)
+        # Allows shallow-context early routing (<=5 switches) while eliminating >90% of naive switches (49)
+        self.assertLessEqual(deep["thesis1_switches"], 5)
+        self.assertGreaterEqual(deep["naive_switches"], 40)
+        code20 = by_w["20-turn-coding"]
+        self.assertLess(code20["thesis1_switches"], code20["naive_switches"] // 2)
+        self.assertGreater(code20["prefill_tokens_saved_pct"], 70.0)
+
+    def test_router_proxy_pins_warm_session_and_switches_on_vision(self) -> None:
+        seen_models: list[str] = []
+
+        class MockUpstream(http.server.BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                return
+
+            def do_POST(self) -> None:  # noqa: N802
+                n = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(n).decode("utf-8"))
+                seen_models.append(body["model"])
+                resp = json.dumps({"id": "cmpl-test", "model": body["model"], "choices": []}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(resp)))
+                self.end_headers()
+                self.wfile.write(resp)
+
+        upstream = http.server.HTTPServer(("127.0.0.1", 0), MockUpstream)
+        u_port = upstream.server_address[1]
+        proxy, engine = create_server("127.0.0.1", 0, f"http://127.0.0.1:{u_port}/v1")
+        p_port = proxy.server_address[1]
+
+        t1 = threading.Thread(target=upstream.serve_forever, daemon=True)
+        t2 = threading.Thread(target=proxy.serve_forever, daemon=True)
+        t1.start()
+        t2.start()
+        try:
+            def post(payload: dict[str, object], sid: str) -> tuple[dict[str, str], dict[str, object]]:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{p_port}/v1/chat/completions",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "X-Alex-Session-Id": sid},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return dict(r.headers.items()), json.loads(r.read().decode("utf-8"))
+
+            # Turn 1 (cold): coding prompt -> routes & pins to alex-code
+            h1, _ = post(
+                {"model": "alex", "messages": [{"role": "user", "content": "def add(a, b): refactor this"}]},
+                "sess-1",
+            )
+            self.assertEqual(h1["X-Alex-Chosen-Model"], "alex-code")
+            self.assertEqual(h1["X-Alex-Session-Pinned"], "false")
+
+            # Turn 2 (warm ~12K ctx): minor translation request + temporal cue -> recompute penalty (~$0.0019) > gain ($0.0012), stays pinned on alex-code + attaches alex-date!
+            big_ctx = "context " * 6000  # ~12,000 tokens
+            h2, _ = post(
+                {
+                    "model": "alex",
+                    "messages": [
+                        {"role": "system", "content": big_ctx},
+                        {"role": "user", "content": "Translate what happened yesterday into English"},
+                    ],
+                },
+                "sess-1",
+            )
+            self.assertEqual(h2["X-Alex-Chosen-Model"], "alex-code")
+            self.assertEqual(h2["X-Alex-Session-Pinned"], "true")
+            self.assertIn("alex-date", h2["X-Alex-Sidecars"])
+            self.assertGreater(int(h2["X-Alex-Prefill-Tokens-Saved"]), 4096)
+
+            # Turn 3 (warm >4K ctx): real image arrives -> upgrades cleanly to alex-vision!
+            h3, _ = post(
+                {
+                    "model": "alex",
+                    "messages": [
+                        {"role": "system", "content": big_ctx},
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": "Inspect this chart"},
+                                {"type": "image_url", "image_url": {"url": "https://example.org/chart.png"}},
+                            ],
+                        },
+                    ],
+                },
+                "sess-1",
+            )
+            self.assertEqual(h3["X-Alex-Chosen-Model"], "alex-vision")
+            self.assertEqual(seen_models, ["alex-code", "alex-code", "alex-vision"])
+            self.assertEqual(engine.stats()["pinned_hits"], 1)
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
+            upstream.shutdown()
+            upstream.server_close()
 
 
 if __name__ == "__main__":
