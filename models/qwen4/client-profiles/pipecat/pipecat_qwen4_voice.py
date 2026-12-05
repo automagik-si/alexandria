@@ -61,7 +61,7 @@ VOICE_TOOLS = [
 def create_qwen4_voice_llm(
     api_key: str | None = None,
     base_url: str = "https://llm.automagik.si/v1",
-    model: str = "qwen4-voice",
+    model: str = "alex-voice",  # Alias for qwen4-voice (routes all telemetry through llm.automagik.si)
 ) -> OpenAILLMService:
     """Create a Pipecat OpenAILLMService tuned for minimal TTFT on qwen4-voice."""
     # Persistent HTTP/2 client avoids 30-60ms TLS handshake on every conversational turn

@@ -56,6 +56,7 @@
       "description": "1 dedicated GPU exclusively pinned per active unique user with Warm Standby N+1 (zero cold-start, maximum single-stream decode speed: 391-568 tok/s on RTX 5090).",
       "mode": "dedicated",
       "litellm_model_alias": "qwen4-fast",
+      "alex_variant_alias": "alex-fast",
       "router_backend": "dedicated_per_user_affinity",
       "transparency_headers": [
         "X-Arca-Mode",
@@ -141,6 +142,7 @@
       "description": "Dedicated 6×131K parallel agentic swarm rig delivering >100 tok/s per stream for multi-subagent coding, /teamwork, and Realism-Bench runs.",
       "mode": "dedicated_swarm",
       "litellm_model_alias": "qwen4-swarm",
+      "alex_variant_alias": "alex-swarm",
       "router_backend": "dedicated_per_user_affinity",
       "shares_warm_standby_with": "qwen4-fast",
       "transparency_headers": [
@@ -216,6 +218,7 @@
       "description": "Ultra-low-cost transparent multi-user shared pool (min_anchor=1 always hot) backed by SGLang SM80 CMP 170HX ($0.039-$0.045/1M) and Blackwell PRO 6000/5000 with cache-aware prefix routing.",
       "mode": "shared",
       "litellm_model_alias": "qwen4-eco",
+      "alex_variant_alias": "alex-eco",
       "router_backend": "sgl_router_cache_aware",
       "router_port": 4101,
       "transparency_headers": [
@@ -332,6 +335,7 @@
       "description": "Native image + text multimodal Qwen4 pool (min_anchor=1 always hot) for UI screenshots, visual inspection, and Realism-Bench frame review.",
       "mode": "shared_vision",
       "litellm_model_alias": "qwen4-vision",
+      "alex_variant_alias": "alex-vision",
       "router_backend": "sgl_router_cache_aware",
       "router_port": 4102,
       "transparency_headers": [
@@ -394,6 +398,7 @@
       "description": "Dedicated real-time Voice AI pool for Pipecat pipelines: natural speech, instant task delegation, and compact 3-layer rolling memory (<=8K context, hard enable_thinking=false, Pure FP16/BF16 KV, low-RTT US/BR/EU region pinning, strictly isolated from coding prefills). Targets ~15-35ms warm TTFT and ~55-120ms time-to-first-spoken-sentence.",
       "mode": "shared_voice_ultralow_latency",
       "litellm_model_alias": "qwen4-voice",
+      "alex_variant_alias": "alex-voice",
       "router_backend": "sgl_router_cache_aware",
       "router_port": 4103,
       "strict_isolation": {

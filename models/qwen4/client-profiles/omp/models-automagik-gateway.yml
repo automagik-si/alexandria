@@ -1,0 +1,78 @@
+# Ready-to-use `omp` client model definitions routed through https://llm.automagik.si/v1
+# Routes ALL interactive coding, subagent swarms, and benchmarks through the central gateway
+# so every token feeds live telemetry (SpendLogs, TTFT, tok/s, cache hit %, $/1M, Wh/1M)
+# into the continuous intelligence-per-dollar optimization loop across the `alex-*` family.
+#
+# Usage:
+#   export AUTOMAGIK_LLM_API_KEY="sk-..."   # Issued via https://id.automagik.si on https://llm.automagik.si
+providers:
+  automagik:
+    baseUrl: https://llm.automagik.si/v1
+    api: openai-completions
+    apiKey: AUTOMAGIK_LLM_API_KEY
+    compat:
+      reasoningContentField: reasoning_content
+      thinkingFormat: openai
+      supportsReasoningEffort: true
+      reasoningEffortMap:
+        minimal: low
+        low: low
+        medium: high
+        high: high
+        xhigh: xhigh
+      supportsUsageInStreaming: true
+      supportsDeveloperRole: false
+      supportsStore: false
+      maxTokensField: max_tokens
+    models:
+      - id: alex-fast
+        name: Alex Fast (Dedicated 525 tok/s Solo GPU)
+        contextWindow: 131072
+        maxTokens: 49152
+        reasoning: true
+        supportsTools: true
+        input: [text]
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high, xhigh]
+          defaultLevel: high
+      - id: alex-swarm
+        name: Alex Swarm (Dedicated 6×131K Agentic Swarm)
+        contextWindow: 131072
+        maxTokens: 49152
+        reasoning: true
+        supportsTools: true
+        input: [text]
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high, xhigh]
+          defaultLevel: high
+      - id: alex-eco
+        name: Alex Eco (Shared Ultra-Low-Cost Pool ~$0.04/1M)
+        contextWindow: 131072
+        maxTokens: 49152
+        reasoning: true
+        supportsTools: true
+        input: [text]
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high, xhigh]
+          defaultLevel: high
+      - id: alex-vision
+        name: Alex Vision (Native Multimodal BF16 Projector)
+        contextWindow: 65536
+        maxTokens: 16384
+        reasoning: true
+        supportsTools: true
+        input: [text, image]
+        thinking:
+          mode: effort
+          efforts: [minimal, low, medium, high, xhigh]
+          defaultLevel: high
+      - id: alex-voice
+        name: Alex Voice (Pipecat Ultra-Low-TTFT 92.6ms First Sentence)
+        contextWindow: 8192
+        maxTokens: 384
+        reasoning: false
+        supportsTools: true
+        input: [text]
