@@ -19,11 +19,13 @@ WORKDIR /src
 RUN git clone --depth 1 --branch "${STRATA_REF}" "${STRATA_REPO}" strata
 WORKDIR /src/strata
 
-RUN cmake -S . -B build-q4lite -G Ninja \
+RUN cmake -S engine -B build-q4lite -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
       -DSTRATA_GEOMETRY=q4_lite \
+      -DSTRATA_WINDOW_MAX_T=24 \
+      -DSTRATA_ENABLE_CUDA=ON \
       -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHS}" \
-    && cmake --build build-q4lite -j"$(nproc)"
+    && cmake --build build-q4lite --target strata -j"$(nproc)"
 
 FROM nvidia/cuda:12.8.1-runtime-ubuntu24.04 AS runtime
 
