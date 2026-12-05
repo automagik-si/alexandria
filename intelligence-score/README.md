@@ -37,4 +37,5 @@ Run the promotion gate yourself against any endpoint:
 ALEX_API_KEY="$KEY" python3 intelligence-score/eval_gate.py --endpoint https://llm.automagik.si/v1 --roles alex,alex-free,alex-eco,alex-fast,alex-voice,alex-cx
 ```
 
+- **Inference-Engine Quality Knowledge Loop (Realism Mark v2.0 × GPU Economics):** [`engine_quality_loop.py`](engine_quality_loop.py) → [`ENGINE-QUALITY-RANKING.md`](ENGINE-QUALITY-RANKING.md) & [`engine-quality-ranking.json`](engine-quality-ranking.json) — ranks every completed `5/5` Qwen4 inference-engine run by quality score, KV precision (`BF16` vs `FP16` vs `FP8` vs `Q4_0`), and `Quality / Wh/1M` so we continuously refine our inference stack with empirical receipts.
 - **Next Challenger Queue:** `Cyber-Frost-35B-NVFP4`, `Looped-Qwen4-35B-A3B`, `granite-docling-v2-2b`, `GigaAM-Multilingual-v2`.

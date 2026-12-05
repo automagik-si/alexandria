@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "suite": "realism-mark-v2.0",
+  "updated_at_utc": "2026-12-05T23:06:30.816387+00:00",
+  "source_leaderboard_url": "https://realism.automagik.si/api/v1/leaderboard?suite=2.0",
+  "model_filter": "qwen",
+  "knowledge_loop_goal": "Rank every full 5/5 Qwen inference-engine run by Realism Mark v2.0 quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
+  "full_runs_count": 1,
+  "partial_runs_count": 0,
+  "ranked_full_runs": [
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "recipe_id": "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
+      "engine": "Strata",
+      "engine_version": "v0.2.28 (evict-fix)",
+      "gpu": "rtx-4060-ti-16gb-x2",
+      "weights_quant": "UD-IQ4_XS",
+      "kv_quant": "q4_0",
+      "harness": "omp",
+      "effort": "high",
+      "scenes_completed": 5,
+      "scenes_total": 5,
+      "full_suite": true,
+      "score": 4003.0,
+      "score_breakdown": {
+        "gate": 2000,
+        "perf": 1403,
+        "orch": 600,
+        "human": 0,
+        "craft": 0,
+        "turing": 0
+      },
+      "peak_decode_tps": 292.9,
+      "wh_per_1m_out": 237.09,
+      "score_per_wh_1m": 16.88,
+      "scenes": [
+        {
+          "id": "r-rain-window",
+          "label": "R1",
+          "completed": true,
+          "score": 4100
+        },
+        {
+          "id": "r-glass-counter",
+          "label": "R2",
+          "completed": true,
+          "score": 4100
+        },
+        {
+          "id": "r-wet-lot",
+          "label": "R3",
+          "completed": true,
+          "score": 4100
+        },
+        {
+          "id": "dusk-regatta",
+          "label": "C1",
+          "completed": true,
+          "score": 4100
+        },
+        {
+          "id": "last-call",
+          "label": "C2",
+          "completed": true,
+          "score": 3616
+        }
+      ],
+      "rank": 1
+    }
+  ],
+  "in_progress_partial_runs": []
+}

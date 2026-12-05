@@ -221,6 +221,14 @@
       "path": "web/model-cards/AlexModelCards.tsx",
       "status": "tested_reference",
       "format": "tsx"
+    },
+    {
+      "id": "scroll:intelligence-score/engine-quality-ranking@1",
+      "area": "intelligence-score",
+      "title": "Qwen Inference-Engine Quality Knowledge Loop (Realism Mark v2.0 x GPU Economics)",
+      "path": "intelligence-score/engine-quality-ranking.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }

@@ -9,6 +9,7 @@ import threading
 import unittest
 from pathlib import Path
 
+from engine_quality_loop import build_engine_quality_ranking, render_markdown
 from eval_gate import (
     PromptResult,
     evaluate_checks,
@@ -122,6 +123,67 @@ class EvalGateTests(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+
+    def test_engine_quality_loop_ranks_full_runs_and_strips_personal_handles(self) -> None:
+        econ = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
+        mock_lb = {
+            "active_suite": "2.0",
+            "rows": [
+                {
+                    "user": "private_handle_never_copy",
+                    "system_key": "private_handle_never_copy / omp / Qwen/Qwen4-35B-A3B / high / recipe:qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
+                    "harness": "omp",
+                    "model": "Qwen/Qwen4-35B-A3B",
+                    "effort": "high",
+                    "score": 4003,
+                    "avg_scene_score": 4003,
+                    "scenes_completed": 5,
+                    "scenes_total": 5,
+                    "score_gate": 2000,
+                    "score_perf": 1403,
+                    "score_orch": 600,
+                },
+                {
+                    "user": "private_handle_never_copy",
+                    "system_key": "private_handle_never_copy / omp / Qwen/Qwen4-35B-A3B / high / recipe:qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+                    "harness": "omp",
+                    "model": "Qwen/Qwen4-35B-A3B",
+                    "effort": "high",
+                    "score": 4350,
+                    "avg_scene_score": 4350,
+                    "scenes_completed": 5,
+                    "scenes_total": 5,
+                    "score_gate": 2000,
+                    "score_perf": 1650,
+                    "score_orch": 700,
+                },
+                {
+                    "user": "private_handle_never_copy",
+                    "system_key": "private_handle_never_copy / omp / Qwen/Qwen4-35B-A3B / high / recipe:qwen4-35b-a3b/rtx-5090-32gb/strata-fast",
+                    "harness": "omp",
+                    "model": "Qwen/Qwen4-35B-A3B",
+                    "effort": "high",
+                    "score": 4900,
+                    "avg_scene_score": 4900,
+                    "scenes_completed": 2,
+                    "scenes_total": 5,
+                },
+            ],
+        }
+        doc = build_engine_quality_ranking(leaderboard=mock_lb, econ=econ)
+        self.assertEqual(doc["full_runs_count"], 2)
+        self.assertEqual(doc["partial_runs_count"], 1)
+        # Higher quality 5/5 SGLang BF16 KV run ranks #1 over Q4_0 KV; partial 2/5 run stays unranked
+        self.assertEqual(doc["ranked_full_runs"][0]["rank"], 1)
+        self.assertEqual(doc["ranked_full_runs"][0]["recipe_id"], "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv")
+        self.assertEqual(doc["ranked_full_runs"][1]["rank"], 2)
+        self.assertIsNotNone(doc["ranked_full_runs"][0]["wh_per_1m_out"])
+        self.assertIsNotNone(doc["ranked_full_runs"][0]["score_per_wh_1m"])
+        # Strict privacy: submitter handle must NEVER appear in JSON or rendered Markdown
+        rendered_json = json.dumps(doc)
+        rendered_md = render_markdown(doc)
+        self.assertNotIn("private_handle_never_copy", rendered_json)
+        self.assertNotIn("private_handle_never_copy", rendered_md)
 
 
 if __name__ == "__main__":
