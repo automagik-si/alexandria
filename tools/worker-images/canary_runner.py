@@ -46,8 +46,8 @@ def build_haystack_messages(cfg: dict[str, Any]) -> list[dict[str, str]]:
     needle_token = str(cfg["needle_token"])
     n1, n2 = int(cfg["needle_ints"][0]), int(cfg["needle_ints"][1])
 
-    # ~16 tokens per deterministic telemetry log line
-    total_lines = max(40, target_tokens // 16)
+    # ~52 Qwen4 tokens per deterministic telemetry log line
+    total_lines = max(24, target_tokens // 52)
     needle_idx = max(1, min(total_lines - 2, int(total_lines * needle_frac)))
     lines: list[str] = []
     for i in range(total_lines):
