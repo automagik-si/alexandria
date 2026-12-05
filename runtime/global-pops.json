@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "architecture_name": "Alexandria Global Inference CDN (Demand-Driven Regional GPU PoPs)",
+  "sovereignty_boundary": {
+    "trusted_external_edge_and_mesh": [
+      "cloudflare",
+      "tailscale"
+    ],
+    "home_self_hosted_control_plane": [
+      "id.automagik.si (Automagik ID SSO)",
+      "arca (crates/arca-roster compute & auth plane)",
+      "akasha (Token Farm, billing ledger, Jerry autoscaler, user profile)",
+      "alexandria (open catalog, scrolls, pricing, PII scrubber, eval gate)"
+    ],
+    "cloudflare_services_allowed": {
+      "workers": {
+        "purpose": "Global Anycast geo-router (request.cf.continent/country), Thesis 1 PoP stickiness, zero-cold-start fallback, async Jerry wakeup webhook via ctx.waitUntil",
+        "hot_path": true
+      },
+      "workers_kv": {
+        "purpose": "Globally replicated <10ms read cache for active PoP registry (ready/warming/cold), SHA-256 hashed API-key metadata (zero cleartext keys), and catalog pricing version",
+        "hot_path": true
+      },
+      "tunnel": {
+        "purpose": "Outbound-only encrypted cloudflared tunnel per regional PoP gateway (zero public GPU ports exposed)",
+        "hot_path": true
+      },
+      "r2": {
+        "purpose": "Zero-egress ($0/GB) regional mirror cache for open weights, pre-baked OCI layers, and Alexandria scrolls so woken PoPs boot in <120s",
+        "hot_path": false
+      },
+      "durable_objects": {
+        "purpose": "Optional Phase 2 per-region wakeup debounce lock and session-to-PoP affinity map",
+        "hot_path": false
+      }
+    },
+    "tailscale_role": "Private WireGuard mesh (tag:gpu-worker isolation) connecting each regional arca-roster gateway directly to its local GPU workers without exposing worker ports."
+  },
+  "routing_invariants": {
+    "avoid_double_hop": true,
+    "thesis_1_pop_stickiness": true,
+    "sticky_context_threshold_tokens": 4096,
+    "canary_gate_required_before_ready": true,
+    "zero_waste_alex_free_uses_local_spare_capacity": true,
+    "persistent_connection_note": "HTTP/2, HTTP/3, and WebSocket/WebRTC eliminate TCP+TLS handshake after first hello (~49ms -> 0ms), but per-turn TTFT cannot beat 1x fiber RTT; regional PoPs with local arca-roster gateways are required for <130ms global voice TTFT."
+  },
+  "continent_to_primary_pop": {
+    "SA": "sa-east",
+    "NA": "us-east",
+    "EU": "eu-north",
+    "AS": "ap-northeast",
+    "OC": "ap-northeast",
+    "AF": "af-south"
+  },
+  "pops": [
+    {
+      "pop_id": "sa-east",
+      "display_name": "South America East (Brazil)",
+      "tier": "anchor",
+      "continents": ["SA"],
+      "preferred_countries": ["BR", "CL", "UY"],
+      "grid_region": "BR",
+      "min_anchor_gpus": 1,
+      "max_gpus": 32,
+      "target_voice_ttft_ms": 130,
+      "wakeup_policy": {
+        "mode": "always_warm",
+        "min_active_sessions": 0,
+        "min_rpm_60s": 0,
+        "drain_idle_minutes": 0
+      },
+      "fallback_order": ["us-east", "eu-north"],
+      "notes": "Primary LatAm anchor on Brazil's clean hydro-dominant grid (90 gCO2e/kWh — 4.4x lower carbon than global default)."
+    },
+    {
+      "pop_id": "us-east",
+      "display_name": "North America East",
+      "tier": "anchor",
+      "continents": ["NA"],
+      "preferred_countries": ["US", "CA"],
+      "grid_region": "US",
+      "min_anchor_gpus": 1,
+      "max_gpus": 64,
+      "target_voice_ttft_ms": 130,
+      "wakeup_policy": {
+        "mode": "always_warm",
+        "min_active_sessions": 0,
+        "min_rpm_60s": 0,
+        "drain_idle_minutes": 0
+      },
+      "fallback_order": ["sa-east", "eu-north"],
+      "notes": "Primary North America anchor and high-density marketplace GPU liquidity pool."
+    },
+    {
+      "pop_id": "eu-north",
+      "display_name": "Europe Clean-Grid Ring (Norway / France / Germany)",
+      "tier": "on_demand",
+      "continents": ["EU"],
+      "preferred_countries": ["NO", "FR", "DE", "GB", "SE", "FI"],
+      "grid_region": "NO",
+      "min_anchor_gpus": 0,
+      "max_gpus": 32,
+      "target_voice_ttft_ms": 130,
+      "wakeup_policy": {
+        "mode": "demand_driven",
+        "min_active_sessions": 3,
+        "min_rpm_60s": 10,
+        "wakeup_debounce_seconds": 90,
+        "drain_idle_minutes": 25
+      },
+      "fallback_order": ["us-east", "sa-east"],
+      "notes": "Prioritizes Norway hydro (20 gCO2e/kWh) and France nuclear/hydro (55 gCO2e/kWh). Serves first ~90s from nearest anchor while Jerry boots local worker."
+    },
+    {
+      "pop_id": "ap-northeast",
+      "display_name": "Asia-Pacific Ring (Tokyo / Singapore)",
+      "tier": "on_demand",
+      "continents": ["AS", "OC"],
+      "preferred_countries": ["JP", "SG", "KR", "AU"],
+      "grid_region": "GLOBAL_CONSERVATIVE",
+      "min_anchor_gpus": 0,
+      "max_gpus": 32,
+      "target_voice_ttft_ms": 150,
+      "wakeup_policy": {
+        "mode": "demand_driven",
+        "min_active_sessions": 3,
+        "min_rpm_60s": 10,
+        "wakeup_debounce_seconds": 90,
+        "drain_idle_minutes": 25
+      },
+      "fallback_order": ["us-east", "eu-north"],
+      "notes": "Eliminates trans-Pacific RTT once Asia-Pacific demand wakes local GPU capacity."
+    },
+    {
+      "pop_id": "af-south",
+      "display_name": "Africa Regional Ring (Cape Town / Lagos Edge)",
+      "tier": "on_demand",
+      "continents": ["AF"],
+      "preferred_countries": ["ZA", "NG", "KE"],
+      "grid_region": "GLOBAL_CONSERVATIVE",
+      "min_anchor_gpus": 0,
+      "max_gpus": 16,
+      "target_voice_ttft_ms": 160,
+      "wakeup_policy": {
+        "mode": "demand_driven",
+        "min_active_sessions": 3,
+        "min_rpm_60s": 10,
+        "wakeup_debounce_seconds": 90,
+        "drain_idle_minutes": 25
+      },
+      "fallback_order": ["eu-north", "sa-east"],
+      "notes": "Terminates TLS at local African Cloudflare PoPs immediately and wakes regional GPUs as local demand grows."
+    }
+  ]
+}

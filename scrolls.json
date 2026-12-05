@@ -173,6 +173,22 @@
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
       "status": "live_verified",
       "format": "json"
+    },
+    {
+      "id": "scroll:runtime/global-pops@1",
+      "area": "runtime",
+      "title": "Global Inference CDN — Demand-Driven Regional GPU PoPs Spec",
+      "path": "runtime/global-pops.json",
+      "status": "approved_spec",
+      "format": "json"
+    },
+    {
+      "id": "scroll:runtime/cloudflare-edge-worker@1",
+      "area": "runtime",
+      "title": "Cloudflare Worker Edge Geo-Router (Thesis 1 PoP Stickiness & Jerry Wakeup)",
+      "path": "runtime/edge-worker/worker.js",
+      "status": "tested_reference",
+      "format": "javascript"
     }
   ]
 }

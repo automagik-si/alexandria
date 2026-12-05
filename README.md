@@ -217,7 +217,7 @@ uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tool
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
 ```
-Runs all `29` unit tests (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `commons/pii`, `intelligence-score`), validates all `10` canonical JSON feeds and `19` scroll paths, checks LiteLLM + `/open.json` emission, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
+Runs all `32` unit tests (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `commons/pii`, `intelligence-score`, `runtime/edge-worker`), validates all `12` canonical JSON feeds and `22` scroll paths, checks LiteLLM + `/open.json` emission, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
 
 ---
 

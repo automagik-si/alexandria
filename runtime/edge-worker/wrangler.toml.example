@@ -1,0 +1,14 @@
+# Example Cloudflare Wrangler configuration for Alexandria Global Inference CDN Edge Worker.
+# Copy to wrangler.toml locally and populate real KV namespace IDs & secrets via `wrangler secret put`.
+name = "alexandria-edge-router"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+DEFAULT_ORIGIN = "https://llm.automagik.si"
+# JERRY_WAKEUP_URL = "https://akasha.automagik.si/internal/jerry/pop-wakeup"
+
+# Set secret via: wrangler secret put JERRY_WAKEUP_TOKEN
+# [[kv_namespaces]]
+# binding = "POP_REGISTRY"
+# id = "<your-cloudflare-kv-namespace-id>"

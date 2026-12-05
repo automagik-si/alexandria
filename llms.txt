@@ -12,6 +12,8 @@
 - [gpu-economics.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/gpu-economics.json): Multi-GPU measured throughput, watts (`Wh/1M`), and `$/1M` Open Token economics across 7 tested GPU rigs.
 - [jerry-pools.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/jerry-pools.json): Dynamic 5-tier GPU pool policy (`alex-fast`, `alex-swarm`, `alex-eco`, `alex-vision`, `alex-voice`) and Vast.ai SKU filters.
 - [canaries.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/canaries.json): Deterministic 3-prompt admission & stealth health canary specification.
+- [runtime/global-pops.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/runtime/global-pops.json): Sovereign Global Inference CDN PoP topology (Cloudflare Workers/KV/Tunnel/R2 + Tailscale only; everything else self-hosted at home; demand-driven regional GPU wakeup).
+- [runtime/edge-worker/worker.js](https://raw.githubusercontent.com/automagik-si/alexandria/main/runtime/edge-worker/worker.js): Deployable Cloudflare Worker edge geo-router with Thesis 1 PoP stickiness, anchor fallback, and debounced Jerry wakeup.
 - [sustainability/grid-factors.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/sustainability/grid-factors.json): Regional electricity carbon-intensity factors (`gCO2e/kWh`), PUE 1.15 overhead, and 2x verified carbon removal pass-through parameters (Proposal until first public receipt).
 - [web/brand/tokens.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/web/brand/tokens.json): Calm botanical green & warm paper design tokens shared across `automagik.si/alexandria` and `weunfold.ai/initiatives/alexandria/`.
 
