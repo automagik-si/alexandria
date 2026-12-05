@@ -1,0 +1,28 @@
+# Alexandria — Human, Open, Collective, Sustainable Intelligence
+
+> Part of `we unfold` (Open Intelligence). Code is Apache-2.0; scrolls & data are CC BY 4.0.
+> Canonical: https://github.com/automagik-si/alexandria
+> Mirror: https://github.com/weunfold/alexandria
+> Legacy recipes bridge: https://github.com/namastex888/inference-recipes
+
+## Core Machine-Readable Feeds
+- [alex-catalog.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/alex-catalog.json): Canonical `alex-*` model roster (24 public models, 5 internal-only license-gated models, Fair Economics pricing rules, 2x verified carbon removal proposal, Thesis 1 cache-aware auto-router policy).
+- [scrolls.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/scrolls.json): Master versioned index of all Alexandria scrolls, feeds, negative-result warnings, cognition modules, and commons specs.
+- [recipes.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/recipes.json): Community-tested consumer GPU inference recipes (3DMark-style profiles, pure BF16 KV records, VRAM/power/throughput receipts).
+- [gpu-economics.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/gpu-economics.json): Multi-GPU measured throughput, watts (`Wh/1M`), and `$/1M` Open Token economics across 7 tested GPU rigs.
+- [jerry-pools.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/jerry-pools.json): Dynamic 5-tier GPU pool policy (`alex-fast`, `alex-swarm`, `alex-eco`, `alex-vision`, `alex-voice`) and Vast.ai SKU filters.
+- [canaries.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/canaries.json): Deterministic 3-prompt admission & stealth health canary specification.
+- [sustainability/grid-factors.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/sustainability/grid-factors.json): Regional electricity carbon-intensity factors (`gCO2e/kWh`), PUE 1.15 overhead, and 2x verified carbon removal pass-through parameters (Proposal until first public receipt).
+- [web/brand/tokens.json](https://raw.githubusercontent.com/automagik-si/alexandria/main/web/brand/tokens.json): Calm botanical green & warm paper design tokens shared across `automagik.si/alexandria` and `weunfold.ai/initiatives/alexandria/`.
+
+## Executable Code & Specifications
+- [tools/alex-roster/generate_litellm_pricing.py](https://raw.githubusercontent.com/automagik-si/alexandria/main/tools/alex-roster/generate_litellm_pricing.py): Deterministic integer pico-USD pricing generator (`--format table|litellm|open-json`).
+- [tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md): Rust crate specification (`crates/arca-roster`, Edition 2024, `unsafe_code = "forbid"`) for Arca backend roster management.
+- [cognition/decide/hysteresis.py](https://raw.githubusercontent.com/automagik-si/alexandria/main/cognition/decide/hysteresis.py): Thesis 1 Cache-Aware Session Hysteresis reference implementation for `model: "alex"`.
+- [commons/pii/brazil_validators.py](https://raw.githubusercontent.com/automagik-si/alexandria/main/commons/pii/brazil_validators.py): Deterministic Brazilian (CPF/CNPJ mod-11, CEP, phone, PIX UUID) & universal PII scrubber emitting zero-raw-PII audit manifests.
+
+## Philosophy, Privacy & Honesty Contracts
+- [MANIFESTO-LINK.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/MANIFESTO-LINK.md): Link & SHA-256 fingerprint to the `we unfold` Manifesto (Draft 0.19).
+- [commons/consent/README.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/commons/consent/README.md): Two-boundary consent contract (Arca private pods & Brain = "No; never shared"; Commons = disclosed upfront with PII manifests, LGPD health/legal exclusion, and withdrawal tombstones).
+- [sustainability/carbon-policy.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/sustainability/carbon-policy.md): Fair Economics & 2x verified carbon removal policy (Proposal until first public retirement receipt; zero crypto/tradable tokens).
+- [scrolls/warnings/README.md](https://raw.githubusercontent.com/automagik-si/alexandria/main/scrolls/warnings/README.md): Documented negative-result engineering scrolls so nobody repeats costly traps.

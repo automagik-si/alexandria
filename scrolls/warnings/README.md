@@ -1,0 +1,31 @@
+# Negative-Result Scrolls (Warnings)
+
+> *Publishing what broke saves the entire community more compute, watts, and hours than cherry-picking only winning charts.*
+
+Every entry below was observed firsthand during live Alexandria hardware and router bring-up.
+
+---
+
+### `scroll:warnings/vast-spoofed-geo-cn@1` — Spoofed Geolocation on Rental GPUs
+- **Observed:** Some marketplace GPU hosts advertised outside mainland China actually routed through restricted networks with severed Hugging Face / PyPI / registry connectivity or extreme packet loss, stalling cold-start worker builds and causing silent canary failures.
+- **Guardrail:** Always run the deterministic 3-prompt admission canary ([`../../canaries.json`](../../canaries.json)) plus egress/latency checks before registering any GPU node into a live `alex-*` pool, and filter out unreliable host IDs in [`../../jerry-pools.json`](../../jerry-pools.json).
+
+---
+
+### `scroll:warnings/cmp170hx-40gb-vs-64gb@1` — CMP 170HX 40GB vs 64GB Memory Trap
+- **Observed:** Two physically similar `CMP 170HX` boards circulate on rental marketplaces — `40 GB` HBM2e and `64 GB` modded boards. The `40 GB` board cannot hold the `Qwen4-35B-A3B` pure BF16 KV high-concurrency profile that reaches `2,669.1 tok/s` (`$0.045/1M`) on `CMP 170HX 64GB`.
+- **Guardrail:** Explicitly filter `gpu_ram >= 60000` (MiB) in [`../../jerry-pools.json`](../../jerry-pools.json) when provisioning `alex-eco` on CMP 170HX nodes.
+
+---
+
+### `scroll:warnings/sglang-sm80-fp8-ple@1` — SGLang Ampere (SM80) FP8-PLE Crash Without Patch
+- **Observed:** Stock SGLang kernels assume native FP8 tensor core paths (`SM89`/`SM90`/`SM120`) for Qwen4's 20B Per-Layer Embedding (PLE) / linear-attention hybrid layers, failing or severely degrading on Ampere `SM80` cards (`CMP 170HX`, `A100`).
+- **Guardrail:** Use our verified `SM80` patch and pre-baked multi-arch (`sm_80;sm_89;sm_120`) worker build specs in [`../../models/qwen4/`](../../models/qwen4/README.md) and [`../../tools/worker-images/`](../../tools/worker-images/README.md).
+
+---
+
+### `scroll:warnings/litellm-v1-112-2-db-pricing-strip@1` — LiteLLM v1.112.2 Silently Strips `model_info`-Only Pricing on `/model/new`
+- **Observed:** When dynamically registering models into LiteLLM v1.112.2 via `POST /model/new` (DB-backed mode), passing `input_cost_per_token`, `cache_read_input_token_cost`, and `output_cost_per_token` **only** inside `model_info` caused LiteLLM to persist `$0.0000 / 1M` on all 16 live models — silently billing `$0.00` unless read back and verified!
+- **Guardrail:**
+  1. [`../../tools/alex-roster/generate_litellm_pricing.py`](../../tools/alex-roster/generate_litellm_pricing.py) emits all three pricing fields inside **both** `litellm_params` and `model_info` (enforced by unit test `test_fish_audio_and_internal_models_never_emit_to_public_litellm`).
+  2. Always verify live DB deployments with a read-back check (`GET /model/info`) **and** a live completion checking the `x-litellm-response-cost` HTTP header.

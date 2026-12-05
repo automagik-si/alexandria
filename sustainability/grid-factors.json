@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "status": "proposal_until_first_public_receipt",
+  "first_public_retirement_receipt_url": null,
+  "pue_overhead": 1.15,
+  "retirement_multiplier": 2.0,
+  "verified_removal_usd_per_tonne_co2e": 150.0,
+  "margin_on_carbon_removal": 0.0,
+  "no_crypto_or_tradable_token": true,
+  "preferred_standards": [
+    "Gold Standard Verified Emission Reductions / Removals",
+    "Puro.earth CORCs (biochar / enhanced rock weathering)",
+    "Frontier / Charm / Isometric verified durable carbon removal",
+    "Brazilian native reforestation verified removals (Verra/Gold Standard audited, zero unverified offsets)"
+  ],
+  "regional_grid_gco2e_per_kwh": {
+    "NO": {
+      "gco2e_per_kwh": 20.0,
+      "source_note": "Norway hydro-dominant grid baseline"
+    },
+    "FR": {
+      "gco2e_per_kwh": 55.0,
+      "source_note": "France nuclear + hydro grid baseline"
+    },
+    "BR": {
+      "gco2e_per_kwh": 90.0,
+      "source_note": "Brazil SIN hydro + wind + solar clean grid average"
+    },
+    "GB": {
+      "gco2e_per_kwh": 210.0,
+      "source_note": "United Kingdom grid baseline"
+    },
+    "DE": {
+      "gco2e_per_kwh": 340.0,
+      "source_note": "Germany grid baseline"
+    },
+    "US": {
+      "gco2e_per_kwh": 380.0,
+      "source_note": "United States average grid baseline"
+    },
+    "GLOBAL_CONSERVATIVE": {
+      "gco2e_per_kwh": 400.0,
+      "source_note": "Conservative default when worker datacenter grid region is unverified"
+    }
+  }
+}

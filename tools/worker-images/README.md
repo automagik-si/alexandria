@@ -35,7 +35,7 @@ Zero-dependency Python 3 CLI running the deterministic 3-prompt suite in [`canar
 
 ```bash
 python3 tools/worker-images/canary_runner.py \
-  --base-url http://10.66.0.12:8000/v1 \
+  --base-url http://192.0.2.12:8000/v1 \
   --recipe-id qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv
 ```
 Returns exit code `0` + JSON receipt on PASS, `1` on FAIL (Jerry immediately destroys & 24h-blacklists `machine_id`).

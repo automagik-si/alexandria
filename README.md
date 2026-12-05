@@ -1,24 +1,73 @@
-# Inference Recipes
+# Alexandria
 
-**One-command, community-tested LLM inference recipes for consumer GPUs.**
+**Human, open, collective, sustainable intelligence — built in public, mirrored everywhere, impossible to erase.**
 
-Squeeze every last `tok/s`, megabyte of VRAM, and watt out of consumer RTX 30/40/50-series rigs — **zero KV quantization (pure BF16 KV)** for primary profiles, real coding benchmarks, and reproducible receipts.
+Alexandria is the unified open monorepo of the **[`we unfold`](https://weunfold.ai/manifesto.html) / Open Intelligence** initiative ([`automagik.si/alexandria`](https://automagik.si/alexandria) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/)). It brings together everything required to run, price, route, benchmark, scrub, and sustain open-weight intelligence on real hardware — from one-command consumer GPU inference recipes to the **Alex** public model catalog (`https://llm.automagik.si/v1`), Thesis 1 cache-aware auto-routing, deterministic Brazilian & universal PII scrubbing, and honest carbon-accounting ledgers.
 
-## Quick Start (1 command)
+> **Multi-mirror resilience ("so it can't burn"):**
+> - Canonical: [`github.com/automagik-si/alexandria`](https://github.com/automagik-si/alexandria)
+> - Public mirror: [`github.com/weunfold/alexandria`](https://github.com/weunfold/alexandria)
+> - Legacy inference-recipes bridge: [`github.com/namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes)
+> - Licenses: **Apache-2.0** ([`LICENSE`](LICENSE)) for code · **CC BY 4.0** ([`LICENSE-DATA`](LICENSE-DATA)) for scrolls, benchmarks, and data · [Manifesto Link](MANIFESTO-LINK.md) · [Agent Index (`llms.txt`)](llms.txt)
+
+---
+
+## The 9 Pillars of Alexandria
+
+| Pillar | Directory / Feed | What Lives Here |
+|---|---|---|
+| **1. Alex Catalog & Fair Economics** | [`alex-catalog.json`](alex-catalog.json) · [`catalog/`](catalog/README.md) · [`tools/alex-roster/`](tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md) | 24 public `alex-*` roles, 5 internal-only license-gated roles, deterministic integer pico-USD pricing generator (`table`, `litellm`, `open-json`), Rust `crates/arca-roster` spec |
+| **2. Scrolls (GPU Recipes & Warnings)** | [`recipes.json`](recipes.json) · [`gpu-economics.json`](gpu-economics.json) · [`models/`](models/qwen4/README.md) · [`scrolls/`](scrolls/README.md) | Verified consumer GPU inference recipes, pure BF16 KV records, 7-GPU economics ranking, and negative-result [warnings](scrolls/warnings/README.md) |
+| **3. Cognition & Understanding the Past** | [`cognition/`](cognition/README.md) · [`cognition/decide/`](cognition/decide/hysteresis.py) | `model: "alex"` auto-router with **Thesis 1 Cache-Aware Session Hysteresis**, plus zero-invalidation sidecar micro-models (`alex-decide`, `alex-date`, `alex-memory-guard`, `alex-ocr-triage`, `alex-turn`, `alex-rerank`) |
+| **4. Commons, Consent & PII Scrubber** | [`commons/consent/`](commons/consent/README.md) · [`commons/pii/`](commons/pii/brazil_validators.py) · [`commons/datasets/`](commons/datasets/README.md) | Two-boundary privacy contract (Arca private pods & Brain = *"No; never shared"*), deterministic Brazilian/universal PII scrubber (`alex-pii`) with zero-raw-PII audit manifests, LGPD health/legal exclusion |
+| **5. Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) | Held-out evaluation board + mandatory `speed_sla` promotion gate so no challenger model degrades live user speed |
+| **6. Sustainability & Carbon Ledger** | [`sustainability/`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) | Per-token `Wh/1M`, `gCO2e/1M`, PUE `1.15`, and `2×` verified carbon removal at `$150/t` pass-through — strictly labelled **Proposal** until the first public retirement receipt is published (zero crypto tokens) |
+| **7. Runtime, Pools & Canaries** | [`runtime/`](runtime/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) | Dynamic 5-tier GPU pool policy, 3-prompt health canaries, pre-baked SM80/89/120 OCI worker builds, and the `vllm-scope` live TUI |
+| **8. Calm Brand & Web Tokens** | [`web/brand/`](web/brand/README.md) · [`web/brand/tokens.json`](web/brand/tokens.json) | Green, natural, calm botanical design system (*calm — yet blazing fast*) shared across `automagik.si/alexandria` and `weunfold.ai` |
+| **9. Master Index, CI & Mirroring** | [`scrolls.json`](scrolls.json) · [`scripts/`](scripts/verify-all.py) · [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Automated unit tests, JSON schema & invariant verification, fail-closed public privacy scanner, and dual-remote release mirroring |
+
+---
+
+## Alex Public Model Roster & Fair Economics
+
+All public `alex-*` LLMs currently run on stock **`Qwen/Qwen4-35B-A3B`** (`Apache-2.0`, 3.8B active / 35B total) while we align hardware capacity and benchmark challengers under mandatory `speed_sla` gates.
+
+- **Fair Economics Formula:**
+  - `50%` target utilization (never pricing off 100%-saturated synthetic bursts)
+  - `15%` fair margin = `10%` infrastructure reserve (capped at 6 months runway) + `5%` Commons training & `alex-free` marginal energy
+  - **Half-Savings** on our own measured efficiency gains (`50%` immediate user price cut / `50%` reserve until capped, then `100%` to users — never pegged to competitor pricing)
+  - **2× Verified Carbon Removal (*Proposal until first public receipt*):** `$150/tonne CO2e` direct pass-through (`0%` margin, `PUE 1.15`, zero crypto/tradable tokens)
+  - **Brazilian *por dentro* tax gross-up:** `gross = net / (1 - tax_rate)` (default `15%`, overridable via `ALEX_TAX_RATE`)
+- **Zero-Waste `alex-free` (`$0.00`):** Work-conserving spare capacity — no static rate limit when idle capacity exists; tracks real `Wh/1M` and `gCO2e/1M` internally funded by the 5% Commons slice.
+- **License Hard-Gate:** Only permissive commercial licenses (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`) may ever enter the public billing roster. Research/NC weights (e.g., `fishaudio/drama-3` internal PT-BR/EN voice demo) are hard-blocked from public pricing and LiteLLM generation by unit tests.
+
+Inspect live computed pricing or emit LiteLLM / `/open.json` feeds directly:
 
 ```bash
-git clone https://github.com/namastex888/inference-recipes.git && cd inference-recipes
+python3 tools/alex-roster/generate_litellm_pricing.py --format table
+python3 tools/alex-roster/generate_litellm_pricing.py --format open-json
+```
+
+---
+
+## Quick Start — Self-Host Consumer GPU Inference (1 command)
+
+Anyone can run Alexandria's verified inference recipes locally with zero obligation to our cloud:
+
+```bash
+git clone https://github.com/automagik-si/alexandria.git && cd alexandria
 ./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv
 ```
 
 Preview the exact command without launching:
+
 ```bash
 ./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv --dry-run
 ```
 
 ---
 
-## Model Families
+## Verified Consumer GPU Model Families
 
 | Model Family | Status | Verified Consumer GPU Rigs | Best Verified Throughput | Folder |
 |---|---|---|---|---|
@@ -57,70 +106,31 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 | **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-dspark-s4` | 262,144 | 4 | DSpark (7) | 85.8 / 73.1 tok/s | 175.0 tok/s (4) | 128.4 tok/s | 84–94 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-nospec-s16` | 262,144 | 16 | None | 56.9 / 41.3 tok/s | 256.8 tok/s (16) | 173.5 tok/s | 81–91 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 
-> **Have a different GPU rig** (2× RTX 3090, 1× RTX 4090, 2× RTX 4070 Ti Super, 2× RTX 5060 Ti, 1× RTX 5090, 2× RTX 5070 Ti) or a **Qwen4** recipe? Copy `models/<model>/gpus/_template/`, run the benchmark, and open a PR — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
----
-
-## Public Inference Library (`recipes.json`), GPU Economics (`gpu-economics.json`), Dynamic Pools (`jerry-pools.json`), & Canaries (`canaries.json`)
-
-Every verified profile is published as a structured, 3DMark-style recipe entry in **[`recipes.json`](recipes.json)** alongside our multi-GPU economics & power telemetry feed **[`gpu-economics.json`](gpu-economics.json)** (Schema v1.1 — powering rent-vs-buy, payback, and `$/1M` Open Token calculators across 7 tested GPU configurations; see **[`MULTI-GPU-RANKING.md`](models/qwen4/MULTI-GPU-RANKING.md)**).
-
-For automated demand-driven GPU fleets (such as **Jerry** + **Arca Token Farm**):
-- **[`jerry-pools.json`](jerry-pools.json)** — Machine-readable 5-tier pool policy (`qwen4-fast`, `qwen4-swarm`, `qwen4-eco`, `qwen4-vision`, **`qwen4-voice`** for sub-100ms [Pipecat Voice AI](models/qwen4/client-profiles/pipecat/README.md)), exact Vast.ai SKU filter queries, dynamic-headroom scaling, zero-cold-start (`min_anchor_gpus=1` + Warm Standby `N+1`), and credit-pool guardrails.
-- **[`canaries.json`](canaries.json)** + **[`tools/worker-images/`](tools/worker-images/README.md)** — Deterministic 3-prompt admission & stealth health canary gate (`canary_runner.py`) plus pre-baked multi-arch (`sm_80;sm_89;sm_120`) Strata & SGLang OCI worker build specs (`< 120 s` time-to-ready).
-
-Coding agents and benchmark leaderboards (such as [Realism-Bench](https://realism.automagik.si)) can resolve all feeds directly from `https://raw.githubusercontent.com/namastex888/inference-recipes/main/{recipes,gpu-economics,jerry-pools,canaries}.json`.
+> **Have a different GPU rig** or a new model recipe? Copy `models/<model>/gpus/_template/`, run the benchmark, and open a PR — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
 ## Live Metrics TUI — `vllm-scope`
 
-Explore **all ~70 vLLM `/metrics`** live from any local or remote server (**zero Prometheus, zero Grafana**) — real-time sparklines, P50/P95/P99 latency tables, speculative-decoding per-position decay bars, KV & prefix cache analytics, automatic plain-English diagnostics, and a searchable Metrics Explorer:
+Explore **all ~70 vLLM `/metrics`** live from any local or remote server (**zero Prometheus, zero Grafana**):
 
 ```bash
 uv run --project tools/vllm-scope vllm-scope http://127.0.0.1:8000
 ```
 
 Or run from anywhere via `uvx` without cloning:
+
 ```bash
-uvx --from "git+https://github.com/namastex888/inference-recipes.git#subdirectory=tools/vllm-scope" \
+uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/vllm-scope" \
   vllm-scope https://your-vllm-server:8000
 ```
 
-See [tools/vllm-scope/README.md](tools/vllm-scope/README.md) for keybindings and options.
-
 ---
 
-## Repository Layout
+## Verify Everything Locally
 
-```text
-inference-recipes/
-├── deploy.sh                         # Top-level 1-command launcher (--model <name> ...)
-├── recipes.json                      # Public 3DMark-style Recipe Catalog
-├── gpu-economics.json                # Schema v1.1 multi-GPU throughput, watts & $/1M feed
-├── jerry-pools.json                  # Dynamic 4-tier GPU pool policy & Vast.ai SKU filters
-├── canaries.json                     # Deterministic 3-prompt admission & health canary spec
-├── CONTRIBUTING.md                   # Rules & checklist for adding GPU rigs or model families
-├── tools/
-│   ├── vllm-scope/                   # Interactive Textual TUI for live local/remote vLLM /metrics
-│   └── worker-images/                # Pre-baked SM80/89/120 OCI worker Dockerfiles & canary CLI
-└── models/
-    ├── inkling2-mini/                # Inkling-2-Mini NVFP4 + SM89 patches, overlays, capacity & bench
-    │   ├── deploy.sh
-    │   ├── capacity.py
-    │   ├── bench.py
-    │   ├── patches/vllm-sm89/
-    │   ├── plugins/{conv-tail-fix,sm89-opt}/
-    │   ├── client-profiles/omp/
-    │   └── gpus/<gpu-slug>/
-    └── qwen4/                        # Qwen4-35B-A3B Strata q4_lite, SGLang NVFP4 SM89 & llama.cpp recipes
-        ├── deploy.sh
-        ├── bench.py
-        ├── patches/{sglang-sm89,strata-w24}/
-        ├── client-profiles/omp/
-        └── gpus/<gpu-slug>/
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
 ```
 
-## License
-
-Apache-2.0. Model weights and engine licenses remain governed by their respective upstream repositories.
+This single gate runs all unit tests (`tools/alex-roster`, `cognition/decide`, `commons/pii`), validates every JSON feed & invariant, checks LiteLLM + `/open.json` generation, and runs the fail-closed public privacy scanner (`scripts/privacy-check.py`).

@@ -10,7 +10,7 @@ or live GPU worker (Strata, SGLang, tqLLM, llama.cpp), verifying:
 Exits 0 on PASS, 1 on FAIL, 2 on usage/connection error, and prints a structured JSON receipt to stdout.
 
 Usage:
-  python3 canary_runner.py --base-url http://10.66.0.12:8000/v1 --recipe-id qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv
+  python3 canary_runner.py --base-url http://192.0.2.12:8000/v1 --recipe-id qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv
   python3 canary_runner.py --base-url http://127.0.0.1:8000/v1 --spec ../../canaries.json
 """
 from __future__ import annotations

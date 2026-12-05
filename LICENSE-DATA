@@ -1,0 +1,20 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Unless explicitly noted otherwise inside a specific subdirectory, all non-code
+materials in this repository — including inference scrolls, benchmark receipts,
+hardware economics tables (`gpu-economics.json`, `recipes.json`, `alex-catalog.json`,
+`scrolls.json`), warnings, documentation, and published Commons datasets — are
+licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Summary:
+- You are free to share (copy and redistribute in any medium or format) and adapt
+  (remix, transform, and build upon the material for any purpose, even commercially).
+- Under the following terms: Attribution — give appropriate credit, provide a link
+  to the license, and indicate if changes were made.
+- No additional restrictions — no Non-Commercial (NC) material is accepted into
+  Alexandria's public commons.
+
+All software source code (Python, Rust, shell, Dockerfiles, CI workflows) is
+licensed under the Apache License, Version 2.0 (see `LICENSE`).

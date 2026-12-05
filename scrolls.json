@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "canonical_repo": "https://github.com/automagik-si/alexandria",
+  "mirrors": [
+    "https://github.com/weunfold/alexandria",
+    "https://github.com/namastex888/inference-recipes"
+  ],
+  "license_code": "Apache-2.0",
+  "license_scrolls": "CC-BY-4.0",
+  "manifesto": {
+    "url": "https://weunfold.ai/manifesto.html",
+    "draft": "0.19",
+    "sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15"
+  },
+  "scrolls": [
+    {
+      "id": "scroll:catalog/alex-roster@1",
+      "area": "catalog",
+      "title": "Alex Model Catalog, Fair Economics & Auto-Router Policy",
+      "path": "alex-catalog.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:recipes/inference-catalog@1",
+      "area": "scrolls",
+      "title": "Consumer GPU Inference Recipes Catalog",
+      "path": "recipes.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:recipes/gpu-economics@1",
+      "area": "scrolls",
+      "title": "Multi-GPU Throughput, Energy (Wh/1M) & $/1M Economics Feed",
+      "path": "gpu-economics.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:runtime/jerry-pools@1",
+      "area": "runtime",
+      "title": "Dynamic 5-Tier GPU Pool & Zero-Cold-Start Policy",
+      "path": "jerry-pools.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:runtime/canaries@1",
+      "area": "runtime",
+      "title": "Deterministic 3-Prompt Admission & Health Canary Spec",
+      "path": "canaries.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:runtime/arca-roster-rust@1",
+      "area": "runtime",
+      "title": "Arca Rust Roster Crate Specification (crates/arca-roster)",
+      "path": "tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md",
+      "status": "approved_spec",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:cognition/thesis-1-hysteresis@1",
+      "area": "cognition",
+      "title": "Thesis 1 Cache-Aware Session Hysteresis & Sidecar Micro-Calls",
+      "path": "cognition/decide/hysteresis.py",
+      "status": "tested_reference",
+      "format": "python"
+    },
+    {
+      "id": "scroll:commons/pii-brazil-validators@1",
+      "area": "commons",
+      "title": "Deterministic Brazilian & Universal PII Scrubber (alex-pii)",
+      "path": "commons/pii/brazil_validators.py",
+      "status": "tested_reference",
+      "format": "python"
+    },
+    {
+      "id": "scroll:commons/consent-boundary@1",
+      "area": "commons",
+      "title": "Two-Boundary Consent & Privacy Contract (Arca Private vs Commons)",
+      "path": "commons/consent/README.md",
+      "status": "active_policy",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:sustainability/grid-factors@1",
+      "area": "sustainability",
+      "title": "Regional Electricity Carbon Intensity & 2x Verified Removal Factors",
+      "path": "sustainability/grid-factors.json",
+      "status": "proposal_until_first_public_receipt",
+      "format": "json"
+    },
+    {
+      "id": "scroll:sustainability/carbon-policy@1",
+      "area": "sustainability",
+      "title": "Fair Economics & 2x Verified Carbon Removal Policy",
+      "path": "sustainability/carbon-policy.md",
+      "status": "proposal_until_first_public_receipt",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:warnings/negative-results@1",
+      "area": "scrolls",
+      "title": "Negative-Result Engineering Scrolls (Traps We Hit So You Don't)",
+      "path": "scrolls/warnings/README.md",
+      "status": "live_verified",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:intelligence-score/spec@1",
+      "area": "intelligence-score",
+      "title": "Held-Out Intelligence Score & Mandatory Speed SLA Promotion Gate",
+      "path": "intelligence-score/README.md",
+      "status": "active_spec",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:web/brand-tokens@1",
+      "area": "web",
+      "title": "Alexandria Calm Botanical Design Tokens",
+      "path": "web/brand/tokens.json",
+      "status": "active_spec",
+      "format": "json"
+    }
+  ]
+}

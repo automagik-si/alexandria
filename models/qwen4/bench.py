@@ -114,7 +114,7 @@ def _collect_source_corpus(repo_root: Path) -> list[tuple[str, str]]:
             continue
         if path.suffix not in (".py", ".sh", ".md", ".go", ".rs", ".c", ".h", ".cu"):
             continue
-        if any(p in path.parts for p in ("__pycache__", ".git", ".venv", "node_modules", ".herdr")):
+        if any(p in ("__pycache__", "node_modules") or p.startswith(".") for p in path.parts):
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
