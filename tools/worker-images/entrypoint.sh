@@ -162,6 +162,60 @@ case "$RECIPE_ID" in
       "${CHAT_TEMPLATE_ARGS[@]}"
     ;;
 
+  qwen4-35b-a3b/rtx-5090-32gb/sglang-voice-8k-bf16kv)
+    MODEL_DIR="${MODEL_DIR:-$DATA_DIR/Qwen4-35B-A3B-NVFP4}"
+    if [[ ! -f "$MODEL_DIR/config.json" ]]; then
+      log "Downloading RadixArk/Qwen4-35B-A3B-NVFP4 into $MODEL_DIR ..."
+      huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
+    fi
+    resolve_chat_template_args "$MODEL_DIR"
+    exec python3 -m sglang.launch_server \
+      --model-path "$MODEL_DIR" \
+      --served-model-name "$SERVED_MODEL_NAME" \
+      --host "$HOST" --port "$PORT" \
+      --tp 1 \
+      --kv-cache-dtype bfloat16 \
+      --mamba-ssm-dtype bfloat16 \
+      --mem-fraction-static 0.88 \
+      --context-length 8192 \
+      --max-running-requests 64 \
+      --chunked-prefill-size 512 \
+      --schedule-policy lpm \
+      --tool-call-parser qwen \
+      --disable-multimodal \
+      --disable-prefill-cuda-graph \
+      --trust-remote-code \
+      --enable-metrics \
+      "${CHAT_TEMPLATE_ARGS[@]}"
+    ;;
+
+  qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv)
+    MODEL_DIR="${MODEL_DIR:-$DATA_DIR/Qwen4-35B-A3B-NVFP4}"
+    if [[ ! -f "$MODEL_DIR/config.json" ]]; then
+      log "Downloading RadixArk/Qwen4-35B-A3B-NVFP4 into $MODEL_DIR ..."
+      huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
+    fi
+    resolve_chat_template_args "$MODEL_DIR"
+    exec python3 -m sglang.launch_server \
+      --model-path "$MODEL_DIR" \
+      --served-model-name "$SERVED_MODEL_NAME" \
+      --host "$HOST" --port "$PORT" \
+      --tp 1 \
+      --kv-cache-dtype bfloat16 \
+      --mamba-ssm-dtype bfloat16 \
+      --mem-fraction-static 0.90 \
+      --context-length 16384 \
+      --max-running-requests 128 \
+      --chunked-prefill-size 512 \
+      --schedule-policy lpm \
+      --tool-call-parser qwen \
+      --disable-multimodal \
+      --trust-remote-code \
+      --enable-metrics \
+      "${CHAT_TEMPLATE_ARGS[@]}"
+    ;;
+
+  qwen4-35b-a3b/rtx-5090-32gb/strata-voice-16x8k-fp16kv|\
   qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k|\
   qwen4-35b-a3b/rtx-5090-32gb/strata-w24-batch24|\
   qwen4-35b-a3b/rtx-pro-5000-48gb/strata-w24-batch24|\
@@ -194,9 +248,16 @@ case "$RECIPE_ID" in
     MAX_CONTEXT="131072"
     KV_DTYPE="q4_0"
     VRAM_RESERVE_MIB="256"
+    PREFILL_CHUNK="1024"
     export STRATA_PIPED_MTP=0
 
     case "$RECIPE_ID" in
+      *rtx-5090-32gb/strata-voice-16x8k-fp16kv)
+        PARALLEL_SLOTS="16"
+        MAX_CONTEXT="8192"
+        KV_DTYPE="fp16"
+        PREFILL_CHUNK="512"
+        ;;
       *rtx-5070-ti-16gb-x2*)
         export STRATA_PIPED_MTP=1
         GPU_LIST="0,1"
@@ -252,7 +313,7 @@ case "$RECIPE_ID" in
     "--mtp-q4", "all",
     "--spec", "6",
     "--spec-min-p", "0.35",
-    "--prefill", "1024",
+    "--prefill", "${PREFILL_CHUNK}",
     "--serve"
   ]
 }

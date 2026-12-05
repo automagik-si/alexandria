@@ -109,10 +109,11 @@ def run_streaming_probe(
     max_tokens: int,
     params: dict[str, Any],
     api_key: str | None,
+    extra_body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     url = base_url.rstrip("/") + "/chat/completions"
     timeout_s = float(params.get("timeout_s", 45))
-    body = {
+    body: dict[str, Any] = {
         "model": model,
         "messages": messages,
         "max_tokens": max_tokens,
@@ -122,6 +123,8 @@ def run_streaming_probe(
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+    if extra_body:
+        body.update(extra_body)
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
@@ -131,6 +134,7 @@ def run_streaming_probe(
 
     t_start = time.perf_counter()
     t_first: float | None = None
+    t_first_sentence: float | None = None
     content_chunks: list[str] = []
     reasoning_chunks: list[str] = []
     delta_chunks = 0
@@ -162,12 +166,21 @@ def run_streaming_probe(
                 delta_chunks += 1
                 if c_txt:
                     content_chunks.append(c_txt)
+                    if t_first_sentence is None and len("".join(content_chunks)) >= 24:
+                        joined_now = "".join(content_chunks)
+                        if any(p in joined_now for p in (".", "!", "?")):
+                            t_first_sentence = time.perf_counter()
                 if r_txt:
                     reasoning_chunks.append(r_txt)
 
     t_end = time.perf_counter()
     wall_s = max(t_end - t_start, 1e-6)
     ttft_ms = round(((t_first - t_start) * 1000.0), 1) if t_first is not None else round(wall_s * 1000.0, 1)
+    first_sentence_ms = (
+        round(((t_first_sentence - t_start) * 1000.0), 1)
+        if t_first_sentence is not None
+        else round(wall_s * 1000.0, 1)
+    )
     decode_s = max((t_end - t_first) if t_first is not None else wall_s, 1e-6)
 
     comp_tokens = int(usage.get("completion_tokens") or 0)
@@ -193,8 +206,25 @@ def run_streaming_probe(
         "completion_tokens": comp_tokens,
         "wall_s": round(wall_s, 3),
         "ttft_ms": ttft_ms,
+        "first_sentence_ms": first_sentence_ms,
         "decode_tps": decode_tps,
     }
+
+
+def build_voice_prefix(target_tokens: int) -> str:
+    base = (
+        "You are a fast, warm natural voice assistant running inside a Pipecat audio pipeline. "
+        "Speak only plain conversational sentences with zero markdown, zero bullets, zero code blocks, "
+        "and zero thinking tags. Delegate heavy tasks using delegate_task.\n\n"
+        "Rolling Memory Block:\n"
+    )
+    lines = [base]
+    n_lines = max(12, target_tokens // 18)
+    for i in range(n_lines):
+        lines.append(
+            f"- Fact {i+1:02d}: service pool-{i%4+1} healthy, preferred latency under 200ms, user timezone America/Sao_Paulo."
+        )
+    return "\n".join(lines)
 
 
 def evaluate_assertions(result: dict[str, Any], assertions: dict[str, Any]) -> list[str]:
@@ -219,6 +249,7 @@ def main() -> int:
     ap.add_argument("--model", default="", help="Served model ID (auto-discovered via /v1/models if omitted)")
     ap.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""), help="Optional bearer API key")
     ap.add_argument("--spec", default=default_spec_path(), help="Path or URL to canaries.json")
+    ap.add_argument("--mode", choices=["auto", "standard", "voice"], default="auto", help="Canary mode (auto runs voice TTFT probe on voice recipes)")
     ap.add_argument("--timeout", type=float, default=0.0, help="Override per-probe timeout in seconds")
     args = ap.parse_args()
 
@@ -288,6 +319,63 @@ def main() -> int:
             }
         )
 
+    voice_report: dict[str, Any] | None = None
+    run_voice = args.mode == "voice" or (args.mode == "auto" and "voice" in args.recipe_id.lower())
+    if run_voice and isinstance(spec.get("voice_probe"), dict):
+        vp = spec["voice_probe"]
+        sys_prefix = build_voice_prefix(int(vp.get("warmup_prefix_target_tokens", 1200)))
+        extra_body = vp.get("extra_body") or {}
+        try:
+            # Turn 1: Warm the VRAM Radix/Prefix cache
+            run_streaming_probe(
+                base_url=args.base_url,
+                model=model,
+                messages=[
+                    {"role": "system", "content": sys_prefix},
+                    {"role": "user", "content": "Say ready in two words."},
+                ],
+                max_tokens=16,
+                params=params,
+                api_key=args.api_key or None,
+                extra_body=extra_body,
+            )
+            # Turn 2: Measure warm-prefix TTFT + Time-to-First-Spoken-Sentence
+            vres = run_streaming_probe(
+                base_url=args.base_url,
+                model=model,
+                messages=[
+                    {"role": "system", "content": sys_prefix},
+                    {"role": "user", "content": "Say ready in two words."},
+                    {"role": "assistant", "content": "All ready."},
+                    {"role": "user", "content": vp["utterance"]},
+                ],
+                max_tokens=int(vp.get("max_tokens", 96)),
+                params=params,
+                api_key=args.api_key or None,
+                extra_body=extra_body,
+            )
+            vfails = evaluate_assertions(vres, vp.get("assertions") or {})
+            if vres["reasoning"].strip():
+                vfails.append("thinking_leak_in_voice_mode")
+            if thresholds:
+                if "max_warm_voice_ttft_ms" in thresholds and vres["ttft_ms"] > float(thresholds["max_warm_voice_ttft_ms"]):
+                    vfails.append(f"voice_warm_ttft_exceeded:{vres['ttft_ms']}>{thresholds['max_warm_voice_ttft_ms']}")
+                if "max_voice_first_sentence_ms" in thresholds and vres["first_sentence_ms"] > float(thresholds["max_voice_first_sentence_ms"]):
+                    vfails.append(f"voice_first_sentence_exceeded:{vres['first_sentence_ms']}>{thresholds['max_voice_first_sentence_ms']}")
+            all_failures.extend(f"voice:{f}" for f in vfails)
+            voice_report = {
+                "id": vp["id"],
+                "passed": len(vfails) == 0,
+                "warm_ttft_ms": vres["ttft_ms"],
+                "first_sentence_ms": vres["first_sentence_ms"],
+                "decode_tps": vres["decode_tps"],
+                "completion_tokens": vres["completion_tokens"],
+                "failures": vfails,
+            }
+        except Exception as exc:
+            voice_report = {"id": vp["id"], "passed": False, "error": str(exc)}
+            all_failures.append(f"voice:request_error:{exc}")
+
     if thresholds:
         min_tps = float(thresholds["min_decode_tps"])
         max_ttft = float(thresholds["max_ttft_ms"])
@@ -304,6 +392,7 @@ def main() -> int:
         "recipe_id": args.recipe_id or None,
         "measured_decode_tps": measured_decode_tps,
         "measured_4k_ttft_ms": measured_ttft_ms,
+        "voice_probe": voice_report,
         "thresholds": thresholds,
         "failures": all_failures,
         "probes": probe_reports,

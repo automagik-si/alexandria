@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "updated_at": "2026-12-05",
   "model": "Qwen/Qwen4-35B-A3B",
   "recipes_catalog_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/recipes.json",
@@ -385,6 +385,128 @@
           "expected_solo_tps": 62.0,
           "expected_swarm_tps": 255.5,
           "target_max_dph_usd": 0.25
+        }
+      ]
+    },
+    {
+      "id": "qwen4-voice",
+      "display_name": "Qwen4 Voice (Pipecat Ultra-Low-TTFT)",
+      "description": "Dedicated real-time Voice AI pool for Pipecat pipelines: natural speech, instant task delegation, and compact 3-layer rolling memory (<=8K context, hard enable_thinking=false, Pure FP16/BF16 KV, low-RTT US/BR/EU region pinning, strictly isolated from coding prefills). Targets ~15-35ms warm TTFT and ~55-120ms time-to-first-spoken-sentence.",
+      "mode": "shared_voice_ultralow_latency",
+      "litellm_model_alias": "qwen4-voice",
+      "router_backend": "sgl_router_cache_aware",
+      "router_port": 4103,
+      "strict_isolation": {
+        "never_share_gpu_with_pools": ["qwen4-eco", "qwen4-swarm", "qwen4-fast", "qwen4-vision"],
+        "co_location_allowed_on_separate_gpu_of_2x_host": {
+          "enabled": true,
+          "gpu_0_pool": "qwen4-voice",
+          "gpu_1_pool": "qwen4-fast",
+          "note": "Allows renting 1x 2x RTX 5090 low-RTT US host ($1.01/h = $0.507/GPU) with GPU 0 strictly dedicated to qwen4-voice and GPU 1 strictly dedicated to qwen4-fast Warm Standby (zero GPU contention, single weight pull)."
+        }
+      },
+      "gateway_enforced_defaults": {
+        "enable_thinking": false,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "max_context_tokens": 8192,
+        "default_max_tokens": 256,
+        "hard_max_tokens": 384,
+        "prefill_chunk_size": 512,
+        "http2_keepalive": true,
+        "async_memory_compactor_pool": "qwen4-eco"
+      },
+      "network_rtt_policy": {
+        "preferred_country_codes": ["US", "BR", "CA", "DE", "NL", "GB", "FR", "PT", "ES", "CZ"],
+        "excluded_high_rtt_for_americas": ["CN", "HK", "VN", "KR", "JP", "SG", "AU"],
+        "max_probe_rtt_ms": 80,
+        "note": "Network RTT directly adds to spoken turn latency; always pin Voice workers to low-RTT regions close to the Pipecat media server."
+      },
+      "transparency_headers": [
+        "X-Arca-Mode",
+        "X-Arca-Pool",
+        "X-Arca-GPU",
+        "X-Arca-Recipe",
+        "X-Arca-Region",
+        "X-Arca-Warm-TTFT-Ms"
+      ],
+      "scaling": {
+        "scale_to_zero": false,
+        "min_anchor_gpus": 1,
+        "scale_up_sustained_s": 30,
+        "scale_up_cooldown_s": 90,
+        "scale_up_triggers": {
+          "ttft_p95_ms_gt": 250,
+          "queue_depth_gte": 2,
+          "per_stream_tps_lt": 80,
+          "kv_cache_usage_pct_gt": 75
+        },
+        "scale_down_policy": {
+          "eviction_order": "highest_dph_non_anchor_first",
+          "idle_s": 600,
+          "min_uptime_s": 900,
+          "drain_timeout_s": 45
+        }
+      },
+      "sku_candidates": [
+        {
+          "priority": 1,
+          "role": "native_tools_and_radix_default",
+          "gpu_slug": "rtx-5090-32gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/sglang-voice-8k-bf16kv",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/sglang-nvfp4-s64",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120",
+          "vast_gpu_names": ["RTX 5090"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 30,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX 5090\" num_gpus=1 gpu_ram>=30 rentable=true verified=true reliability>=0.98 inet_down>=1000 cuda_max_good>=12.8",
+          "expected_warm_ttft_ms": 25,
+          "expected_first_sentence_ms": 110,
+          "expected_solo_tps": 189.2,
+          "estimated_live_pipecat_calls_per_gpu": 150,
+          "target_max_dph_usd": 0.65,
+          "note": "Best all-around Pipecat voice worker: native streaming tool_calls (--tool-call-parser qwen), Pure BF16 KV 8K, LPM RadixAttention shared across all live callers."
+        },
+        {
+          "priority": 2,
+          "role": "world_record_solo_ttft_strata",
+          "gpu_slug": "rtx-5090-32gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-voice-16x8k-fp16kv",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-w24-batch24",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:strata-v0.2.28-fatbin",
+          "vast_gpu_names": ["RTX 5090"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 30,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_name=\"RTX 5090\" num_gpus=1 gpu_ram>=30 rentable=true verified=true reliability>=0.98 inet_down>=1000 cuda_max_good>=12.8",
+          "expected_warm_ttft_ms": 18,
+          "expected_first_sentence_ms": 60,
+          "expected_solo_tps": 391.3,
+          "estimated_live_pipecat_calls_per_gpu": 50,
+          "target_max_dph_usd": 0.65,
+          "note": "World-record lowest raw TTFT & first-sentence latency (~55-75ms) via Pure FP16 KV + Q4_0 MTP on 1x RTX 5090."
+        },
+        {
+          "priority": 3,
+          "role": "high_concurrency_voice_surge",
+          "gpu_slug": "rtx-pro-6000-maxq-96gb",
+          "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv",
+          "economics_recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+          "worker_image": "ghcr.io/automagik-si/arca-llm-worker:sglang-pr55182-sm80-sm89-sm120",
+          "vast_gpu_names": ["RTX PRO 6000 Max-Q", "RTX PRO 6000 WS", "RTX PRO 6000 S"],
+          "num_gpus": 1,
+          "min_vram_gib_per_gpu": 90,
+          "min_host_ram_gib": 48,
+          "vast_query": "gpu_ram>=90 gpu_name!=\"GB10\" num_gpus=1 rentable=true verified=true reliability>=0.98 inet_down>=1500 cuda_max_good>=12.8",
+          "expected_warm_ttft_ms": 20,
+          "expected_first_sentence_ms": 115,
+          "expected_solo_tps": 175.4,
+          "expected_cold_2k_ttft_ms": 188,
+          "estimated_live_pipecat_calls_per_gpu": 500,
+          "target_max_dph_usd": 1.50,
+          "note": "High-concurrency voice call center scale-out: 10,647 tok/s prefill, Pure BF16 KV 16K, 500+ concurrent live Pipecat calls/GPU."
         }
       ]
     }

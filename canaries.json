@@ -146,6 +146,43 @@
       "min_decode_tps": 42.0,
       "max_ttft_ms": 5000,
       "reference_solo_tps": 62.0
+    },
+    "qwen4-35b-a3b/rtx-5090-32gb/strata-voice-16x8k-fp16kv": {
+      "min_decode_tps": 260.0,
+      "max_ttft_ms": 1200,
+      "max_warm_voice_ttft_ms": 120,
+      "max_voice_first_sentence_ms": 220,
+      "reference_solo_tps": 391.3
+    },
+    "qwen4-35b-a3b/rtx-5090-32gb/sglang-voice-8k-bf16kv": {
+      "min_decode_tps": 135.0,
+      "max_ttft_ms": 1500,
+      "max_warm_voice_ttft_ms": 140,
+      "max_voice_first_sentence_ms": 280,
+      "reference_solo_tps": 189.2
+    },
+    "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv": {
+      "min_decode_tps": 125.0,
+      "max_ttft_ms": 1000,
+      "max_warm_voice_ttft_ms": 140,
+      "max_voice_first_sentence_ms": 280,
+      "reference_solo_tps": 175.4
+    }
+  },
+  "voice_probe": {
+    "id": "voice_warm_ttft_and_first_sentence",
+    "description": "Two-turn Pipecat Voice AI canary: turn 1 populates ~1,200-token static system + rolling memory prefix cache; turn 2 measures warm-prefix TTFT and Time-to-First-Spoken-Sentence with enable_thinking=false and checks zero <think>/markdown leakage.",
+    "extra_body": {
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "max_tokens": 96,
+    "warmup_prefix_target_tokens": 1200,
+    "utterance": "Hey, can you quickly confirm everything is online and tell me in one short spoken sentence how you can help me today?",
+    "assertions": {
+      "must_not_contain_any": ["<think>", "</think>", "```", "**", "\ufffd"],
+      "min_completion_tokens": 8
     }
   }
 }

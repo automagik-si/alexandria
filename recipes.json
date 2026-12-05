@@ -783,6 +783,138 @@
       "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
       "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md",
       "agent_prompt": "Deploy recipe qwen4-35b-a3b/cmp-170hx-64gb/tqllm-vision-bf16 from https://github.com/namastex888/inference-recipes using tqLLM 2.0.0 (tqserve) with UD-IQ4_XS + mmproj-BF16 on 1x CMP 170HX 64GB for 0.24s PNG TTFT native multimodal Vision serving."
+    },
+    {
+      "id": "qwen4-35b-a3b/rtx-5090-32gb/strata-voice-16x8k-fp16kv",
+      "badge": "Strata v0.2.28 · Voice AI Pipecat · Pure FP16 KV 16×8K · ~15–25ms Warm TTFT",
+      "status": "winner-voice-ai-lowest-ttft",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "weights_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "weights_quant": "UD-IQ4_XS",
+      "ple_table": "20B PLE UD-IQ4_XS pinned in host RAM (--ple-io ram)",
+      "engine": "Strata",
+      "engine_version": "v0.2.28 (evict-fix, STRATA_PIPED_MTP=0, --prefill 512, enable_thinking=false)",
+      "engine_repo": "https://github.com/Niko1221/Strata",
+      "engine_patches": [
+        "https://github.com/namastex888/Strata/tree/official-fix/evict-deferred-batch-graphs"
+      ],
+      "kv_quant": "fp16",
+      "context_window": 8192,
+      "parallel_slots": 16,
+      "total_vram_kv_tokens": 131072,
+      "ram_prefix_cache_mib": 12288,
+      "spec_decode": "Native Q4_0 MTP (--spec 6, --spec-min-p 0.35, STRATA_PIPED_MTP=0, enable_thinking=false)",
+      "vision": false,
+      "voice_optimized": true,
+      "hardware": {
+        "gpu_slug": "rtx-5090-32gb",
+        "gpus": "1× NVIDIA GeForce RTX 5090 32GB",
+        "arch": "Blackwell SM120",
+        "vram_gib_total": 32,
+        "p2p": false
+      },
+      "client_harness": {
+        "harness": "pipecat",
+        "enable_thinking": false,
+        "max_tokens": 256,
+        "memory_architecture": "3-Layer Compact Rolling Voice Memory (~1.6K-2.6K active tokens, >=95% prefix cache hit)",
+        "guide_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md"
+      },
+      "verified_metrics": {
+        "prefill_7k_tps": 6893.9,
+        "c1_code_dec_tps": 391.3,
+        "c1_json_dec_tps": 567.5,
+        "c6_e2e_tps": 664.7,
+        "c6_per_stream_tps": 117.7
+      },
+      "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md",
+      "profile_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/models/qwen4/gpus/rtx-5090-32gb/profile-strata-voice-16x8k-fp16kv.env",
+      "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md",
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-5090-32gb/strata-voice-16x8k-fp16kv from https://github.com/namastex888/inference-recipes (Strata v0.2.28 sm_120, 16x8K Pure FP16 KV, --prefill 512, STRATA_PIPED_MTP=0, enable_thinking=false) in a low-RTT US/BR/EU region for Pipecat Voice AI (~15-25ms warm TTFT, ~55-75ms time-to-first-sentence)."
+    },
+    {
+      "id": "qwen4-35b-a3b/rtx-5090-32gb/sglang-voice-8k-bf16kv",
+      "badge": "SGLang NVFP4 · Voice AI Pipecat · Pure BF16 KV 8K · RadixAttention + Native Tools",
+      "status": "winner-voice-ai-tools-radix",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "weights_repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+      "weights_quant": "NVFP4 W4A4 experts + BF16 dense/Mamba",
+      "ple_table": "19.1 GiB FP8 PLE pinned in host RAM",
+      "engine": "SGLang",
+      "engine_version": "1.0 + PR #55182 (Native SM120 NVFP4, 8K Pure BF16 KV, LPM RadixAttention, --tool-call-parser qwen)",
+      "engine_repo": "https://github.com/sgl-project/sglang",
+      "engine_patches": [],
+      "kv_quant": "bf16",
+      "context_window": 8192,
+      "parallel_slots": 64,
+      "spec_decode": "None (Chunked prefill 512, LPM RadixAttention, enable_thinking=false)",
+      "vision": false,
+      "voice_optimized": true,
+      "hardware": {
+        "gpu_slug": "rtx-5090-32gb",
+        "gpus": "1× NVIDIA GeForce RTX 5090 32GB",
+        "arch": "Blackwell SM120",
+        "vram_gib_total": 32,
+        "p2p": false
+      },
+      "client_harness": {
+        "harness": "pipecat",
+        "enable_thinking": false,
+        "max_tokens": 256,
+        "guide_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md"
+      },
+      "verified_metrics": {
+        "prefill_7k_tps": 4694.9,
+        "c1_decode_tps": 189.2,
+        "c16_e2e_tps": 1033.5,
+        "c64_e2e_tps": 1241.4
+      },
+      "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md",
+      "profile_url": "https://raw.githubusercontent.com/namastex888/inference-recipes/main/models/qwen4/gpus/rtx-5090-32gb/profile-sglang-voice-8k-bf16kv.env",
+      "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md",
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-5090-32gb/sglang-voice-8k-bf16kv from https://github.com/namastex888/inference-recipes using SGLang PR #55182 (--tp 1 --kv-cache-dtype bfloat16 --mamba-ssm-dtype bfloat16 --mem-fraction-static 0.88 --context-length 8192 --chunked-prefill-size 512 --schedule-policy lpm --tool-call-parser qwen --disable-multimodal --disable-prefill-cuda-graph) for ultra-low-TTFT Pipecat voice pipelines with native delegation tool calls."
+    },
+    {
+      "id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv",
+      "badge": "SGLang NVFP4 · Voice AI High-Concurrency · Pure BF16 KV 16K · 10.6K/s Prefill",
+      "status": "winner-voice-ai-high-scale",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "weights_repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+      "weights_quant": "NVFP4 W4A4 experts + BF16 dense/Mamba",
+      "ple_table": "19.1 GiB FP8 PLE pinned in host RAM",
+      "engine": "SGLang",
+      "engine_version": "1.0 + PR #55182 (Native SM120 NVFP4, 16K Pure BF16 KV, LPM RadixAttention, --tool-call-parser qwen)",
+      "engine_repo": "https://github.com/sgl-project/sglang",
+      "engine_patches": [],
+      "kv_quant": "bf16",
+      "context_window": 16384,
+      "parallel_slots": 128,
+      "spec_decode": "None (10.6K tok/s prefill, Chunked prefill 512, LPM RadixAttention, enable_thinking=false)",
+      "vision": false,
+      "voice_optimized": true,
+      "hardware": {
+        "gpu_slug": "rtx-pro-6000-maxq-96gb",
+        "gpus": "1× NVIDIA RTX PRO 6000 Blackwell Max-Q 96GB",
+        "arch": "Blackwell SM120",
+        "vram_gib_total": 96,
+        "p2p": false
+      },
+      "client_harness": {
+        "harness": "pipecat",
+        "enable_thinking": false,
+        "max_tokens": 256,
+        "guide_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md"
+      },
+      "verified_metrics": {
+        "prefill_7k_tps": 10646.7,
+        "c1_decode_tps": 175.4,
+        "c64_e2e_tps": 3985.5,
+        "c128_e2e_tps": 5306.7,
+        "c128_wh_per_1m": 14.5
+      },
+      "recipe_card_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/client-profiles/pipecat/README.md",
+      "benchmarks_url": "https://github.com/namastex888/inference-recipes/blob/main/models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md",
+      "agent_prompt": "Deploy recipe qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-voice-16k-bf16kv from https://github.com/namastex888/inference-recipes on 1x RTX PRO 6000 96GB (16K Pure BF16 KV, --chunked-prefill-size 512 --schedule-policy lpm --tool-call-parser qwen --disable-multimodal) for high-concurrency Pipecat voice scale-out (500+ concurrent calls/GPU, 10.6K/s prefill)."
     }
   ]
 }
