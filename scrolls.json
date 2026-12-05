@@ -205,6 +205,22 @@
       "path": "tools/finops/seed_traces_2026_12_05.jsonl",
       "status": "live_verified",
       "format": "jsonl"
+    },
+    {
+      "id": "scroll:web/open-intelligence-model-cards@1",
+      "area": "web",
+      "title": "Open Intelligence Model Cards Feed (25 Public Roles, HF Provenance & Receipts)",
+      "path": "web/model-cards/model-cards.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:web/model-cards-ui@1",
+      "area": "web",
+      "title": "Alexandria Website Open Intelligence Model Cards Component & Preview",
+      "path": "web/model-cards/AlexModelCards.tsx",
+      "status": "tested_reference",
+      "format": "tsx"
     }
   ]
 }

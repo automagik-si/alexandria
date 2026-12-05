@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Unit tests verifying Open Intelligence Model Cards invariants and freshness."""
+
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "tools" / "alex-roster"))
+
+from generate_model_cards import build_model_cards_document  # noqa: E402
+
+
+class OpenIntelligenceModelCardsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.catalog = json.loads((REPO_ROOT / "alex-catalog.json").read_text(encoding="utf-8"))
+        self.econ = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
+        self.baseline = json.loads(
+            (REPO_ROOT / "intelligence-score" / "baselines" / "2026-12-05-qwen4-live-post-fix.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.cards_path = REPO_ROOT / "web" / "model-cards" / "model-cards.json"
+        self.cards_doc = json.loads(self.cards_path.read_text(encoding="utf-8"))
+
+    def test_every_public_model_has_transparent_card_and_no_internal_models_leak(self) -> None:
+        catalog_public_ids = [m["model_id"] for m in self.catalog["public_roster"]]
+        card_ids = [c["model_id"] for c in self.cards_doc["cards"]]
+        self.assertEqual(card_ids, catalog_public_ids)
+        self.assertGreaterEqual(len(card_ids), 25)
+        self.assertIn("alex-finops", card_ids)
+
+        for forbidden in ("alex-tts-pt", "alex-tts-en", "alex-q8", "alex-dflash2", "alex-pii"):
+            self.assertNotIn(forbidden, card_ids)
+
+    def test_every_card_shows_open_choice_hf_link_permissive_license_and_give_back_pledge(self) -> None:
+        allowlist = {lic.lower() for lic in self.catalog["license_policy"]["public_billing_allowlist"]}
+        self.assertIn("Hugging Face", self.cards_doc["open_intelligence_pledge"])
+
+        for card in self.cards_doc["cards"]:
+            choice = card["current_open_choice"]
+            self.assertTrue(choice["huggingface_url"].startswith("https://huggingface.co/"), card["model_id"])
+            self.assertIn(choice["license"].lower(), allowlist, card["model_id"])
+            self.assertIn(choice["origin"]["type"], ("inherited_open_weights", "alexandria_open_weights"))
+            self.assertTrue(choice["origin"]["published_openly_on_huggingface"])
+            self.assertTrue(card["evolution"]["will_publish_own_weights_to_hf"])
+            self.assertEqual(card["economics"]["carbon_status"], "proposal_until_first_public_receipt")
+
+    def test_live_verified_roles_carry_real_live_receipts(self) -> None:
+        by_id = {c["model_id"]: c for c in self.cards_doc["cards"]}
+        for live_role in ("alex", "alex-free", "alex-eco", "alex-fast", "alex-voice", "alex-cx"):
+            receipt = by_id[live_role]["live_receipt"]
+            self.assertIsNotNone(receipt, f"Missing live receipt on {live_role}")
+            self.assertGreater(receipt["median_decode_tps"], 50.0)
+
+    def test_committed_model_cards_json_matches_fresh_generator_output(self) -> None:
+        fresh = build_model_cards_document(
+            catalog=self.catalog,
+            econ=self.econ,
+            live_baseline=self.baseline,
+        )
+        self.assertEqual(self.cards_doc, fresh)
+
+
+if __name__ == "__main__":
+    unittest.main()

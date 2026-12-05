@@ -1,0 +1,279 @@
+/* Alexandria Open Intelligence Model Cards — Calm Botanical Design System (`web/brand/tokens.json`) */
+:root {
+  --alex-paper-ivory: #f7f5ef;
+  --alex-paper-sand: #ede9de;
+  --alex-paper-stone: #ddd7c8;
+  --alex-ink-forest: #15261d;
+  --alex-ink-bark: #2d3b32;
+  --alex-ink-moss-slate: #53655a;
+  --alex-moss: #2e6b4b;
+  --alex-fern: #23543a;
+  --alex-sage: #dceae1;
+  --alex-leaf: #4f8a64;
+  --alex-amber: #9a6700;
+  --alex-amber-bg: #fbf3de;
+  --alex-serif: "Newsreader", Georgia, serif;
+  --alex-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --alex-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.alex-cards-shell {
+  font-family: var(--alex-sans);
+  color: var(--alex-ink-forest);
+  background: var(--alex-paper-ivory);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 34px 21px 55px;
+}
+
+.alex-cards-header h1,
+.alex-cards-header h2 {
+  font-family: var(--alex-serif);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin: 0 0 13px;
+  color: var(--alex-ink-forest);
+}
+
+.alex-pledge-banner {
+  background: var(--alex-sage);
+  border: 1px solid #c3dacb;
+  border-radius: 13px;
+  padding: 21px;
+  margin: 21px 0 34px;
+  line-height: 1.6;
+  color: var(--alex-ink-bark);
+}
+
+.alex-pledge-banner strong {
+  color: var(--alex-ink-forest);
+}
+
+.alex-pledge-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin-top: 13px;
+  font-family: var(--alex-mono);
+  font-size: 12px;
+  color: var(--alex-ink-moss-slate);
+}
+
+.alex-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  margin-bottom: 21px;
+}
+
+.alex-lane-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alex-lane-btn {
+  border: 1px solid var(--alex-paper-stone);
+  background: #ffffff;
+  color: var(--alex-ink-bark);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.alex-lane-btn:hover {
+  border-color: var(--alex-leaf);
+}
+
+.alex-lane-btn.active {
+  background: var(--alex-moss);
+  border-color: var(--alex-moss);
+  color: #ffffff;
+}
+
+.alex-search-input {
+  border: 1px solid var(--alex-paper-stone);
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 8px 13px;
+  font-size: 14px;
+  min-width: 240px;
+  color: var(--alex-ink-forest);
+}
+
+.alex-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 21px;
+}
+
+.alex-card {
+  background: #ffffff;
+  border: 1px solid var(--alex-paper-stone);
+  border-radius: 14px;
+  padding: 21px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.alex-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.alex-model-id {
+  font-family: var(--alex-mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--alex-moss);
+  margin: 0;
+}
+
+.alex-display-name {
+  font-size: 14px;
+  color: var(--alex-ink-bark);
+  margin: 4px 0 0;
+  line-height: 1.4;
+}
+
+.alex-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alex-badge {
+  font-family: var(--alex-mono);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--alex-paper-sand);
+  color: var(--alex-ink-bark);
+  white-space: nowrap;
+}
+
+.alex-badge.live {
+  background: var(--alex-sage);
+  color: var(--alex-fern);
+}
+
+.alex-badge.proposal {
+  background: var(--alex-amber-bg);
+  color: var(--alex-amber);
+}
+
+.alex-choice-box {
+  background: var(--alex-paper-ivory);
+  border: 1px solid var(--alex-paper-stone);
+  border-radius: 10px;
+  padding: 13px;
+}
+
+.alex-choice-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--alex-ink-moss-slate);
+  margin: 0 0 6px;
+}
+
+.alex-choice-repo {
+  font-family: var(--alex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--alex-ink-forest);
+  text-decoration: none;
+  word-break: break-word;
+}
+
+.alex-choice-repo:hover {
+  color: var(--alex-moss);
+  text-decoration: underline;
+}
+
+.alex-origin-note {
+  font-size: 12px;
+  color: var(--alex-ink-moss-slate);
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+
+.alex-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.alex-metric {
+  background: var(--alex-paper-ivory);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.alex-metric-label {
+  font-size: 10.5px;
+  color: var(--alex-ink-moss-slate);
+  display: block;
+}
+
+.alex-metric-value {
+  font-family: var(--alex-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--alex-ink-forest);
+}
+
+.alex-live-strip {
+  font-family: var(--alex-mono);
+  font-size: 11.5px;
+  background: var(--alex-sage);
+  color: var(--alex-fern);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.alex-details {
+  border-top: 1px solid var(--alex-paper-sand);
+  padding-top: 10px;
+  font-size: 12.5px;
+  color: var(--alex-ink-bark);
+}
+
+.alex-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--alex-moss);
+}
+
+.alex-challenger-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+.alex-card-footer {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  padding-top: 8px;
+  border-top: 1px solid var(--alex-paper-sand);
+  font-size: 12px;
+}
+
+.alex-card-footer a {
+  color: var(--alex-moss);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.alex-card-footer a:hover {
+  text-decoration: underline;
+}

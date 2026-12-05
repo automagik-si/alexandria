@@ -217,7 +217,7 @@ uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tool
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
 ```
-Runs all `32` unit tests (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `commons/pii`, `intelligence-score`, `runtime/edge-worker`), validates all `12` canonical JSON feeds and `22` scroll paths, checks LiteLLM + `/open.json` emission, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
+Runs all `36` unit tests (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `commons/pii`, `intelligence-score`, `runtime/edge-worker`, `web/model-cards`), validates all `14` canonical JSON feeds and `26` scroll paths, checks Open Intelligence Model Cards freshness, LiteLLM + `/open.json` emission, FinOps RLVR traces, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
 
 ---
 
@@ -274,7 +274,7 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 | **5** | **Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) · [Realism Mark](https://realism.automagik.si) |
 | **6** | **Sustainability & 2× Carbon Ledger** | [`sustainability/carbon-policy.md`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) |
 | **7** | **Runtime, `alex` CLI, Pools & Canaries** | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/`](runtime/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) |
-| **8** | **Calm Brand, Web Tokens & GPU Calculator** | [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/calculator/`](web/calculator/README.md) |
+| **8** | **Website Model Cards, Brand & GPU Calculator** | [`web/model-cards/`](web/model-cards/README.md) · [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/calculator/`](web/calculator/README.md) |
 | **9** | **Master Index, CI & Mirroring** | [`scrolls.json`](scrolls.json) · [`llms.txt`](llms.txt) · [`scripts/verify-all.py`](scripts/verify-all.py) · [`scripts/privacy-check.py`](scripts/privacy-check.py) · [`scripts/mirror-release.sh`](scripts/mirror-release.sh) |
 
 ---

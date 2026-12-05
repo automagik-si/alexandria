@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alexandria — Open Intelligence Model Cards</title>
+    <link rel="stylesheet" href="model-cards.css" />
+  </head>
+  <body style="margin: 0; background: #f7f5ef">
+    <main class="alex-cards-shell">
+      <header class="alex-cards-header">
+        <h1>Alexandria — Open Intelligence Model Cards</h1>
+        <p>
+          Every <code>alex-*</code> role names a capability and guarantees the best open-weight model
+          that meets our hardware speed SLA. Today's active weights are always visible with direct
+          Hugging Face links — and whenever we train or improve our own models, we publish them
+          openly back to Hugging Face too.
+        </p>
+      </header>
+
+      <div id="pledge" class="alex-pledge-banner">Loading Open Intelligence catalog…</div>
+
+      <div class="alex-controls">
+        <div id="lanes" class="alex-lane-tabs"></div>
+        <input id="search" class="alex-search-input" type="search" placeholder="Filter by role, weights, license…" />
+      </div>
+
+      <div id="grid" class="alex-cards-grid"></div>
+    </main>
+
+    <script type="module">
+      const res = await fetch("./model-cards.json");
+      const doc = await res.json();
+      let activeLane = "all";
+      let query = "";
+
+      const pledgeEl = document.getElementById("pledge");
+      pledgeEl.innerHTML = `
+        <strong>Our Open Intelligence Pledge:</strong> ${doc.open_intelligence_pledge}
+        <div class="alex-pledge-meta">
+          <span>Models: ${doc.total_public_models} public open-weight roles</span>
+          <span>Price Version: ${doc.price_version}</span>
+          <span>Tax: ${(doc.effective_tax_rate * 100).toFixed(0)}% por dentro</span>
+          <span>Carbon 2x Removal: Proposal (until first public receipt)</span>
+        </div>
+      `;
+
+      const lanesEl = document.getElementById("lanes");
+      const allLanes = [{ id: "all", label: `All (${doc.total_public_models})` }, ...doc.lanes];
+      function renderLanes() {
+        lanesEl.innerHTML = "";
+        for (const lane of allLanes) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `alex-lane-btn ${activeLane === lane.id ? "active" : ""}`;
+          btn.textContent = lane.label;
+          btn.onclick = () => {
+            activeLane = lane.id;
+            renderLanes();
+            renderGrid();
+          };
+          lanesEl.appendChild(btn);
+        }
+      }
+
+      function fmtUsd(v) {
+        return v === 0 ? "$0.00" : `$${Number(v).toFixed(4)}`;
+      }
+
+      const gridEl = document.getElementById("grid");
+      function renderGrid() {
+        const q = query.trim().toLowerCase();
+        const items = doc.cards.filter((c) => {
+          if (activeLane !== "all" && c.lane !== activeLane) return false;
+          if (!q) return true;
+          return (
+            c.model_id.toLowerCase().includes(q) ||
+            c.display_name.toLowerCase().includes(q) ||
+            c.current_open_choice.repo.toLowerCase().includes(q) ||
+            c.current_open_choice.license.toLowerCase().includes(q)
+          );
+        });
+
+        gridEl.innerHTML = items
+          .map((card) => {
+            const isStt = card.economics.billing_mode === "per_audio_second_estimated";
+            const liveHtml = card.live_receipt
+              ? `<div class="alex-live-strip">Live verified: ${card.live_receipt.prompts_passed}/${card.live_receipt.prompts_total} quality · ${card.live_receipt.median_decode_tps} tok/s · ${card.live_receipt.p95_ttft_ms} ms WAN TTFT</div>`
+              : "";
+            const challengersHtml = card.evolution.challengers.length
+              ? `<ul class="alex-challenger-list">${card.evolution.challengers
+                  .map((ch) =>
+                    ch.huggingface_url
+                      ? `<li><a href="${ch.huggingface_url}" target="_blank" rel="noreferrer">${ch.name} ↗</a>${ch.license ? ` (${ch.license})` : ""}</li>`
+                      : `<li>${ch.name}</li>`
+                  )
+                  .join("")}</ul>`
+              : "";
+
+            return `
+              <article class="alex-card">
+                <div class="alex-card-top">
+                  <div>
+                    <h3 class="alex-model-id">${card.model_id}</h3>
+                    <p class="alex-display-name">${card.display_name}</p>
+                  </div>
+                  <div class="alex-badges">
+                    <span class="alex-badge ${card.stage === "live_verified" ? "live" : ""}">${card.stage}</span>
+                    <span class="alex-badge">${card.current_open_choice.license}</span>
+                  </div>
+                </div>
+                <div class="alex-choice-box">
+                  <p class="alex-choice-label">Current Active Open-Weight Choice</p>
+                  <a class="alex-choice-repo" href="${card.current_open_choice.huggingface_url}" target="_blank" rel="noreferrer">${card.current_open_choice.repo} ↗</a>
+                  <p class="alex-origin-note"><strong>${card.current_open_choice.origin.label}.</strong> ${card.current_open_choice.origin.future_own_weights_commitment}</p>
+                </div>
+                <div class="alex-metrics-grid">
+                  <div class="alex-metric">
+                    <span class="alex-metric-label">${isStt ? "Audio Rate" : "Input / 1M"}</span>
+                    <span class="alex-metric-value">${isStt ? `${fmtUsd(card.economics.output_usd_per_1m)}/hr` : fmtUsd(card.economics.input_usd_per_1m)}</span>
+                  </div>
+                  <div class="alex-metric">
+                    <span class="alex-metric-label">${isStt ? "Mode" : "Output / 1M"}</span>
+                    <span class="alex-metric-value">${isStt ? "streaming" : fmtUsd(card.economics.output_usd_per_1m)}</span>
+                  </div>
+                  <div class="alex-metric">
+                    <span class="alex-metric-label">Energy</span>
+                    <span class="alex-metric-value">${card.economics.wh_per_1m_out} Wh${isStt ? "/hr" : "/1M"}</span>
+                  </div>
+                </div>
+                ${liveHtml}
+                <details class="alex-details">
+                  <summary>Evolution, Challengers (${card.evolution.challengers.length}) &amp; Open Weights Pledge</summary>
+                  <p style="margin-top:8px"><strong>Promotion rule:</strong> ${card.evolution.promotion_rule}</p>
+                  <p><strong>2x Carbon Removal:</strong> <span class="alex-badge proposal">Proposal</span> ($${card.economics.carbon_2x_usd_per_1m_out.toFixed(5)} pass-through, 0% margin)</p>
+                  ${challengersHtml}
+                </details>
+                <footer class="alex-card-footer">
+                  <a href="${card.links.huggingface_weights}" target="_blank" rel="noreferrer">Weights on HF ↗</a>
+                  <a href="${card.links.self_host_recipes}" target="_blank" rel="noreferrer">Self-host recipe ↗</a>
+                  <a href="${card.links.catalog_json}" target="_blank" rel="noreferrer">Raw JSON ↗</a>
+                </footer>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      document.getElementById("search").addEventListener("input", (e) => {
+        query = e.target.value;
+        renderGrid();
+      });
+
+      renderLanes();
+      renderGrid();
+    </script>
+  </body>
+</html>

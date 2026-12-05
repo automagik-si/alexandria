@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Deterministic Open Intelligence Model Cards generator for Alexandria websites.
+
+Compiles:
+  - `alex-catalog.json` (25 public open-weight roles, licenses, challengers, speed SLAs)
+  - `gpu-economics.json` (measured Wh/1M & compute floor)
+  - `intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json` (real live receipts)
+
+Into `web/model-cards/model-cards.json` — the single source of truth powering transparent,
+zero-hype Open Intelligence Model Cards on `automagik.si/alexandria` and
+`weunfold.ai/initiatives/alexandria/`.
+
+Every card transparently shows:
+  1. The Alex role name and what it guarantees
+  2. Our current verified open-weight choice (exact Hugging Face repo & permissive license)
+  3. Provenance & our Open Intelligence pledge: whether weights are currently inherited from the
+     open-weight community or trained/improved by Alexandria, EVERY model we serve is open,
+     and every model we train or fine-tune ourselves is published openly back to Hugging Face.
+  4. Real Fair Economics pricing, Wh/1M, 2x carbon removal (Proposal until first receipt),
+     mandatory speed_sla, challengers under benchmark, and live measured receipts.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from generate_litellm_pricing import compute_roster_pricing, validate_catalog  # noqa: E402
+
+OPEN_INTELLIGENCE_PLEDGE = (
+    "We name the Alex role and guarantee the best verified open-weight model that meets its speed SLA. "
+    "Today's active weights are shown transparently with exact Hugging Face links and licenses. "
+    "Whenever Alexandria fine-tunes or trains our own improved weights (such as alex-finops or alex-cx), "
+    "we publish them openly back to Hugging Face under a permissive license and credit every upstream ancestor."
+)
+
+CLASS_TO_LANE = {
+    "auto_orchestrated": "auto_and_core",
+    "llm_tier": "auto_and_core",
+    "llm_specialist_seed": "specialists",
+    "cognitive_past_and_decision": "understanding_the_past",
+    "embedding_immutable": "multimodal_and_embeddings",
+    "reranker": "understanding_the_past",
+    "ocr": "multimodal_and_embeddings",
+    "stt": "multimodal_and_embeddings",
+    "safety": "understanding_the_past",
+}
+
+LANE_LABELS = {
+    "auto_and_core": "Auto & Core Tiers",
+    "specialists": "Domain Specialists",
+    "understanding_the_past": "Understanding the Past & Decisions",
+    "multimodal_and_embeddings": "Multimodal, OCR, Speech & Embeddings",
+}
+
+
+def _hf_url(repo: str) -> str:
+    cleaned = repo.strip()
+    if cleaned.startswith(("http://", "https://")):
+        return cleaned
+    return f"https://huggingface.co/{cleaned}"
+
+
+def _normalize_challengers(raw_challengers: list[Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for item in raw_challengers:
+        if isinstance(item, dict):
+            repo = str(item.get("repo") or item.get("name") or "")
+            out.append(
+                {
+                    "name": repo or str(item.get("note") or "Challenger"),
+                    "huggingface_url": _hf_url(repo) if "/" in repo else None,
+                    "license": item.get("license"),
+                    "released": item.get("released"),
+                    "note": item.get("note") or "",
+                }
+            )
+        elif isinstance(item, str):
+            out.append(
+                {
+                    "name": item,
+                    "huggingface_url": _hf_url(item) if "/" in item and " " not in item else None,
+                    "license": None,
+                    "released": None,
+                    "note": item,
+                }
+            )
+    return out
+
+
+def _origin_for_repo(repo: str) -> dict[str, Any]:
+    lower = repo.lower()
+    is_ours = lower.startswith(("automagik/", "automagik-si/", "alexandria/", "weunfold/"))
+    if is_ours:
+        return {
+            "type": "alexandria_open_weights",
+            "label": "Alexandria Open Weights (Published on Hugging Face)",
+            "published_openly_on_huggingface": True,
+            "future_own_weights_commitment": "Already published openly on Hugging Face; continuously improved and given back to humanity.",
+        }
+    return {
+        "type": "inherited_open_weights",
+        "label": "Community Open Weights (Transparently Credited)",
+        "published_openly_on_huggingface": True,
+        "future_own_weights_commitment": "When Alexandria trains or fine-tunes improved weights for this role, they will be published openly on Hugging Face under a permissive license.",
+    }
+
+
+def build_model_cards_document(
+    *,
+    catalog: dict[str, Any],
+    econ: dict[str, Any],
+    live_baseline: dict[str, Any] | None = None,
+    tax_rate: float = 0.15,
+    grid_region: str = "GLOBAL_CONSERVATIVE",
+) -> dict[str, Any]:
+    validate_catalog(catalog)
+    pricing_list = compute_roster_pricing(catalog, econ, tax_rate=tax_rate, grid_region=grid_region)
+    pricing_by_id = {p.model_id: p for p in pricing_list}
+
+    live_by_role: dict[str, dict[str, Any]] = {}
+    if live_baseline:
+        for v in live_baseline.get("verdicts", []):
+            live_by_role[str(v["role"])] = v
+
+    cards: list[dict[str, Any]] = []
+    for entry in catalog["public_roster"]:
+        mid = entry["model_id"]
+        p = pricing_by_id[mid]
+        weights = entry["weights"]
+        repo = str(weights["repo"])
+        cls = str(entry["class"])
+        lane = CLASS_TO_LANE.get(cls, "specialists")
+        research = entry.get("research_track") or {}
+        live_v = live_by_role.get(mid)
+
+        live_receipt = None
+        if live_v is not None:
+            live_receipt = {
+                "measured_at_utc": live_v.get("timestamp_utc"),
+                "endpoint": live_v.get("endpoint"),
+                "quality_pass_rate": live_v.get("quality_pass_rate"),
+                "prompts_passed": live_v.get("prompts_passed"),
+                "prompts_total": live_v.get("prompts_total"),
+                "median_decode_tps": live_v.get("median_decode_tps"),
+                "p95_ttft_ms": live_v.get("p95_ttft_ms"),
+                "verdict": live_v.get("verdict"),
+                "receipt_path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
+            }
+
+        cards.append(
+            {
+                "model_id": mid,
+                "display_name": entry["display_name"],
+                "lane": lane,
+                "lane_label": LANE_LABELS[lane],
+                "class": cls,
+                "modality": entry["modality"],
+                "stage": entry["stage"],
+                "immutable_version": bool(entry.get("immutable_version", False)),
+                "access": entry.get("access", "public"),
+                "router_pool": entry.get("router_pool"),
+                "current_open_choice": {
+                    "repo": repo,
+                    "huggingface_url": _hf_url(repo),
+                    "license": weights["license"],
+                    "active_params_b": weights.get("active_params_b"),
+                    "total_params_b": weights.get("total_params_b"),
+                    "origin": _origin_for_repo(repo),
+                },
+                "speed_sla": entry.get("speed_sla") or {},
+                "limits": entry.get("limits") or {},
+                "economics": {
+                    "billing_mode": p.billing_mode,
+                    "input_usd_per_1m": round(p.input_usd_per_1m, 6),
+                    "cache_read_usd_per_1m": round(p.cache_read_usd_per_1m, 6),
+                    "output_usd_per_1m": round(p.output_usd_per_1m, 6),
+                    "dedicated_usd_per_gpu_hr": (
+                        round((p.dedicated_gpu_sec_pico_usd / 1_000_000_000_000) * 3600, 4)
+                        if p.dedicated_gpu_sec_pico_usd is not None
+                        else None
+                    ),
+                    "wh_per_1m_out": round(p.wh_per_1m_out, 2),
+                    "gco2e_per_1m_out": round(p.gco2e_per_1m_out, 2),
+                    "carbon_2x_usd_per_1m_out": round(p.carbon_usd_per_1m_out, 6),
+                    "carbon_status": catalog["economics"]["carbon_credits"]["status"],
+                },
+                "evolution": {
+                    "held_out_eval": research.get("held_out_eval"),
+                    "promotion_rule": research.get(
+                        "promotion_rule",
+                        "Must carry an allowlisted permissive license and beat the incumbent on BOTH held-out quality AND hardware speed_sla.",
+                    ),
+                    "challengers": _normalize_challengers(research.get("challengers") or []),
+                    "will_publish_own_weights_to_hf": True,
+                },
+                "live_receipt": live_receipt,
+                "links": {
+                    "huggingface_weights": _hf_url(repo),
+                    "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/main/alex-catalog.json",
+                    "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
+                    "api_endpoint": "https://llm.automagik.si/v1",
+                },
+            }
+        )
+
+    return {
+        "schema_version": "1.0",
+        "updated_at": catalog["updated_at"],
+        "initiative": "Alexandria",
+        "movement": "we unfold / Open Intelligence",
+        "price_version": pricing_list[0].price_version if pricing_list else "",
+        "effective_tax_rate": tax_rate,
+        "grid_region": grid_region,
+        "carbon_credits_status": catalog["economics"]["carbon_credits"]["status"],
+        "open_intelligence_pledge": OPEN_INTELLIGENCE_PLEDGE,
+        "lanes": [{"id": k, "label": v} for k, v in LANE_LABELS.items()],
+        "total_public_models": len(cards),
+        "cards": cards,
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--catalog", type=Path, default=REPO_ROOT / "alex-catalog.json")
+    ap.add_argument("--economics", type=Path, default=REPO_ROOT / "gpu-economics.json")
+    ap.add_argument(
+        "--live-baseline",
+        type=Path,
+        default=REPO_ROOT / "intelligence-score" / "baselines" / "2026-12-05-qwen4-live-post-fix.json",
+    )
+    ap.add_argument("--out", type=Path, default=REPO_ROOT / "web" / "model-cards" / "model-cards.json")
+    ap.add_argument("--check", action="store_true", help="Fail if --out is stale compared to freshly generated JSON")
+    args = ap.parse_args()
+
+    catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    econ = json.loads(args.economics.read_text(encoding="utf-8"))
+    baseline = json.loads(args.live_baseline.read_text(encoding="utf-8")) if args.live_baseline.is_file() else None
+
+    doc = build_model_cards_document(catalog=catalog, econ=econ, live_baseline=baseline)
+    rendered = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+    if args.check:
+        if not args.out.is_file():
+            print(f"MISSING: {args.out}", file=sys.stderr)
+            return 1
+        existing = args.out.read_text(encoding="utf-8")
+        if existing != rendered:
+            print(f"STALE: {args.out} — re-run tools/alex-roster/generate_model_cards.py", file=sys.stderr)
+            return 1
+        print(f"OK {args.out} is up-to-date ({doc['total_public_models']} public model cards)")
+        return 0
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(rendered, encoding="utf-8")
+    print(f"Wrote {doc['total_public_models']} Open Intelligence model cards -> {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
