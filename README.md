@@ -163,7 +163,24 @@ python3 tools/alex-roster/generate_litellm_pricing.py --format open-json
 
 ## Use It Today
 
-### 1. Self-Host on Consumer GPUs (1 Command, Zero Obligation)
+### 1. Start in Seconds with `alex` CLI (Automagik ID → `omp`, `claude`, or `dsh`)
+
+Sign in via **Automagik ID** (`https://id.automagik.si`), receive your token, pick your favorite coding harness (`omp`, `claude`, or `dsh`), and start coding immediately on zero-waste **`alex-free`** or **`alex`** — no forms, no friction:
+
+```bash
+uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/alex-cli" alex
+```
+
+Or preview the exact launch command without starting:
+```bash
+./tools/alex-cli/alex --harness omp --model alex-free --dry-run
+./tools/alex-cli/alex --harness claude --model alex-code --dry-run
+./tools/alex-cli/alex --harness dsh --model alex --dry-run
+```
+
+> **Progressive, user-owned profile (`alex profile`):** Starts asking nothing beyond sign-in, optionally adds name + avatar, and can gently remember helpful context as you talk naturally with Alex via Automagik — always inspectable, editable, pausable, and permanently private (*never shared to Commons*). See [`tools/alex-cli/`](tools/alex-cli/README.md) and [`commons/profile/`](commons/profile/README.md).
+
+### 2. Self-Host on Consumer GPUs (1 Command, Zero Obligation)
 
 ```bash
 git clone https://github.com/automagik-si/alexandria.git && cd alexandria
@@ -175,7 +192,7 @@ Preview the exact launch command without starting:
 ./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv --dry-run
 ```
 
-### 2. Call the Live OpenAI-Compatible Endpoint (`https://llm.automagik.si/v1`)
+### 3. Call the Live OpenAI-Compatible Endpoint (`https://llm.automagik.si/v1`)
 
 ```bash
 curl https://llm.automagik.si/v1/chat/completions \
@@ -188,19 +205,19 @@ curl https://llm.automagik.si/v1/chat/completions \
 ```
 *(Swap `"model": "alex"` for `"alex-free"`, `"alex-fast"`, `"alex-swarm"`, `"alex-voice"`, `"alex-vision"`, `"alex-cx"`, `"alex-code"`, `"alex-translate"`, `"alex-cyber-red"`, or `"alex-cyber-blue"`.)*
 
-### 3. Watch Live GPU `/metrics` With Zero Prometheus (`vllm-scope`)
+### 4. Watch Live GPU `/metrics` With Zero Prometheus (`vllm-scope`)
 
 ```bash
 uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/vllm-scope" \
   vllm-scope http://127.0.0.1:8000
 ```
 
-### 4. Audit & Verify Every Single Invariant Locally
+### 5. Audit & Verify Every Single Invariant Locally
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
 ```
-Runs all `16` unit tests (`tools/alex-roster`, `cognition/decide`, `commons/pii`), validates all `8` canonical JSON feeds and `14` scroll paths, checks LiteLLM + `/open.json` emission, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
+Runs all `22` unit tests (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `commons/pii`), validates all `8` canonical JSON feeds and `17` scroll paths, checks LiteLLM + `/open.json` emission, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
 
 ---
 
@@ -215,7 +232,7 @@ Runs all `16` unit tests (`tools/alex-roster`, `cognition/decide`, `commons/pii`
 
 ### Qwen4-35B-A3B on Desk Hardware (`2× RTX 4060 Ti 16GB`, Ada SM89, No P2P)
 
-Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0.0`, `llama.cpp`) with Q4+ weights only, `reasoning_effort=high`, `<= 200 ms` `nvidia-smi` telemetry, full-context admission proofs, and multi-agent Realism-Bench v2.0 swarm runs:
+Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0.0`, `llama.cpp`) with Q4+ weights only, `reasoning_effort=high`, `<= 200 ms` `nvidia-smi` telemetry, full-context admission proofs, and multi-agent [Realism Mark](https://realism.automagik.si) v2.0 swarm runs:
 
 | Profile & Engine | KV Cache | Context × Slots | Spec / Architecture | 1-Stream | Peak Aggregate | Highlights | Recipe |
 |---|---|---|---:|---:|---:|---|---|
@@ -223,7 +240,7 @@ Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0
 | **`sglang-131k-nvfp4-s32`** (SGLang NVFP4) | **Pure BF16 KV** | `131K` (`32` seqs) | TP2 NVFP4 + BF16 Mamba | 63.3 / 61.0 | **`588.63 tok/s`** (`588.8` pk @ `c=32`) | Zero KV quant record (`+67.8%` vs Inkling-2-Mini-Prime) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | **`strata-w24-batch48`** *(27-line patch)* | `Q4_0` KV (`393K`) | `8K × 48` | `WINDOW_MAX_T=24` + `NTILES=3` | 144.4 tok/s | **`585.56 tok/s` pk** (`407.5` E2E @ `c=48`) | `+63.1%` over vanilla `w8`, `100%` experts in VRAM | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | **`strata-w16-batch32`** (Strata stock flag) | `Q4_0` KV (`524K`) | `16K × 32` | `WINDOW_MAX_T=16` adaptive | **144.4 tok/s** | **`560.1 tok/s` pk** (`419.1` E2E @ `c=32`) | Adaptive `c=1` MTP ↔ `c=32` (`+56%` vs `w8`) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **`strata-swarm-6x131k-pipedmtp`** (Strata `v0.2.28`) | `Q4_0` KV (`786K` + `12G` RAM) | **`131K × 6`** | `PIPED_MTP=1` Zero-Compaction | **124.4 tok/s** | **`300.41 tok/s`** (`292.9` live 5-slot, `328K` KV!) | **41.6m** Realism-Bench v2.0 PASS (`207.7 FPS`, `$0.020`) | [Recipe Card](models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) |
+| **`strata-swarm-6x131k-pipedmtp`** (Strata `v0.2.28`) | `Q4_0` KV (`786K` + `12G` RAM) | **`131K × 6`** | `PIPED_MTP=1` Zero-Compaction | **124.4 tok/s** | **`300.41 tok/s`** (`292.9` live 5-slot, `328K` KV!) | **41.6m** Realism Mark v2.0 PASS (`207.7 FPS`, `$0.020`) | [Recipe Card](models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) |
 | **`sglang-swarm-vision-hicache-s16`** (SGLang) | FP8 (`87K`+`354K` RAM) | **`80K` (`16` seqs)** | **Native Vision** + Host-Only Mamba + `LPM` | 62.0 tok/s | **`255.5 tok/s`** live swarm | **5× 720p PNGs in `13.10 s`** (`1,033 MiB` free), `89.1%` cache | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | **`strata-262k-mtp-pipe2`** *(default)* | **Pure FP16 KV** | **`262K` × 1** | Native `Q4_0` MTP + 2-stage pipe | **127.2 / 108.2** *(145.4 pk)* | **127.24 tok/s** (`205.4` code edit) | `262K` admission PASS (`2,500 / 1,532 MiB` free) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | `tqLLM 2.0.0` (`--split layer --split-at 20`) | FP16 / GGUF | `262K` (`16×16K`) | Flash-Next greedy MTP + `40.5K` vocab | **149.28** *(JSON `temp=0`)* | `211.41 tok/s` (`c=16`) | `0.35 s` 48K cache reuse; `40.8 tok/s` @ `temp=1.0` | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
@@ -253,11 +270,11 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 | **1** | **Alex Catalog & Fair Economics** | [`alex-catalog.json`](alex-catalog.json) · [`catalog/`](catalog/README.md) · [`tools/alex-roster/`](tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md) |
 | **2** | **Scrolls (GPU Recipes & Negative Results)** | [`recipes.json`](recipes.json) · [`gpu-economics.json`](gpu-economics.json) · [`models/`](models/qwen4/README.md) · [`scrolls/warnings/`](scrolls/warnings/README.md) |
 | **3** | **Cognition & Understanding the Past** | [`cognition/`](cognition/README.md) · [`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py) |
-| **4** | **Commons, Consent & Brazilian PII Scrubber** | [`commons/consent/`](commons/consent/README.md) · [`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) · [`commons/datasets/`](commons/datasets/README.md) |
-| **5** | **Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) |
+| **4** | **Commons, Consent, Profile & PII Scrubber** | [`commons/consent/`](commons/consent/README.md) · [`commons/profile/`](commons/profile/README.md) · [`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) · [`commons/datasets/`](commons/datasets/README.md) |
+| **5** | **Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) · [Realism Mark](https://realism.automagik.si) |
 | **6** | **Sustainability & 2× Carbon Ledger** | [`sustainability/carbon-policy.md`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) |
-| **7** | **Runtime, Dynamic Pools & Canaries** | [`runtime/`](runtime/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) |
-| **8** | **Calm Botanical Brand & Web Tokens** | [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/brand/README.md`](web/brand/README.md) |
+| **7** | **Runtime, `alex` CLI, Pools & Canaries** | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/`](runtime/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) |
+| **8** | **Calm Brand, Web Tokens & GPU Calculator** | [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/calculator/`](web/calculator/README.md) |
 | **9** | **Master Index, CI & Mirroring** | [`scrolls.json`](scrolls.json) · [`llms.txt`](llms.txt) · [`scripts/verify-all.py`](scripts/verify-all.py) · [`scripts/privacy-check.py`](scripts/privacy-check.py) · [`scripts/mirror-release.sh`](scripts/mirror-release.sh) |
 
 ---

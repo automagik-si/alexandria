@@ -125,6 +125,30 @@
       "path": "web/brand/tokens.json",
       "status": "active_spec",
       "format": "json"
+    },
+    {
+      "id": "scroll:web/gpu-calculator@1",
+      "area": "web",
+      "title": "GPU Rent-vs-Buy & Payback Calculator (worthit v1.1 Importer)",
+      "path": "web/calculator/README.md",
+      "status": "live_verified",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:runtime/alex-cli@1",
+      "area": "runtime",
+      "title": "Alex CLI Wrapper (Automagik ID Login, Harness Launcher & Living Profile)",
+      "path": "tools/alex-cli/README.md",
+      "status": "tested_reference",
+      "format": "markdown"
+    },
+    {
+      "id": "scroll:commons/progressive-profile@1",
+      "area": "commons",
+      "title": "Progressive Community Onboarding & User-Owned Living Profile Contract",
+      "path": "commons/profile/README.md",
+      "status": "active_policy",
+      "format": "markdown"
     }
   ]
 }

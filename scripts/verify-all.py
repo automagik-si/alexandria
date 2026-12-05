@@ -32,6 +32,7 @@ CANONICAL_JSON_FILES = [
 
 TEST_DIRS = [
     "tools/alex-roster",
+    "tools/alex-cli",
     "cognition/decide",
     "commons/pii",
 ]

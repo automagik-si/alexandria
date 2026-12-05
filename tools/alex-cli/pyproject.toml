@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alex-cli"
+version = "0.1.0"
+description = "Login to Alex via Automagik ID, manage your living user-owned profile, and launch omp, Claude Code, or DSH wired to https://llm.automagik.si/v1."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+alex = "alex_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["alex_cli*"]

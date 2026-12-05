@@ -12,7 +12,7 @@ Any challenger model in [`../alex-catalog.json`](../alex-catalog.json) (e.g., `C
    - Must meet or exceed `min_per_stream_tps`, `max_ttft_ms`, and `max_wh_per_1m` on our real target pool hardware (`5090`, `CMP 170HX 64GB`, `PRO 6000 Max-Q`, `2× 4060 Ti 16GB`).
    - Must pass all 3 deterministic health canaries in [`../canaries.json`](../canaries.json).
 2. **Held-Out Intelligence Score Gate:**
-   - Must beat the incumbent on the role's held-out evaluation suite (including multi-agent **Realism-Bench v2.0** runs via `https://llm.automagik.si/v1` for coding/swarm roles, **SecEval / Cyber-10** for `alex-cyber-red` / `alex-cyber-blue`, **PT-BR + EN human naturalness** for `alex-cx`, and **1-NED document accuracy** for `alex-ocr`).
+   - Must beat the incumbent on the role's held-out evaluation suite (including multi-agent **Realism Mark v2.0** runs via `https://llm.automagik.si/v1` for coding/swarm roles, **SecEval / Cyber-10** for `alex-cyber-red` / `alex-cyber-blue`, **PT-BR + EN human naturalness** for `alex-cx`, and **1-NED document accuracy** for `alex-ocr`).
    - Must carry a verified permissive license from `license_policy.public_billing_allowlist` (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`).
 
 ## Current Status
