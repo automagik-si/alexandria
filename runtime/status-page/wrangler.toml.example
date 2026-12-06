@@ -2,12 +2,12 @@ name = "automagik-status-edge"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 
-[triggers]
-crons = ["* * * * *"]
-
 routes = [
   { pattern = "status.automagik.si", custom_domain = true }
 ]
+
+[triggers]
+crons = ["* * * * *"]
 
 [[kv_namespaces]]
 binding = "STATUS_KV"
