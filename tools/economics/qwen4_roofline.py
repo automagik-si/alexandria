@@ -63,6 +63,111 @@ CALIBRATION_ANCHORS: tuple[dict[str, Any], ...] = (
     },
 )
 
+LIVE_DATACENTER_RECEIPTS: tuple[dict[str, Any], ...] = (
+    {
+        "id": "a100-sxm4-80gb-nvfp4-bf16kv",
+        "name": "1x NVIDIA A100-SXM4-80GB (NVFP4 SM80 W4A16 + Pure BF16 KV)",
+        "model": "Qwen/Qwen4-35B-A3B",
+        "evidence_state": "live_verified",
+        "measured_at_utc": "2026-12-06T13:51:43Z",
+        "workload": "mixed_1024in_384out_unique_prompts_temp1_200ms_watts",
+        "precision": "w4a16",
+        "kv_dtype": "bf16",
+        "dph_spot_usd": 0.485,
+        "dph_all_in_usd": 0.594,
+        "c1_per_user_decode_tok_s": 104.5,
+        "c1_ttft_p50_ms": 159.8,
+        "peak_concurrency": 141,
+        "ok_ratio": "141/141",
+        "peak_kv_usage_pct": 60.0,
+        "agg_output_tok_s": 2210.0,
+        "agg_total_tok_s": 9706.6,
+        "per_user_decode_tok_s_p50": 20.5,
+        "avg_power_w": 375.01,
+        "wh_per_1m_output": 47.14,
+        "wh_per_1m_total": 10.73,
+        "usd_per_1m_output_spot": 0.0610,
+        "usd_per_1m_total_spot": 0.0139,
+        "usd_per_1m_output_all_in": 0.0747,
+        "notes": "Beats 1x RTX PRO 6000 FP8 (1,984 out tok/s @ $1.80/h) at ~1/3 hourly rent; 1.23M KV tokens across 141 slots.",
+    },
+    {
+        "id": "b200-180gb-fp8-bf16kv",
+        "name": "1x NVIDIA B200 180GB (FP8 Native SM100 + Pure BF16 KV)",
+        "model": "Qwen/Qwen4-35B-A3B",
+        "evidence_state": "live_verified",
+        "measured_at_utc": "2026-12-06T13:54:40Z",
+        "workload": "mixed_1024in_384out_unique_prompts_temp1_200ms_watts",
+        "precision": "fp8",
+        "kv_dtype": "bf16",
+        "dph_spot_usd": 5.005,
+        "c1_per_user_decode_tok_s": 314.6,
+        "c1_ttft_p50_ms": 37.1,
+        "peak_concurrency": 256,
+        "ok_ratio": "256/256",
+        "peak_kv_usage_pct": 42.0,
+        "agg_output_tok_s": 8767.0,
+        "agg_total_tok_s": 38507.7,
+        "per_user_decode_tok_s_p50": 45.1,
+        "avg_power_w": 954.11,
+        "wh_per_1m_output": 30.23,
+        "wh_per_1m_total": 6.88,
+        "usd_per_1m_output_spot": 0.1586,
+        "usd_per_1m_total_spot": 0.0361,
+        "notes": "SGLang 1.0.0 + FlashInfer TRT-LLM SM100; 3.20M KV tokens (368 slots).",
+    },
+    {
+        "id": "b200-180gb-nvfp4-bf16kv",
+        "name": "1x NVIDIA B200 180GB (NVFP4 Native SM100 + Pure BF16 KV)",
+        "model": "Qwen/Qwen4-35B-A3B",
+        "evidence_state": "live_verified",
+        "measured_at_utc": "2026-12-06T13:59:54Z",
+        "workload": "mixed_1024in_384out_unique_prompts_temp1_200ms_watts",
+        "precision": "nvfp4",
+        "kv_dtype": "bf16",
+        "dph_spot_usd": 5.005,
+        "c1_per_user_decode_tok_s": 330.8,
+        "c1_ttft_p50_ms": 33.1,
+        "peak_concurrency": 256,
+        "ok_ratio": "256/256",
+        "peak_kv_usage_pct": 38.0,
+        "agg_output_tok_s": 10151.6,
+        "agg_total_tok_s": 44707.1,
+        "per_user_decode_tok_s_p50": 51.9,
+        "avg_power_w": 942.78,
+        "wh_per_1m_output": 25.80,
+        "wh_per_1m_total": 5.86,
+        "usd_per_1m_output_spot": 0.1370,
+        "usd_per_1m_total_spot": 0.0311,
+        "notes": "SGLang 1.0.0 + FlashInfer TRT-LLM SM100 FP4; 3.55M KV tokens (409 slots).",
+    },
+    {
+        "id": "b200-180gb-nvfp4-fp8kv",
+        "name": "1x NVIDIA B200 180GB (NVFP4 Native SM100 + FP8 KV)",
+        "model": "Qwen/Qwen4-35B-A3B",
+        "evidence_state": "live_verified",
+        "measured_at_utc": "2026-12-06T14:01:54Z",
+        "workload": "mixed_1024in_384out_unique_prompts_temp1_200ms_watts",
+        "precision": "nvfp4",
+        "kv_dtype": "fp8",
+        "dph_spot_usd": 5.005,
+        "c1_per_user_decode_tok_s": 322.8,
+        "c1_ttft_p50_ms": 31.5,
+        "peak_concurrency": 256,
+        "ok_ratio": "256/256",
+        "peak_kv_usage_pct": 38.0,
+        "agg_output_tok_s": 10814.2,
+        "agg_total_tok_s": 47499.4,
+        "per_user_decode_tok_s_p50": 56.0,
+        "avg_power_w": 925.08,
+        "wh_per_1m_output": 23.76,
+        "wh_per_1m_total": 5.41,
+        "usd_per_1m_output_spot": 0.1286,
+        "usd_per_1m_total_spot": 0.0293,
+        "notes": "47.5k total tok/s and 5.41 Wh/1M total tokens on a single GPU; 6.89M KV tokens (409 slots). Mixed 1024-in/384-out uncached prefill+decode sits ~2.0-2.6x below decode-only steady roofline.",
+    },
+)
+
 CANDIDATE_CATALOG: tuple[tuple[Any, ...], ...] = (
     ("NVIDIA B200 180GB (NVFP4+BF16KV)", "nvfp4", 180, 8.0, 9000, 1000, 4.11, 5.50, "bf16", 1.0, 1.0, 1),
     ("NVIDIA B200 180GB (NVFP4+FP8KV)", "nvfp4", 180, 8.0, 9000, 1000, 4.11, 5.50, "fp8", 1.0, 1.0, 1),
@@ -221,6 +326,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--table", action="store_true", help="Print projected table for all candidate GPUs")
     p.add_argument("--calibrate", action="store_true", help="Verify fit against live_verified silicon anchors")
+    p.add_argument("--receipts", action="store_true", help="Print live_verified datacenter silicon receipts (A100 SXM4 80GB, B200 180GB)")
     p.add_argument("--name")
     p.add_argument("--precision", default="nvfp4", choices=["nvfp4", "mxfp4", "w4a16", "fp8"])
     p.add_argument("--kv", default="bf16", choices=["bf16", "fp8"])
@@ -234,6 +340,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--attn-bonus", type=float, default=1.0)
     p.add_argument("--tp", type=int, default=1)
     args = p.parse_args(argv)
+
+    if args.receipts:
+        print(json.dumps(list(LIVE_DATACENTER_RECEIPTS), indent=2))
+        return 0
 
     if args.calibrate:
         rows = calibrate()
