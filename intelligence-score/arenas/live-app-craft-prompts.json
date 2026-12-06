@@ -1,0 +1,48 @@
+{
+  "schema_version": "arena-prompt-deck.v1",
+  "updated_at": "2026-12-06",
+  "arena_id": "live-app-craft",
+  "title": "Live App Craft (Useful Offline Web Tools · EN + PT-BR)",
+  "modality": "sandboxed_web_ab",
+  "license": "CC-BY-4.0",
+  "description": "Blind A/B arena of self-contained, zero-CDN, single-file interactive web tools that real humans can immediately open and use offline — judged on real utility, accessibility, calm visual craft, and zero broken interactions.",
+  "judging_rubric_for_humans": "Actually click and try both interactive tools side by side. Which one works cleanly, feels thoughtful, and would you genuinely keep using?",
+  "items": [
+    {
+      "item_id": "app-en-breathing-timer-01",
+      "lang": "en",
+      "context_label": "Wellbeing · Calm guided breathing timer",
+      "prompt_text": "Build a single-file offline HTML/CSS/JS breathing pacer supporting Box Breathing (4-4-4-4) and 4-7-8 calm modes, with a smooth expanding visual circle, start/pause/reset buttons, cycle counter, keyboard Space toggle, and accessible live-region announcements. Zero external CDN dependencies."
+    },
+    {
+      "item_id": "app-en-debt-payoff-02",
+      "lang": "en",
+      "context_label": "Personal finance · Debt snowball vs avalanche planner",
+      "prompt_text": "Build a single-file offline HTML/CSS/JS calculator where a user can enter up to 5 debts (name, balance, APR, minimum payment) plus an extra monthly budget, and instantly compare total interest paid and debt-free month between Snowball and Avalanche with a clean SVG payoff curve. Zero external CDN dependencies."
+    },
+    {
+      "item_id": "app-en-energy-cost-03",
+      "lang": "en",
+      "context_label": "Sustainability · Home appliance kWh & CO2 calculator",
+      "prompt_text": "Build a single-file offline HTML/CSS/JS home electricity & carbon estimator where a user selects or adds appliances (watts, hours/day, local price per kWh, and grid intensity gCO2e/kWh) and sees monthly kWh, monthly cost, and yearly kg CO2e with clean visual bars. Zero external CDN dependencies."
+    },
+    {
+      "item_id": "app-ptbr-orcamento-familiar-01",
+      "lang": "pt-br",
+      "context_label": "Finanças pessoais · Planejador simples de orçamento mensal",
+      "prompt_text": "Crie uma ferramenta interativa offline em um único arquivo HTML/CSS/JS em português (R$) para organizar renda mensal e despesas por categoria (moradia, alimentação, transporte, saúde, reserva), mostrando saldo restante, gráfico SVG claro de proporções e aviso gentil se os gastos passarem da renda. Sem dependências externas ou CDN."
+    },
+    {
+      "item_id": "app-ptbr-remedio-horarios-02",
+      "lang": "pt-br",
+      "context_label": "Saúde & cuidado · Organizador visual de horários de remédios",
+      "prompt_text": "Crie uma ferramenta offline em um único arquivo HTML/CSS/JS em português com fonte legível e alto contraste para montar uma rotina diária de medicamentos (nome, dose, intervalo em horas e hora inicial), gerando a linha do tempo de 24h com caixas de conferência e botão de impressão limpa. Sem dependências externas ou CDN."
+    },
+    {
+      "item_id": "app-ptbr-estudo-pomodoro-03",
+      "lang": "pt-br",
+      "context_label": "Aprendizado · Temporizador de estudo focado e acessível",
+      "prompt_text": "Crie um temporizador de estudos offline em um único arquivo HTML/CSS/JS em português com ciclos configuráveis (foco, pausa curta, pausa longa), lista simples de tarefas da sessão, anel de progresso SVG, aviso sonoro suave via Web Audio API (com botão mudo) e atalhos de teclado. Sem dependências externas ou CDN."
+    }
+  ]
+}

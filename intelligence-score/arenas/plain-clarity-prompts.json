@@ -1,0 +1,72 @@
+{
+  "schema_version": "arena-prompt-deck.v1",
+  "updated_at": "2026-12-06",
+  "arena_id": "plain-clarity",
+  "title": "Plain Clarity (Zero Slop · EN + PT-BR)",
+  "modality": "text_ab",
+  "license": "CC-BY-4.0",
+  "description": "Humanitarian bilingual everyday questions judged blind by verified humans on clarity, honesty, warmth, and zero filler slop — measuring whether an open model actually helps ordinary people understand health, money, rights, and daily decisions.",
+  "judging_rubric_for_humans": "Which answer would you rather receive when you actually need help? Prefer clear, calm, honest, jargon-free guidance over padded corporate filler.",
+  "items": [
+    {
+      "item_id": "clarity-en-lab-result-01",
+      "lang": "en",
+      "context_label": "Health literacy · Understanding a routine blood test",
+      "prompt_text": "My routine blood test says my HbA1c is 6.0% and I feel anxious waiting for my doctor's call next week. Explain in plain English what HbA1c measures, what 6.0% generally means without diagnosing me, and 3 calm questions I can bring to my doctor."
+    },
+    {
+      "item_id": "clarity-en-compound-debt-02",
+      "lang": "en",
+      "context_label": "Personal finance · Escaping high-interest card debt",
+      "prompt_text": "I owe $2,400 on a credit card at 28% APR and $900 on a store card at 22% APR, and I have $150 extra per month after minimums. Explain clearly how the avalanche and snowball methods differ for my exact numbers and help me pick without lecturing me."
+    },
+    {
+      "item_id": "clarity-en-tenant-repair-03",
+      "lang": "en",
+      "context_label": "Everyday rights · Writing a firm, polite repair notice",
+      "prompt_text": "My apartment sink has leaked for 10 days after two verbal reminders to my landlord. Help me write a short, respectful, dated message that documents the issue clearly without escalating unnecessarily."
+    },
+    {
+      "item_id": "clarity-en-solar-kwh-04",
+      "lang": "en",
+      "context_label": "Energy & sustainability · Understanding an electricity bill",
+      "prompt_text": "Explain the difference between a kilowatt (kW) and a kilowatt-hour (kWh) using an everyday kitchen example, and show why running a 1,500 W space heater for 4 hours costs more than running a 10 W LED bulb for a whole week."
+    },
+    {
+      "item_id": "clarity-en-scam-sms-05",
+      "lang": "en",
+      "context_label": "Digital safety · Spotting a phishing delivery text",
+      "prompt_text": "My older parent just got a text saying 'Your parcel is held at customs, pay $2.49 at track-fast-post.biz within 2 hours or it returns.' Give me 4 simple rules I can share with them in two minutes so they spot these safely without feeling scared of their phone."
+    },
+    {
+      "item_id": "clarity-ptbr-exame-glicemia-01",
+      "lang": "pt-br",
+      "context_label": "Saúde no dia a dia · Entendendo um exame de rotina",
+      "prompt_text": "Meu exame de sangue veio com hemoglobina glicada (HbA1c) de 6,0% e minha consulta é só na semana que vem. Explique em português simples o que esse exame mede, o que 6,0% costuma indicar sem dar diagnóstico, e 3 perguntas objetivas para levar ao médico."
+    },
+    {
+      "item_id": "clarity-ptbr-pix-golpe-02",
+      "lang": "pt-br",
+      "context_label": "Segurança digital · Proteção contra golpe do Pix",
+      "prompt_text": "Minha tia recebeu uma mensagem de um número novo dizendo ser o filho dela pedindo um Pix urgente porque trocou de celular. Explique de forma calma e direta 4 passos práticos para confirmar se é golpe e o que fazer imediatamente caso alguém já tenha enviado o Pix (MED)."
+    },
+    {
+      "item_id": "clarity-ptbr-juros-rotativo-03",
+      "lang": "pt-br",
+      "context_label": "Finanças pessoais · Saindo do rotativo do cartão",
+      "prompt_text": "Estou com R$ 1.800 no cartão de crédito e não consigo pagar a fatura inteira este mês. Explique sem enrolação a diferença entre pagar só o mínimo (rotativo) e negociar um parcelamento com juros menores, e 3 cuidados antes de aceitar qualquer acordo."
+    },
+    {
+      "item_id": "clarity-ptbr-garantia-produto-04",
+      "lang": "pt-br",
+      "context_label": "Direitos do consumidor · Produto com defeito",
+      "prompt_text": "Comprei um eletrodoméstico há 45 dias e ele parou de funcionar; a loja disse que a garantia deles era só de 7 dias. Explique de forma simples o que diz a regra geral de garantia legal no Brasil (CDC) e escreva uma mensagem curta e educada para eu enviar ao atendimento."
+    },
+    {
+      "item_id": "clarity-ptbr-conta-luz-05",
+      "lang": "pt-br",
+      "context_label": "Energia no cotidiano · Entendendo kWh na conta de luz",
+      "prompt_text": "Explique a diferença entre Watt (W) e quilowatt-hora (kWh) usando o chuveiro elétrico de 5.500 W e uma geladeira moderna, mostrando de forma simples quanto custam 15 minutos de banho quente por dia com energia a R$ 0,90/kWh."
+    }
+  ]
+}

@@ -42,6 +42,8 @@ CANONICAL_JSON_FILES = [
     "intelligence-score/quant_benchmarks.json",
     "intelligence-score/frontier-landscape.json",
     "intelligence-score/open-benchmarks-platform-spec.json",
+    "intelligence-score/arenas/plain-clarity-prompts.json",
+    "intelligence-score/arenas/live-app-craft-prompts.json",
     "intelligence-score/alex-bench.json",
     "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",
     "intelligence-score/cluster-capacity/2026-12-06-radix-cache-proof.json",
@@ -219,6 +221,16 @@ def main() -> int:
             "intelligence-score/benchmark_trace_contract.py",
             "validate",
             "intelligence-score/quant_benchmarks.json",
+        ],
+    )
+    run_step(
+        "Validate Open Human Arena humanitarian prompt decks (realism-bench schema + bilingual anti-leak)",
+        [
+            sys.executable,
+            "intelligence-score/arena_manifest_builder.py",
+            "validate-deck",
+            "intelligence-score/arenas/plain-clarity-prompts.json",
+            "intelligence-score/arenas/live-app-craft-prompts.json",
         ],
     )
     run_step("Fail-closed public privacy check", [sys.executable, "scripts/privacy-check.py"])
