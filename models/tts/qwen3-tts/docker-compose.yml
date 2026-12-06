@@ -1,0 +1,83 @@
+services:
+  # Public Commercial Apache-2.0 Profile 1: Qwen/Qwen3-TTS-12Hz-1.7B-Base (PT-BR + EN)
+  qwen3-tts:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_SPERO: "0"
+        INSTALL_FLASH_ATTN: "${INSTALL_FLASH_ATTN:-0}"
+    image: alexandria/alex-tts-qwen3:latest
+    container_name: alex-tts-qwen3
+    restart: unless-stopped
+    ports:
+      - "${QWEN3_TTS_PORT:-8100}:8100"
+    environment:
+      ALEX_TTS_MODEL_ID: "alex-tts-qwen3"
+      TTS_BACKEND: "${TTS_BACKEND:-qwen3_tts}"
+      TTS_MODEL_PATH: "${TTS_MODEL_PATH:-Qwen/Qwen3-TTS-12Hz-1.7B-Base}"
+      TTS_DEVICE: "${TTS_DEVICE:-cuda:0}"
+      TTS_PORT: "8100"
+      QWEN3_ATTN_IMPL: "${QWEN3_ATTN_IMPL:-sdpa}"
+      ALEX_VOICES_FILE: "${ALEX_VOICES_FILE:-/voices/voices.json}"
+      HF_HOME: "/cache/huggingface"
+      HF_TOKEN: "${HF_TOKEN:-}"
+    volumes:
+      - huggingface_cache:/cache/huggingface
+      - "${ALEX_VOICES_HOST_DIR:-./voices}:/voices:ro"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8100/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # Public Commercial Apache-2.0 Profile 2: cloud0day3/spero-1 (#1 Design Arena EN)
+  spero-1:
+    profiles: ["spero"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_SPERO: "1"
+        INSTALL_FLASH_ATTN: "${INSTALL_FLASH_ATTN:-0}"
+    image: alexandria/alex-tts-spero1:latest
+    container_name: alex-tts-spero1
+    restart: unless-stopped
+    ports:
+      - "${SPERO1_TTS_PORT:-8101}:8101"
+    environment:
+      ALEX_TTS_MODEL_ID: "alex-tts-spero1"
+      TTS_BACKEND: "spero1"
+      TTS_MODEL_PATH: "${SPERO_MODEL_PATH:-cloud0day3/spero-1}"
+      SPERO_BASE_MODEL: "${SPERO_BASE_MODEL:-Qwen/Qwen3-TTS-12Hz-1.7B-Base}"
+      SPERO_QUALITY: "${SPERO_QUALITY:-fast}"
+      TTS_DEVICE: "${TTS_DEVICE:-cuda:0}"
+      TTS_PORT: "8101"
+      HF_HOME: "/cache/huggingface"
+      HF_TOKEN: "${HF_TOKEN:-}"
+    volumes:
+      - huggingface_cache:/cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8101/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+volumes:
+  huggingface_cache:

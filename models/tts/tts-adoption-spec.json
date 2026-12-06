@@ -1,0 +1,402 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "name": "alexandria-tts-adoption-spec",
+  "audit_date": "2026-12-06",
+  "audit_source": "Live HuggingFace Hub API (/api/models, /tree/main, config.json, LICENSE, README.md)",
+  "honesty_policy": {
+    "unmeasured_tag": "projected_unmeasured",
+    "note": "All Alexandria GPU latencies, throughputs, and costs remain tagged projected_unmeasured until measured on real GPU hardware with models/tts/tts_bench.py and committed as verifiable receipts."
+  },
+  "license_separation_policy": {
+    "public_commercial_allowlist": [
+      "apache-2.0",
+      "mit",
+      "bsd-2-clause",
+      "bsd-3-clause",
+      "cc-by-4.0"
+    ],
+    "non_commercial_or_hosted_restricted_behavior": "internal_demo_only_fail_closed",
+    "synthetic_training_prohibition": "Never use FishAudio (fishaudio/drama-3, drama-3-int4, s2-pro, openaudio-s1-mini, fish-speech-1.5) outputs to generate training datasets for public Alex voices.",
+    "public_voice_ownership_rule": "Own signature Alex PT-BR and EN voices strictly via consented raw human voice-actor recordings with explicit commercial contract."
+  },
+  "wire_contract": {
+    "protocol": "openai_audio_speech_v1",
+    "endpoints": {
+      "speech": "POST /v1/audio/speech",
+      "models": "GET /v1/models",
+      "health": "GET /health",
+      "metrics": "GET /metrics"
+    },
+    "request_fields": {
+      "required": ["model", "input"],
+      "optional": [
+        "voice",
+        "response_format",
+        "speed",
+        "stream",
+        "language",
+        "instructions",
+        "reference_audio_id"
+      ],
+      "response_formats": ["pcm", "wav", "opus", "mp3"],
+      "default_response_format": "pcm",
+      "default_sample_rate_hz": 24000,
+      "pcm_encoding": "pcm_s16le_mono_24000hz",
+      "speed_range": [0.25, 4.0]
+    },
+    "streaming_transport": {
+      "transfer_encoding": "chunked",
+      "recommended_first_chunk_ms": 80,
+      "barge_in_cancellation": "Client TCP/HTTP stream abort cancels server-side generation immediately."
+    },
+    "telemetry_headers": [
+      "X-Alex-TTS-Model",
+      "X-Alex-License-Scope",
+      "X-Alex-Commercial-Allowed",
+      "X-Alex-Sample-Rate",
+      "X-Alex-TTFA-Ms"
+    ]
+  },
+  "models": [
+    {
+      "alex_model_id": "alex-tts-qwen3",
+      "track": "public_commercial_apache2",
+      "catalog_alignment": {
+        "voice_pipeline_spec_stage": "text_to_speech_public_track",
+        "catalog_status": "wave2_public_replacement_path",
+        "emit_to_public_litellm_when_live": true
+      },
+      "hf_repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "hf_verified_at": "2026-12-06",
+      "hf_last_modified": "2026-01-23T05:25:33.000Z",
+      "license": "apache-2.0",
+      "license_scope": "public-commercial-apache-2.0",
+      "public_commercial_eligible": true,
+      "hosted_service_allowed": true,
+      "architecture": {
+        "model_type": "qwen3_tts",
+        "architectures": ["Qwen3TTSForConditionalGeneration"],
+        "speech_tokenizer": "qwen3_tts_tokenizer_12hz",
+        "codec_frame_rate_hz": 12.5,
+        "num_quantizers": 16,
+        "sample_rate_hz": 24000,
+        "speaker_encoder_dim": 2048,
+        "total_params": 1928677440,
+        "weight_dtype": "bfloat16",
+        "weight_size_gb": 3.86
+      },
+      "languages": ["pt-BR", "en", "es", "zh", "ja", "ko", "de", "fr", "ru", "it"],
+      "primary_alex_languages": ["pt-BR", "en"],
+      "capabilities": {
+        "zero_shot_voice_clone": true,
+        "reusable_voice_clone_prompt": true,
+        "instruction_voice_design_via_sibling": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+        "streaming_dual_track": true
+      },
+      "serving_stack": {
+        "primary": "qwen-tts (PyTorch BF16 + FlashAttention-2) wrapped in OpenAI /v1/audio/speech FastAPI adapter",
+        "alternative": "vLLM-Omni (vllm serve Qwen/Qwen3-TTS-12Hz-1.7B-Base --omni)",
+        "recipe_dir": "models/tts/qwen3-tts",
+        "env_profile": "models/tts/qwen3-tts/.env.qwen3-tts-1.7b-pt-en.example"
+      },
+      "upstream_reference_claims": {
+        "status": "upstream_vendor_claim_not_alexandria_receipt",
+        "first_audio_packet_ms": 97,
+        "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+      },
+      "vram_profiles": {
+        "rtx_4060_ti_16gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16",
+          "est_vram_gb": 5.5,
+          "est_max_concurrency": 4,
+          "est_ttfa_p50_ms": 115,
+          "est_rtf": 0.25
+        },
+        "rtx_5090_32gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16",
+          "est_vram_gb": 6.5,
+          "est_max_concurrency": 16,
+          "est_ttfa_p50_ms": 85,
+          "est_rtf": 0.14
+        },
+        "rtx_pro_6000_96gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16",
+          "est_vram_gb": 8.0,
+          "est_max_concurrency": 32,
+          "est_ttfa_p50_ms": 90,
+          "est_rtf": 0.16
+        },
+        "a100_80gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16",
+          "est_vram_gb": 7.5,
+          "est_max_concurrency": 24,
+          "est_ttfa_p50_ms": 95,
+          "est_rtf": 0.18
+        }
+      }
+    },
+    {
+      "alex_model_id": "alex-tts-spero1",
+      "track": "public_commercial_apache2",
+      "catalog_alignment": {
+        "voice_pipeline_spec_stage": "text_to_speech_public_track",
+        "catalog_status": "wave2_public_replacement_path",
+        "emit_to_public_litellm_when_live": true
+      },
+      "hf_repo": "cloud0day3/spero-1",
+      "base_model_repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "base_model_revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "hf_verified_at": "2026-12-06",
+      "hf_last_modified": "2026-12-04T23:14:04.000Z",
+      "license": "apache-2.0",
+      "license_scope": "public-commercial-apache-2.0",
+      "public_commercial_eligible": true,
+      "hosted_service_allowed": true,
+      "architecture": {
+        "model_type": "spero-tts",
+        "architectures": ["SperoTTS"],
+        "codec_frame_rate_hz": 12.5,
+        "sample_rate_hz": 24000,
+        "adapter_size_mb": 462,
+        "adapter_dtype": "float32_lora_over_bf16_base",
+        "total_weight_size_gb": 4.32,
+        "built_in_voices": ["spero-f1", "spero-m1"]
+      },
+      "languages": ["en-US"],
+      "primary_alex_languages": ["en"],
+      "capabilities": {
+        "dpo_grpo_post_trained_en": true,
+        "causal_streaming_triton_graph": true,
+        "dsel_6stream_offline_best_mode": true,
+        "built_in_en_text_normalizer": true
+      },
+      "serving_stack": {
+        "primary": "spero-tts (lossless BF16 Triton single-graph decode) wrapped in OpenAI /v1/audio/speech FastAPI adapter",
+        "recipe_dir": "models/tts/qwen3-tts",
+        "env_profile": "models/tts/qwen3-tts/.env.spero-1-en.example"
+      },
+      "upstream_reference_claims": {
+        "status": "upstream_vendor_claim_not_alexandria_receipt",
+        "streaming_ttfa_ms": 152,
+        "design_arena_rank": 1,
+        "hardware": "NVIDIA Blackwell",
+        "source": "https://huggingface.co/cloud0day3/spero-1"
+      },
+      "vram_profiles": {
+        "rtx_4060_ti_16gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16_fast_stream",
+          "est_vram_gb": 6.5,
+          "est_max_concurrency": 3,
+          "est_ttfa_p50_ms": 180,
+          "est_rtf": 0.30
+        },
+        "rtx_5090_32gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16_fast_stream_or_6stream",
+          "est_vram_gb": 10.5,
+          "est_max_concurrency": 12,
+          "est_ttfa_p50_ms": 145,
+          "est_rtf": 0.18
+        },
+        "rtx_pro_6000_96gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16_6stream_dsel",
+          "est_vram_gb": 14.0,
+          "est_max_concurrency": 24,
+          "est_ttfa_p50_ms": 150,
+          "est_rtf": 0.20
+        },
+        "a100_80gb": {
+          "status": "projected_unmeasured",
+          "quant": "bf16_6stream_dsel",
+          "est_vram_gb": 13.5,
+          "est_max_concurrency": 20,
+          "est_ttfa_p50_ms": 160,
+          "est_rtf": 0.22
+        }
+      }
+    },
+    {
+      "alex_model_id": "alex-tts-fish-demo",
+      "track": "internal_demo_only_non_commercial",
+      "catalog_alignment": {
+        "internal_only_roster_ids": ["alex-tts-pt", "alex-tts-en"],
+        "emit_to_public_litellm_when_live": false,
+        "fail_closed_env_guard": {
+          "required_env": "ALEX_INTERNAL_DEMO_ONLY=1",
+          "forbidden_env": "ALEX_PUBLIC_BILLING=1"
+        }
+      },
+      "hf_repo": "fishaudio/drama-3",
+      "quant_hf_repo": "fishaudio/drama-3-int4",
+      "hf_verified_at": "2026-12-06",
+      "hf_last_modified": "2026-10-29T06:46:37.000Z",
+      "quant_hf_last_modified": "2026-10-14T20:54:33.000Z",
+      "license": "fish-audio-research-license",
+      "license_document": "Fish Audio Community License Agreement v1.0 (2026-10-13)",
+      "license_hosted_service_clause": "Section III(c): Hosted Services are strictly excluded regardless of revenue without a separate written commercial license from Fish Audio.",
+      "license_scope": "internal-demo-non-commercial",
+      "public_commercial_eligible": false,
+      "hosted_service_allowed": false,
+      "architecture": {
+        "model_type": "fish_omni",
+        "architectures": ["FishOmniModel"],
+        "audio_decoder_type": "fish_qwen3_audio_decoder_codebook_mtp",
+        "num_codebooks": 10,
+        "max_speakers": 16,
+        "total_params": 35899643008,
+        "active_params_b": 3.0,
+        "fp8_weight_size_gb": 41.5,
+        "int4_weight_size_gb": 24.0,
+        "sample_rate_hz": 24000
+      },
+      "languages": ["pt", "en", "zh", "es", "ja", "ko", "fr", "de", "80+_total"],
+      "primary_alex_languages": ["pt-BR", "en"],
+      "capabilities": {
+        "multi_speaker_16_tags": true,
+        "inline_emotion_tags": true,
+        "multi_take_editing": true,
+        "zero_shot_voice_clone": true,
+        "streaming_sglang_omni": true
+      },
+      "serving_stack": {
+        "primary": "SGLang-Omni (sgl-omni serve --model-path fishaudio/drama-3[-int4]) behind fail-closed OpenAI /v1/audio/speech guard adapter",
+        "alternative": "vLLM-Omni (vllm serve fishaudio/drama-3 --omni)",
+        "recipe_dir": "models/tts/fishaudio-drama3",
+        "env_profile": "models/tts/fishaudio-drama3/.env.example"
+      },
+      "upstream_reference_claims": {
+        "status": "upstream_vendor_claim_not_alexandria_receipt",
+        "hardware": "1x NVIDIA H200 (SGLang-Omni streaming, Seed-TTS EN)",
+        "c1_ttfa_p50_ms": 88.9,
+        "c1_ttfa_p95_ms": 90.8,
+        "c1_rtf_mean": 0.131,
+        "c16_ttfa_p50_ms": 210.1,
+        "c16_rtf_mean": 0.373,
+        "source": "https://huggingface.co/fishaudio/drama-3"
+      },
+      "vram_profiles": {
+        "rtx_4060_ti_16gb": {
+          "status": "unsupported_insufficient_vram",
+          "note": "Even fishaudio/drama-3-int4 requires ~24 GB weights + KV/vocoder overhead (>=32 GB GPU)."
+        },
+        "rtx_5090_32gb": {
+          "status": "projected_unmeasured",
+          "hf_repo": "fishaudio/drama-3-int4",
+          "quant": "hybrid_w4a16_gptq_marlin",
+          "est_vram_gb": 26.5,
+          "est_max_concurrency": 4,
+          "est_ttfa_p50_ms": 135,
+          "est_rtf": 0.22
+        },
+        "rtx_pro_6000_96gb": {
+          "status": "projected_unmeasured",
+          "hf_repo": "fishaudio/drama-3",
+          "quant": "fp8_moe_bf16_dense",
+          "est_vram_gb": 48.0,
+          "est_max_concurrency": 32,
+          "est_ttfa_p50_ms": 105,
+          "est_rtf": 0.18
+        },
+        "a100_80gb": {
+          "status": "projected_unmeasured",
+          "hf_repo": "fishaudio/drama-3-int4",
+          "quant": "hybrid_w4a16_gptq_marlin_sm80",
+          "note": "Ampere SM80 lacks native FP8 Tensor Cores; use drama-3-int4 (GPTQ-Marlin SM80+).",
+          "est_vram_gb": 29.0,
+          "est_max_concurrency": 16,
+          "est_ttfa_p50_ms": 130,
+          "est_rtf": 0.24
+        }
+      }
+    }
+  ],
+  "audited_sibling_repos": [
+    {
+      "hf_repo": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "license": "apache-2.0",
+      "public_commercial_eligible": true,
+      "weight_size_gb": 3.83,
+      "role": "Instruction-controlled voice design seed generator -> feed into Qwen3-TTS-12Hz-1.7B-Base create_voice_clone_prompt."
+    },
+    {
+      "hf_repo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "license": "apache-2.0",
+      "public_commercial_eligible": true,
+      "weight_size_gb": 3.83,
+      "role": "Pre-packaged multi-speaker Apache-2.0 variant for quick baseline testing."
+    },
+    {
+      "hf_repo": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
+      "license": "apache-2.0",
+      "public_commercial_eligible": true,
+      "weight_size_gb": 1.83,
+      "role": "Ultra-compact Apache-2.0 fallback for edge/low-VRAM nodes."
+    },
+    {
+      "hf_repo": "fishaudio/s2-pro",
+      "license": "fish-audio-research-license",
+      "public_commercial_eligible": false,
+      "weight_size_gb": 11.01,
+      "role": "4.56B Dual-AR FishAudio predecessor (gated non-commercial only; internal reference only)."
+    },
+    {
+      "hf_repo": "fishaudio/openaudio-s1-mini",
+      "license": "cc-by-nc-sa-4.0",
+      "public_commercial_eligible": false,
+      "role": "Legacy FishAudio model (CC-BY-NC-SA-4.0; blocked from public commercial use)."
+    },
+    {
+      "hf_repo": "fishaudio/fish-speech-1.5",
+      "license": "cc-by-nc-sa-4.0",
+      "public_commercial_eligible": false,
+      "role": "Legacy FishAudio 1.5 release (CC-BY-NC-SA-4.0; blocked from public commercial use)."
+    }
+  ],
+  "voice_profile_schema": {
+    "schema_version": "1.0",
+    "purpose": "Consent-verified voice-actor reference profile contract for signature Alex PT-BR and EN public voices.",
+    "required_fields": [
+      "voice_id",
+      "language",
+      "actor_consent_contract_id",
+      "commercial_rights_verified",
+      "synthetic_fishaudio_origin",
+      "sample_rate_hz",
+      "reference_wav_sha256",
+      "reference_transcript"
+    ],
+    "invariants": {
+      "commercial_rights_verified": true,
+      "synthetic_fishaudio_origin": false,
+      "min_reference_duration_s": 3.0,
+      "max_reference_duration_s": 15.0,
+      "recommended_sample_rate_hz": 24000
+    }
+  },
+  "cekura_tts_bench_targets": {
+    "public_realtime_voice_gate": {
+      "ttfa_p50_ms_max": 120.0,
+      "ttfa_p95_ms_max": 180.0,
+      "rtf_p95_max": 0.40,
+      "chunk_jitter_p95_ms_max": 60.0,
+      "barge_in_cancel_p95_ms_max": 50.0,
+      "required_languages": ["pt-BR", "en"],
+      "bilingual_pronunciation_checks": [
+        "ptbr_currency_brl",
+        "ptbr_brazilian_acronyms",
+        "ptbr_natural_cx",
+        "en_currency_and_numbers",
+        "en_technical_acronyms",
+        "en_natural_cx"
+      ]
+    },
+    "voice_pipeline_budget_ref": "cognition/voice/voice-pipeline-spec.json"
+  }
+}
