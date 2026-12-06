@@ -292,6 +292,22 @@
       "path": "web/open-json/open.json",
       "status": "live_verified",
       "format": "json"
+    },
+    {
+      "id": "scroll:cognition/ocr-triage-and-validators@1",
+      "area": "cognition",
+      "title": "Energy-Saving PDF OCR Triage & Brazilian NF-e / Boleto Validators (alex-ocr-triage)",
+      "path": "cognition/ocr/ocr_triage.py",
+      "status": "tested_reference",
+      "format": "python"
+    },
+    {
+      "id": "scroll:commons/distill-consent-gate@1",
+      "area": "commons",
+      "title": "Fail-Closed Commons Distillation, LGPD/PII, Tombstone & Idle-GPU Gate",
+      "path": "commons/distill/distill_pipeline.py",
+      "status": "tested_reference",
+      "format": "python"
     }
   ]
 }

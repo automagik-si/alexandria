@@ -1,6 +1,6 @@
 # Qwen Inference-Engine Quality Ranking (Realism Mark v2.0 Knowledge Loop)
 
-- **Updated (UTC):** `2026-12-06T00:36:14.306977+00:00`
+- **Updated (UTC):** `2026-12-06T00:43:57.373561+00:00`
 - **Source:** [`https://realism.automagik.si/api/v1/leaderboard?suite=2.0`](https://realism.automagik.si/api/v1/leaderboard?suite=2.0) × [`gpu-economics.json`](../gpu-economics.json)
 - **Completed Full `5/5` Runs Ranked:** `1` *(partial runs tracked separately, never mixed into official rankings)*
 

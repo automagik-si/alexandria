@@ -4,8 +4,8 @@
   "license_code": "Apache-2.0",
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
-  "file_count": 41,
-  "bundle_sha256": "55c541741b2ebdcd7a652a1dd4480697bffa47a90e9875a37979ad743df5c458",
+  "file_count": 43,
+  "bundle_sha256": "f92fc02185234108af2337e1925f149245ffdde34e12bb4adb6726ec3980ef1b",
   "files": [
     {
       "path": "LICENSE",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "d7643c6963f9c9020284c54bcbbf894e1ea7b3cf62873f5e38688da9064eb5da",
-      "bytes": 29396
+      "sha256": "b47ce347d82a20b53c712dddbbd30deda259eed72402b75af9d84307526e7b63",
+      "bytes": 29535
     },
     {
       "path": "alex-catalog.json",
@@ -48,6 +48,11 @@
       "bytes": 1637
     },
     {
+      "path": "cognition/ocr/ocr_triage.py",
+      "sha256": "0ba4f2a0453527e6b4d8642818d8395500924c0b5d426c18dd62f0b32d6c09ff",
+      "bytes": 6156
+    },
+    {
       "path": "cognition/past/alex_date.py",
       "sha256": "ab8b3722e38cafc0d815149787c59d08fd63efd45cb7f0d839dfcdb8388a70b6",
       "bytes": 8471
@@ -66,6 +71,11 @@
       "path": "commons/consent/README.md",
       "sha256": "7d8784ca1b53cc233e1696679ab28823d1b4e85088cebd65e8aa0bd8281b88ec",
       "bytes": 2058
+    },
+    {
+      "path": "commons/distill/distill_pipeline.py",
+      "sha256": "519a1f6c8ec22fd8a098688f4ff472ebb0efece89322f90632bca61be8d90c72",
+      "bytes": 6083
     },
     {
       "path": "commons/pii/brazil_validators.py",
@@ -109,7 +119,7 @@
     },
     {
       "path": "intelligence-score/engine-quality-ranking.json",
-      "sha256": "f1db53bf28c1d015bd028cfe89bc35fe8b0a4bd775ac85fc7342cf6b93606d2c",
+      "sha256": "372ccad7ce59453136d95c0207f22526d483b312bd3c8cf9ca4c0585a7aaa113",
       "bytes": 8287
     },
     {
@@ -119,8 +129,8 @@
     },
     {
       "path": "llms.txt",
-      "sha256": "e0aa9294477e7c687e6a60e6d4725c78fefebd3302ae67c723e07b64e20973dd",
-      "bytes": 10195
+      "sha256": "3064bcd92f09906e65fbc9bf36ccba87d55b3a68d56691c229d02dac18dc851b",
+      "bytes": 10790
     },
     {
       "path": "recipes.json",
@@ -154,8 +164,8 @@
     },
     {
       "path": "scrolls.json",
-      "sha256": "c91bf3e11b7445a018e0c94c720ccc93353a6512372fce583c80cce8e9077912",
-      "bytes": 10465
+      "sha256": "092f98064ff1f382224aa3a19ca9a7fd1e8744730d89fd3f6f12e6dd9857283d",
+      "bytes": 11066
     },
     {
       "path": "scrolls/warnings/README.md",
