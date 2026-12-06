@@ -15,7 +15,7 @@
 *This time, intelligence lives in plain text, runs on consumer GPUs, costs what electricity costs, and forks in one command.*  
 **Nobody owns it. Nobody can lock it. Every human gets to thrive.**
 
-[Why We Built This](#why-we-built-this) · [Real Silicon Proof](#proof-first-real-numbers-from-real-silicon) · [Fair Economics](#fair-economics-open-books-to-the-pico-dollar) · [Small Minds Together](#small-open-minds-working-together) · [Self-Host in 1 Command](#use-it-today) · [GPU Leaderboards](#verified-consumer-gpu-leaderboards) · [Fork & Mirror](#dont-just-star-it--fork-it-mirror-it-add-your-gpu)
+[Live vs. Spec Status](#whats-live-vs-spec-vs-proposal-audited-2026-12-06) · [Real Silicon Proof](#proof-first-real-numbers-from-real-silicon) · [Alex-Bench & Frontier](#alex-bench-v20-open-benchmarks--frontier-landscape) · [Fair Economics](#fair-economics-open-books-to-the-pico-dollar) · [Small Minds Together](#small-open-minds-working-together) · [Use It Today](#use-it-today) · [GPU Leaderboards](#verified-consumer-gpu-leaderboards)
 
 </div>
 
@@ -23,171 +23,161 @@
 
 ## Why We Built This
 
-Humanity is standing in front of the greatest amplifier of human mind we have ever made — and the default future being assembled right now turns eight billion people into permanent renters of three closed black boxes.
+Humanity is standing in front of the greatest amplifier of human mind we have ever made — yet the default future turns eight billion people into permanent renters of closed black boxes: silent quant downgrades, opaque tolls, and private lives traded for a chat box.
 
-Closed weights. Opaque tolls. Silent model swaps. Private lives traded for a chat box. Billions of brilliant people priced out of thinking faster, learning deeper, healing sooner, and building what their communities actually need.
+**We don't sell blind, degraded inference — we sell verifiable Open Intelligence.** Every served endpoint is audited against its creator's published model card and priced from measured GPU physics instead of hype.
 
-**We want humans to thrive — not beg for API quota.**
+**Alexandria** ([`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · bridge: [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/)) ships:
 
-A student teaching themselves to code at 2 AM in São Paulo. A nurse triaging rural clinics in Lagos. A researcher running two used RTX 4060 Ti cards under a wooden desk. A small cooperative building software in Portuguese, Spanish, Yoruba, or Hindi. An elder speaking naturally to a voice assistant that actually listens, remembers with consent, and respects their dignity.
-
-None of them should have to ask permission from a trillion-dollar gatekeeper to use intelligence.
-
-**Alexandria** is our answer — not a manifesto floating in the clouds, not a pitch deck, not a token sale, but **the complete, forkable, self-hostable open monorepo** containing everything required to run, price, route, scrub, benchmark, and sustain open-weight intelligence on real hardware:
-
-- **One-command consumer GPU inference recipes** with pure BF16 KV records, kernel patches, and `<= 200 ms` watt-hour receipts.
-- **The Alex open-weight model roster** (`24` permissive public roles + `0`-waste work-conserving `alex-free`), priced from physics instead of hype.
-- **Small open models that understand the past** — sub-15 ms routers, 4.8M-param temporal resolvers, PDF OCR triagers, memory-poisoning guards, and acoustic turn detectors composing around one cache-warm brain.
+- **Consumer GPU inference recipes** with pure BF16 KV records, kernel patches, and `<= 200 ms` GPU power telemetry.
+- **25 permissive public Alex roles** (`Apache-2.0` / `MIT` / `BSD`) + work-conserving `alex-free` + [Open Intelligence Model Cards](web/model-cards/model-cards.json).
+- **Clean 3-pillar Open Benchmarks (`Alex-Bench v2.0`)** auditing our served stacks against Alibaba's official model card and the frontier landscape.
+- **Small open minds that understand the past** — cache-aware routing hysteresis, tenant-scoped HMAC session/cache isolation, and zero-invalidation sidecars.
 - **Two hard privacy boundaries enforced in code** — private pods and local memory are permanently *"No; never shared"*; any opt-in Commons lane scrubs Brazilian & universal PII deterministically before disk.
-- **Open and forkable from day one** at [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) (with the [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes) recipes bridge and consolidated on [`weunfold.ai`](https://weunfold.ai/initiatives/alexandria/)) — **because libraries survive when copies outnumber matches.**
 
-> **Zero crypto. Zero hype as evidence.**  
-> Alexandria is part of [**`we unfold`**](https://weunfold.ai/manifesto.html) (*Open Intelligence*, [Manifesto Link](MANIFESTO-LINK.md)). "Open Tokens" means tokens generated by open-weight models during inference — **never** a cryptocurrency or tradable asset. Every benchmark, watt-hour figure, cost line, and sustainability commitment carries its exact measured state (`live_verified`, `catalog_seed`, `estimated_until_measured_receipt`, or `proposal_until_first_public_receipt`). If we haven't shipped or paid for it yet, we say so out loud — and CI fails if anyone tries to exaggerate.
+> **Zero crypto. Zero hype as evidence.** Part of [**`we unfold`**](https://weunfold.ai/manifesto.html) ([Manifesto Link](MANIFESTO-LINK.md)). "Open Tokens" means LLM inference tokens only — never a cryptocurrency or tradable asset. Every capability states its audited status (`Live`, `Spec`, or `Proposal`), and CI fails closed on drift or privacy leaks.
+
+---
+
+## What's Live vs. Spec vs. Proposal *(Audited `2026-12-06`)*
+
+| Surface / Capability | State | Verified Evidence / Scope (`2026-12-06`) | Path |
+|---|---|---|---|
+| **Sovereign Status Page** | **Live** | [`https://status.automagik.si/`](https://status.automagik.si/) (`HTTP 200`), [`status.json`](https://status.automagik.si/api/v1/status.json) (`HTTP 200`): 90-day bars, Pinned Board, two-vantage outage confirmation, discreet bottom-right GDPR/LGPD & EU AI Act notice, deterministic `status.json` lookup helper + `0.0–5.0` helpfulness rating (`5.0/5.0`, `2` votes at `2026-12-06T11:01Z`) | [`runtime/status-page/`](runtime/status-page/README.md) |
+| **Isolated Doctor AI Agent** | **Spec** | `doctor_agent_live: false` in live `status.json` (`2026-12-06`) — **not a live AI agent offer yet**; edge falls back deterministically to `status.json` until the isolated Automagik microVM is live | [`runtime/status-page/status-doctor-spec.json`](runtime/status-page/status-doctor-spec.json) |
+| **Realism Mark v2.0 Arena** | **Live** | [`https://realism.automagik.si/`](https://realism.automagik.si/) (`HTTP 200`): clean Full-Think + `gemini-4-neon-medium` baseline (`>= 2026-12-06T08:00:00Z`; all 26 legacy pre-Full-Think/Opus runs purged) | [`intelligence-score/ENGINE-QUALITY-RANKING.md`](intelligence-score/ENGINE-QUALITY-RANKING.md) |
+| **Alex API, ID, `/open.json` & Web** | **Live** | [`https://llm.automagik.si/`](https://llm.automagik.si/) (`HTTP 302`; `/v1/models` auth-gated `HTTP 401`), [`https://id.automagik.si/.well-known/openid-configuration`](https://id.automagik.si/.well-known/openid-configuration) (`HTTP 200`), [`https://arca.automagik.si/open.json`](https://arca.automagik.si/open.json) (`HTTP 200`), [`https://automagik.si/`](https://automagik.si/) (`HTTP 200`), [`https://weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/) (`HTTP 200`) | [`web/open-json/open.json`](web/open-json/open.json) |
+| **Alex-Bench v2.0 & Frontier** | **Spec** | Clean `3/3` composite **`52.8/100`** on `Qwen/Qwen4-35B-A3B` (`2026-12-06`) + 12 official creator-card baselines + 10-model AA v5.0.2 frontier table (external models explicitly tagged unverified by Alexandria) | [`intelligence-score/ALEX-BENCH.md`](intelligence-score/ALEX-BENCH.md) · [`frontier-landscape.json`](intelligence-score/frontier-landscape.json) |
+| **Open Benchmarks & Human Arenas** | **Spec** | Multi-arena Automagik-ID (`id.automagik.si` passkey) judging blueprint (`visual-realism` live at `realism.automagik.si`, status helpfulness rating live at `status.automagik.si`; unified multi-arena API + `natural-voice`/`plain-clarity`/`live-app-craft` planned) | [`intelligence-score/open-benchmarks-platform-spec.json`](intelligence-score/open-benchmarks-platform-spec.json) |
+| **Open Intelligence Model Cards** | **Spec** | 25 public permissive model cards with HF links, Fair Economics, measured hardware receipts, and creator model-card baselines | [`web/model-cards/model-cards.json`](web/model-cards/model-cards.json) |
+| **Triskle Clay Role Family** | **Spec** | 5 transparent `256×256` WebP clay role sprites (`triskle-doctor`, `triskle-cx`, `triskle-cyber`, `triskle-code`, `triskle-ops`) + registry | [`web/brand/triskle-family/triskle-family.json`](web/brand/triskle-family/triskle-family.json) |
+| **2× Verified Carbon Ledger** | **Proposal** | `proposal_until_first_public_receipt` (`0` tonnes retired to date); 2× removal calculator & zero-crypto receipt validator tested in CI | [`sustainability/carbon_ledger.py`](sustainability/carbon_ledger.py) · [`carbon-policy.md`](sustainability/carbon-policy.md) |
+| **`alex-free` Fair-Access Scheduler** | **Spec** | Tested `work_conserving_vtc_decay` reference scheduler (`100%` idle solo capacity, `1200s` decay, Sybil bucket hierarchy, AIMD paid `p95 TTFT` guard) | [`runtime/free_access_scheduler.py`](runtime/free_access_scheduler.py) |
+| **Tenant-Scoped Router Isolation** | **Spec** | Reference router with server-minted `HMAC(edge_secret, tenant \|\| session)` affinity and stripped client-forged `cache_salt` (PROMPTPEEK cross-tenant defense) | [`cognition/decide/router_proxy.py`](cognition/decide/router_proxy.py) |
+| **`alex` CLI, Cyber, Plugin & CX Spec** | **Spec** | IPv4-first OIDC device login, `alex code`, `alex cyber` playbooks, unified provider plugin + post-OAuth UX spec, FinOps `smart_strategies v1.1`, and per-person isolated CX role spec (CRM = **Proposal**) | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/alex-plugin-spec.json`](runtime/alex-plugin-spec.json) · [`runtime/automagik-cx-role-spec.json`](runtime/automagik-cx-role-spec.json) |
 
 ---
 
 ## Proof First: Real Numbers From Real Silicon
 
-Big promises are cheap. Watt-hours and `tok/s` on real GPUs do not lie. Every figure below is reproducible from the JSON feeds and receipts in this repository:
+Every figure below was directly measured on hardware and carries its date and repository receipt:
 
-| What We Measured | Verified Number | Hardware / Condition | Receipt |
-|---|---:|---|---|
-| **Peak Throughput & Energy** | **`5,306.7 tok/s`** · **`14.5 Wh/1M`** | `RTX PRO 6000 Max-Q 96GB` (`c=128`, Qwen4-35B-A3B) | [`MULTI-GPU-RANKING.md`](models/qwen4/MULTI-GPU-RANKING.md) |
-| **Pure BF16 KV Floor** | **`2,669.1 tok/s`** · **`$0.045/1M`** raw | `CMP 170HX 64GB` (our SM80 FP8-PLE patch, zero KV quant) | [`gpu-economics.json`](gpu-economics.json) |
-| **Desk Consumer Hardware** | **`924.59 tok/s`** pk · **`144.4 tok/s`** 1-stream | `2× RTX 4060 Ti 16GB` (SM89, **no NVLink / no P2P**) | [`BENCHMARKS.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **41.6-Min Multi-Agent Coding Swarm** | **`$0.020`** total · **`207.7 FPS`** PASS | `2× RTX 4060 Ti 16GB` (`6×131K` slots, zero compaction) | [`RECIPE-CARD.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) |
-| **Live Fast & Voice Canaries** | **`525 tok/s`** · **`92.6 ms`** 1st sentence | `RTX 5090 32GB` (`alex-fast` & `alex-voice`, `reasoning_tokens: 0`) | [`jerry-pools.json`](jerry-pools.json) |
-| **All-In Fair Public Price (`alex` / `alex-eco`)** | **`$0.1255/1M`** out · **`$0.0156/1M`** cached | 50% util + 15% margin + 15% tax + 2× carbon (*Proposal*) | [`alex-catalog.json`](alex-catalog.json) |
-| **Zero-Waste Free Tier (`alex-free`)** | **`$0.0000 / 1M`** | Work-conserving spare GPU capacity, no static rate limit when idle | [`alex-catalog.json`](alex-catalog.json) |
+| What We Measured | Verified Number | Date | Hardware / Condition | Receipt |
+|---|---:|---|---|---|
+| **Peak Throughput & Energy** | **`5,306.7 tok/s`** · **`14.5 Wh/1M`** | `2026-12-05` | `RTX PRO 6000 Max-Q 96GB` (`c=128`, Qwen4-35B-A3B) | [`MULTI-GPU-RANKING.md`](models/qwen4/MULTI-GPU-RANKING.md) |
+| **Pure BF16 KV Floor** | **`2,669.1 tok/s`** · **`$0.045/1M`** raw | `2026-12-05` | `CMP 170HX 64GB` (SM80 FP8-PLE patch, zero KV quant) | [`gpu-economics.json`](gpu-economics.json) |
+| **Desk Consumer Hardware** | **`924.59 tok/s`** pk · **`144.4 tok/s`** `c=1` | `2026-12-05` | `2× RTX 4060 Ti 16GB` (SM89, no NVLink / no P2P) | [`BENCHMARKS.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **Single-Stream Fast & Voice** | **`532.3 / 567.5 tok/s`** (`c=1`) · **`92.6 ms`** 1st sentence | `2026-12-05` | `1× RTX 5090 32GB` (`Strata` JSON & `alex-voice` `464–519 tok/s`) | [`rtx-5090-32gb/BENCHMARKS.md`](models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md) · [`jerry-pools.json`](jerry-pools.json) |
+| **Cluster Saturation Proof** | **`548/548`** HTTP `200` · **`0`** CoT leaks · **`>4,000 tok/s`** | `2026-12-05` | Live `llm.automagik.si` cluster sweep | [`2026-12-05-CLUSTER-SATURATION-REPORT.md`](intelligence-score/cluster-capacity/2026-12-05-CLUSTER-SATURATION-REPORT.md) |
+| **Radix Prefix Cache Proof** | **`99.4%`** warmed 8K hit · **`1,695 ms`** `c=64` p50 TTFT | `2026-12-06` | `134/134` HTTP `200`, `100%` quality pass | [`2026-12-06-RADIX-CACHE-PROOF-REPORT.md`](intelligence-score/cluster-capacity/2026-12-06-RADIX-CACHE-PROOF-REPORT.md) |
+| **Clean 3/3 Alex-Bench Composite** | **`52.8/100`** (`158.4/300`) on `Qwen4-35B-A3B` | `2026-12-06` | Realism `41.1` (`5/5`) · Unfold `92.3` · AA v5.0.2 `25.0` | [`ALEX-BENCH.md`](intelligence-score/ALEX-BENCH.md) |
+
+---
+
+## Alex-Bench v2.0: Open Benchmarks & Frontier Landscape
+
+Alex-Bench evaluates served open-weight models across **3 clean pillars** (`>= 2026-12-06T08:00:00Z`, zero legacy pre-Full-Think or Opus-judged runs) and audits served stacks against the **original creator's Hugging Face model card** (`Qwen/Qwen4-35B-A3B`, Alibaba/Qwen official figures audited `2026-12-06`: `GPQA 86.9`, `DeepSWE v1.1 61.8`, `APEX Agents v1.1 59.0`, `AutomationBench-AA 57.9`, `VideoIndex 52.9`, `NL2Repo 51.7`, `HealthBench Pro 47.4`, `Work360 42.9`, `Chartography 27.8`, `Terminal Bench 4.1 21.2`, `FrontierCode-AA 2.0 16.1`, `AA-Briefcase v1.1 1486 Elo` — [`pillar-receipts.json`](intelligence-score/pillar-receipts.json)):
+
+- **Pillar I — Realism Mark v2.0 (Clean Full-Think · `gemini-4-neon-medium`, measured `2026-12-06`):** `CMP 170HX 64GB` (`SGLang NVFP4 / BF16 KV`) completed **`5/5` (`41.1/100`, score `3994`)**; active in-progress Wave 3 arms include `RTX PRO 6000 96GB` (`51.5/100` avg, **`53.0`** peak, `2/5`) and `RTX 5090 32GB` (`41.3/100`, `4/5`) ([`ENGINE-QUALITY-RANKING.md`](intelligence-score/ENGINE-QUALITY-RANKING.md)).
+- **Pillar II — Unfold Bench (`weunfold/unfold-bench`, MIT, measured `2026-12-06`):** **`92.3/100`** across `6/6` arms (`960/960` cases, `0` errors; `UD-IQ4_XS / FP16 KV` Thinking ON: `say_acc 98.1%`, `PT-BR 100.0%`, `+27.9` pts above upstream #1 local `Granite 4.2 8B = 64.4`), plus **`24/24` (`100%`)** on `memory_decide` ([`pillar-receipts.json`](intelligence-score/pillar-receipts.json)).
+- **Pillar III — Artificial Analysis v5.0.2 + Open AA-Mirror (`2026-12-06`):** Official AA v5.0.2 = **`25.0`** (`Xhigh`, source: Artificial Analysis `2026-12-06`); Open AA-Mirror `AIME 2025` measured on `1× RTX 5090` 4-bit = **`22/30` (`73.3%`, `22/23` non-truncated)**, with `IFBench` (300 prompts) and `GPQA-Diamond` (198 questions vs creator `86.9`) running across 4-bit / FP8 / BF16 ([`ALEX-BENCH.md`](intelligence-score/ALEX-BENCH.md)).
+
+### Frontier Landscape Comparison *(AA v5.0.2 + Official Pricing Snapshot, `2026-12-06`, [`frontier-landscape.json`](intelligence-score/frontier-landscape.json); external rows unverified by Alexandria)*
+
+| Model | Provider | Open? | AA v5.0.2 | In / Out ($/1M) | 3:1 ($/1M) | Verification |
+|---|---|---|---:|---:|---:|---|
+| Claude Opus 5.5 *(Max)* | Anthropic | Closed | **58.0** | `$4 / $20` | `$8.00` | AA + Official *(external)* |
+| GPT-6.2 Sol *(Max)* | OpenAI | Closed | **57.0** | `$2 / $10` | `$4.00` | AA + Official *(external)* |
+| Claude Sonnet 5.5 | Anthropic | Closed | **55.0** | `$2 / $10` | `$4.00` | AA + Official *(external)* |
+| Gemini 4 Hydrogen *(cheapest Gemini 4)* | Google | Closed | **54.0** *(51H/41M/27L)* | `$1.50 / $7.50` | `$3.00` | AA + Official *(external)* |
+| Qwen4 Max | Alibaba / Qwen | Closed | **43.0** | `$1.50 / $4.50` | `$2.25` | AA + Official *(external)* |
+| Claude Haiku 5.5 *(≤100K)* | Anthropic | Closed | **37.0** | `$0.10 / $0.50` | `$0.20` | AA + Official *(external)* |
+| DeepSeek V4.1 Flash *(Max)* | DeepSeek | Open | **32.0** | `$0.30 / $1.20` | `$0.525` | AA + Official *(external)* |
+| GPT-6 Luna *(Max)* | OpenAI | Closed | **28.0** | `$0.10 / $0.50` | `$0.20` | AA + Official *(external)* |
+| **Qwen/Qwen4-35B-A3B (Alex)** | **Alexandria / Automagik** | **Apache-2.0** | **25.0** | **`$0.156 / $0.126`** | **`$0.148`** *(`$0` free)* | **Alexandria Verified ✓** *(3/3 `52.8/100`)* |
+| Qwen3.8-27B | Alibaba / Qwen | Apache-2.0 | **20.0** | — | — | AA + Official *(reference)* |
 
 ---
 
 ## Small Open Minds Working Together
 
-Frontier labs want you to throw one giant expensive model at every keystroke. Physics — and your electricity bill — disagree.
-
-A multi-turn conversation builds up tens of thousands of KV-cache tokens. **Thesis 1** in Alexandria is simple: *naive per-turn model switching destroys `93–96%` of your Radix/KV prefix cache hits and multiplies energy and latency.*
-
-So **`model: "alex"`** routes cleanly on Turn 1 with a sub-15 ms, zero-output-token decision model (`alex-decide`), pins the warm KV prefix with cache-aware hysteresis ([`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py)), and attaches **zero-invalidation micro-model sidecars** that understand time, documents, speech turns, memory safety, and retrieval **without flushing a single cached KV block**:
+Mid-session model switching evicts warmed KV prefixes (measured warmed 8K Radix hit rate on `2026-12-06`: **`99.4%`**, [`2026-12-06-RADIX-CACHE-PROOF-REPORT.md`](intelligence-score/cluster-capacity/2026-12-06-RADIX-CACHE-PROOF-REPORT.md)). **Thesis 1** (`model: "alex"`) routes on Turn 1 via a zero-output classifier (`alex-decide`), holds the warm KV prefix with cache-aware hysteresis ([`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py)), isolates sessions and vLLM `cache_salt` per tenant via server-minted HMAC ([`cognition/decide/router_proxy.py`](cognition/decide/router_proxy.py)), and attaches zero-invalidation sidecars (`alex-date`, `alex-ocr-triage`, `alex-memory-guard`, `alex-turn`, `alex-rerank`, `alex-guard`).
 
 ```text
 User Prompt / Audio / Document
               │
               ▼
   ┌───────────────────────┐     Zero-Invalidation "Understanding the Past" Sidecars
-  │  alex-decide (0.8B)   │────▶ alex-date (4.8M, ~1ms CPU)    Resolve "ontem" / "last week"
-  │  <15ms, 0 output tok  │────▶ alex-ocr-triage (0.8B, 20ms)  Skip GPU OCR on clean text PDFs
-  └───────────┬───────────┘────▶ alex-memory-guard (Apache2)   Block episodic memory poisoning
-              │            ────▶ alex-turn (8M, 12ms CPU)      Natural human voice cadence
-              │            ────▶ alex-rerank (15M active)      Rerank retrieved memories
-              ▼            ────▶ alex-guard (0.6B)             Multilingual safety check
+  │  alex-decide (0.8B)   │────▶ alex-date (4.8M)          Resolve relative dates ("ontem")
+  │  Turn-1 zero-out cls  │────▶ alex-ocr-triage (0.8B)    Skip GPU OCR on clean text PDFs
+  └───────────┬───────────┘────▶ alex-memory-guard         Block episodic memory poisoning
+              │            ────▶ alex-turn (8M)            Natural human voice turn-taking
+              │            ────▶ alex-rerank (15M active)  Rerank retrieved memories
+              ▼            ────▶ alex-guard (0.6B)         Multilingual safety check
   ┌───────────────────────┐
-  │ Thesis 1 Hysteresis   │  Keep warm KV prefix sticky unless gain > recompute + Wh penalty
+  │ Thesis 1 Hysteresis   │  Tenant-scoped HMAC pin + cache_salt; hold warm KV unless gain > penalty
   └───────────┬───────────┘
               │
    ┌──────────┼──────────┬──────────────┬──────────────┐
    ▼          ▼          ▼              ▼              ▼
-alex-free  alex-eco  alex-fast     alex-voice     Specialists
- $0.00/1M  $0.1255   525 tok/s     92.6ms 1st     alex-ocr (2B, 95.8% 1-NED)
- spare GPU  & cx/    & swarm        sentence      alex-stt (776M, 4.32% PT WER)
- capacity   code/    & vision     (no thinking)   alex-embed-v1 & omni-v1 (immutable)
-            cyber
+alex-free  alex-eco  alex-fast     alex-voice     Specialists (Spec)
+ $0.00/1M  $0.1255   532.3/567.5   92.6ms 1st     alex-ocr (2B docling)
+ spare GPU & cx/     tok/s c=1     sentence       alex-stt (776M ASR)
+ capacity  code/     & swarm/      (no thinking)  alex-embed-v1 & omni-v1 (immutable)
+           cyber     vision
 ```
 
-Every model in the public roster is **license hard-gated in CI** to permissive open licenses (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`). Research / non-commercial weights (such as internal PT-BR/EN voice demo `fishaudio/drama-3`) are physically separated into `internal_only_roster` and blocked from ever entering public billing or LiteLLM configs by automated unit tests.
-
-All conversational and specialist LLMs (`alex`, `alex-free`, `alex-eco`, `alex-fast`, `alex-swarm`, `alex-voice`, `alex-vision`, `alex-cx`, `alex-code`, `alex-translate`, `alex-cyber-red`, `alex-cyber-blue`) currently run on stock **`Qwen/Qwen4-35B-A3B`** (`Apache-2.0`, 3.8B active / 35B total) while we align hardware capacity. A challenger (`Cyber-Frost-35B-NVFP4`, `Looped-Qwen4-35B-A3B`, `Mubit-Qwen4-35B-A3B-NGram-Memory-512`) only graduates if it beats the incumbent on **both** our held-out quality board **and** the role's mandatory hardware `speed_sla` ([`intelligence-score/README.md`](intelligence-score/README.md)).
+Every public role is **license hard-gated in CI** to permissive licenses (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`). Research / non-commercial weights (`fishaudio/drama-3`) stay isolated in `internal_only_roster` and are blocked from public billing and model cards by unit tests.
 
 ---
 
 ## Fair Economics: Open Books to the Pico-Dollar
 
-No hidden markups. No "enterprise quote" walls. Every public price in Alexandria is generated deterministically in integer pico-dollars (`10⁻¹² USD/token`) directly from measured GPU telemetry by [`tools/alex-roster/generate_litellm_pricing.py`](tools/alex-roster/generate_litellm_pricing.py):
+Every public price is computed deterministically in integer pico-dollars (`10⁻¹² USD/token`) from measured GPU telemetry (`gpu-economics.json`, `2026-12-05`) by [`tools/alex-roster/generate_litellm_pricing.py`](tools/alex-roster/generate_litellm_pricing.py): `50%` realistic utilization, `15%` fair margin (`10%` 6-month-capped reserve + `5%` Commons & `alex-free` electricity), Half-Savings rule (`100%` of efficiency gains to users once reserve is full), Brazilian *por dentro* tax gross-up (`15%` default), and **2× Verified Carbon Removal (`Proposal` until first public receipt, `$150/tonne`, `0%` margin, zero crypto)** enforced by [`sustainability/carbon_ledger.py`](sustainability/carbon_ledger.py).
 
-1. **`50%` Realistic Utilization:** We never price off cherry-picked 100%-saturated synthetic bursts.
-2. **`15%` Fair Margin Split:** `10%` infrastructure reserve (hard-capped at 6 months runway) + `5%` Commons training and `alex-free` marginal electricity.
-3. **Half-Savings Rule:** Whenever our own engineering cuts inference cost, `50%` goes immediately to lowering user prices and `50%` fills the reserve — once the 6-month reserve is full, **`100%` of every efficiency gain goes straight back to users**. Never pegged to competitor pricing.
-4. **Honest Tax Gross-Up:** Brazilian *por dentro* tax formula `gross = net / (1 - tax_rate)` (default `15%`, overridable via `ALEX_TAX_RATE`).
-5. **2× Verified Carbon Removal (*Proposal until first public receipt*):** `$150 / tonne CO2e` durable verified removal at `PUE 1.15` passed through at **`0%` margin**, zero crypto carbon tokens. **Status is strictly labelled `Proposal`** until the first public third-party retirement certificate URL is posted in [`sustainability/receipts/README.md`](sustainability/receipts/README.md) — enforced by unit tests so we never print green badges we haven't paid for yet.
+### Core Public Tiers *(Price Version `alex-price-2026-12-05-fab08dba2d`, `tax=15%`, `GLOBAL_CONSERVATIVE 400 gCO2e/kWh`)*
 
-### Live Public Tiers (`tax=15% por dentro`, `GLOBAL_CONSERVATIVE 400 gCO2e/kWh`)
-
-| Model ID | Role | Measured Energy | 2× Carbon *(Proposal)* | Input / 1M | Cached Input / 1M | Output / 1M | Dedicated GPU |
+| Model ID | Role | Energy (`Wh/1M`) | 2× Carbon *(Proposal)* | Input / 1M | Cached / 1M | Output / 1M | Dedicated GPU |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **`alex-free`** | Zero-waste spare GPU capacity | `25.46 Wh` | `$0.00351` *(Commons-funded)* | **`$0.0000`** | **`$0.0000`** | **`$0.0000`** | — |
-| **`alex`** | Auto-routed core (`alex-decide` + Thesis 1) | `25.46 Wh` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
-| **`alex-eco`** | High-efficiency default (+ `cx`/`code`/`translate`/`cyber-*`) | `25.46 Wh` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
-| **`alex-voice`** | Sub-100ms real-time voice (`enable_thinking=false`) | `109.96 Wh` | `$0.01517` | **`$0.0947`** | **`$0.0095`** | **`$0.4302`** | — |
-| **`alex-swarm`** | Multi-agent parallel coding swarm | `155.21 Wh` | `$0.02142` | **`$0.0642`** | **`$0.0064`** | **`$0.6664`** | `$0.827/h` |
-| **`alex-fast`** | Blazing single-stream speed (`525 tok/s` canary) | `188.61 Wh` | `$0.02603` | **`$0.0635`** | **`$0.0063`** | **`$1.1717`** | `$0.808/h` |
-| **`alex-vision`** | Native multimodal vision + HiCache | `209.86 Wh` | `$0.02896` | **`$0.1869`** | **`$0.0187`** | **`$1.3744`** | — |
+| **`alex-free`** | Work-conserving spare GPU capacity | `25.46` | `$0.00351` *(Commons)* | **`$0.0000`** | **`$0.0000`** | **`$0.0000`** | — |
+| **`alex`** | Auto-routed core (`alex-decide` + Thesis 1) | `25.46` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
+| **`alex-eco`** | High-efficiency default (+ `cx`/`code`/`translate`/`cyber-*`/`finops`) | `25.46` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
+| **`alex-voice`** | Real-time voice (`enable_thinking=false`) | `109.96` | `$0.01517` | **`$0.0947`** | **`$0.0095`** | **`$0.4302`** | — |
+| **`alex-swarm`** | Multi-agent parallel coding swarm | `155.21` | `$0.02142` | **`$0.0642`** | **`$0.0064`** | **`$0.6664`** | `$0.827/h` |
+| **`alex-fast`** | High single-stream speed (`RTX 5090`) | `188.61` | `$0.02603` | **`$0.0635`** | **`$0.0063`** | **`$1.1717`** | `$0.808/h` |
+| **`alex-vision`** | Native multimodal vision + HiCache | `209.86` | `$0.02896` | **`$0.1869`** | **`$0.0187`** | **`$1.3744`** | — |
 
-<details>
-<summary><strong>Expand full 25-model public roster (including "Understanding the Past" sidecars, OCR, STT, FinOps & immutable embeddings)</strong></summary>
-
-| Model ID | Stage | Underlying Open Weights | License | Wh / 1M | Input / 1M | Output / 1M |
-|---|---|---|---|---:|---:|---:|
-| `alex-decide` | `specialist_target` | `hindsight-ai/hs-decide-1-flash` (`v1127`) | Apache-2.0 | `0.69` | `$0.0032` | `$0.0000` |
-| `alex-decide-pro` | `specialist_target` | `Cloudflare/clef-flash` | Apache-2.0 | `4.00` | `$0.0266` | `$0.0000` |
-| `alex-date` | `specialist_target` | `hindsight-ai/hs-date-1` (4.8M, ~1ms CPU) | MIT | `0.03` | `$0.0001` | `$0.0000` |
-| `alex-memory-guard` | `specialist_target` | `yuu1ch13/momonga-memory-guard-small` | Apache-2.0 | `0.14` | `$0.0006` | `$0.0000` |
-| `alex-ocr-triage` | `specialist_target` | `davanstrien/ocr-decision-0.8b` | Apache-2.0 | `0.69` | `$0.0032` | `$0.0000` |
-| `alex-turn` | `specialist_target` | `pipecat-ai/smart-turn-v3` (8M, 12ms CPU) | BSD-2-Clause | `0.04` | `$0.0001` | `$0.0000` |
-| `alex-embed-v1` | `specialist_target` | `Qwen/Qwen3-Embedding-0.6B` *(immutable)* | Apache-2.0 | `0.67` | `$0.0028` | `$0.0000` |
-| `alex-embed-omni-v1` | `specialist_target` | `google/embeddinggemma-2` *(immutable)* | Apache-2.0 | `0.80` | `$0.0034` | `$0.0000` |
-| `alex-rerank` | `specialist_target` | `hindsight-ai/hs-rerank-1` (15M active) | MIT | `0.16` | `$0.0006` | `$0.0000` |
-| `alex-ocr` | `specialist_target` | `ibm-granite/granite-docling-v2-2b` (95.8% 1-NED) | Apache-2.0 | `7.50` | `$0.0498` | `$0.0498` |
-| `alex-stt` | `specialist_target` | `ai-sage/GigaAM-Multilingual-v2` (4.32% PT WER) | MIT | `0.37/hr*` | `(per-hr)` | `$0.0017/hr*` |
-| `alex-guard` | `specialist_target` | `Qwen/Qwen3Guard-Gen-0.6B` | Apache-2.0 | `0.61` | `$0.0028` | `$0.0000` |
-
-*\* `alex-stt` shows estimated Wh and gross USD per audio-hour until hardware-measured receipt lands.*
-
-Recompute the exact table or emit `/open.json` yourself at any time:
+All 25 public models (including specialist targets `alex-decide`, `alex-date`, `alex-memory-guard`, `alex-ocr-triage`, `alex-turn`, `alex-embed-v1`, `alex-embed-omni-v1`, `alex-rerank`, `alex-ocr`, `alex-stt`, `alex-guard`) live in [`alex-catalog.json`](alex-catalog.json) and [`web/model-cards/model-cards.json`](web/model-cards/model-cards.json), and recompute locally via:
 ```bash
 python3 tools/alex-roster/generate_litellm_pricing.py --format table
 python3 tools/alex-roster/generate_litellm_pricing.py --format open-json
 ```
-</details>
 
 ---
 
-## Two Hard Privacy Promises (Enforced in Code, Not Fine Print)
+## Two Hard Privacy Promises (Enforced in Code)
 
 *Private lives are not the price of participation.*
 
-1. **Private Pods & Local Memory (`No; never shared`):** Isolated Arca pods and local Brain/episodic memory are **never** collected, never logged to Commons, and never used for training. Self-hosting any recipe in this repository carries **zero telemetry and zero obligation**.
-2. **Opt-In Commons Lane (Auditable & Reversible):** Anyone who explicitly opts into the Commons lane to help make open weights smarter for humanity gets upfront disclosure, deterministic Brazilian & universal PII scrubbing **before storage** ([`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) — exact mod-11 CPF/CNPJ, ANATEL-validated phones, CEP, PIX UUIDs, emails, secrets, emitting zero-raw-PII `PiiManifest` audit records), default LGPD exclusion of health & legal domains, and cryptographic withdrawal tombstones. Commons datasets published to date: **`None yet`** ([`commons/datasets/README.md`](commons/datasets/README.md)).
+1. **Private Pods & Local Memory (`No; never shared`):** Isolated Arca pods and local Brain/episodic memory are **never** collected, logged to Commons, or used for training. Self-hosting carries **zero telemetry and zero obligation**.
+2. **Opt-In Commons Lane (Auditable & Reversible):** Opt-in contributors get upfront disclosure, deterministic Brazilian & universal PII scrubbing **before storage** ([`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) — mod-11 CPF/CNPJ, ANATEL phones, CEP, PIX UUIDs, emails, secrets, emitting zero-raw-PII `PiiManifest` records), default LGPD exclusion of health & legal domains, and cryptographic withdrawal tombstones ([`commons/distill/`](commons/distill/README.md)). Commons datasets published to date (`2026-12-06`): **`None yet`** ([`commons/datasets/README.md`](commons/datasets/README.md)).
 
 ---
 
 ## Use It Today
 
-### 1. Start in Seconds with `alex` CLI (Automagik ID → `omp`, `claude`, or `dsh`)
-
-Sign in via **Automagik ID** (`https://id.automagik.si`), receive your token, pick your favorite coding harness (`omp`, `claude`, or `dsh`), and start coding immediately on zero-waste **`alex-free`** or **`alex`** — no forms, no friction:
+### 1. Start with `alex` CLI (`alex`, `alex code`, `alex cyber` → `omp`, `claude`, or `dsh`)
 
 ```bash
 uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/alex-cli" alex
+./tools/alex-cli/alex code --dry-run
+./tools/alex-cli/alex cyber list
 ```
-
-Or preview the exact launch command without starting:
-```bash
-./tools/alex-cli/alex --harness omp --model alex-free --dry-run
-./tools/alex-cli/alex --harness claude --model alex-code --dry-run
-./tools/alex-cli/alex --harness dsh --model alex --dry-run
-```
-
-> **Progressive, user-owned profile (`alex profile`):** Starts asking nothing beyond sign-in, optionally adds name + avatar, and can gently remember helpful context as you talk naturally with Alex via Automagik — always inspectable, editable, pausable, and permanently private (*never shared to Commons*). See [`tools/alex-cli/`](tools/alex-cli/README.md) and [`commons/profile/`](commons/profile/README.md).
 
 ### 2. Self-Host on Consumer GPUs (1 Command, Zero Obligation)
 
 ```bash
 git clone https://github.com/automagik-si/alexandria.git && cd alexandria
-./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv
-```
-
-Preview the exact launch command without starting:
-```bash
 ./deploy.sh --model inkling2-mini --model-dir /path/to/Inkling-2-Mini-NVFP4 --venv /path/to/vllm/.venv --dry-run
 ```
 
@@ -197,73 +187,60 @@ Preview the exact launch command without starting:
 curl https://llm.automagik.si/v1/chat/completions \
   -H "Authorization: Bearer $ALEX_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "model": "alex",
-    "messages": [{"role": "user", "content": "Explain why open weights matter in 3 calm sentences."}]
-  }'
+  -d '{"model":"alex","messages":[{"role":"user","content":"Explain why open weights matter in 3 calm sentences."}]}'
 ```
-*(Swap `"model": "alex"` for `"alex-free"`, `"alex-fast"`, `"alex-swarm"`, `"alex-voice"`, `"alex-vision"`, `"alex-cx"`, `"alex-code"`, `"alex-translate"`, `"alex-cyber-red"`, or `"alex-cyber-blue"`.)*
 
-### 4. Watch Live GPU `/metrics` With Zero Prometheus (`vllm-scope`)
+### 4. Watch Live GPU `/metrics` Without Prometheus (`vllm-scope`)
 
 ```bash
-uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/vllm-scope" \
-  vllm-scope http://127.0.0.1:8000
+uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/vllm-scope" vllm-scope http://127.0.0.1:8000
 ```
 
-### 5. Audit & Verify Every Single Invariant Locally
+### 5. Audit & Verify Every Invariant Locally
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
 ```
-Runs all `76` unit tests across `14` suites (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `cognition/past`, `cognition/voice`, `cognition/ocr`, `commons/pii`, `commons/distill`, `intelligence-score`, `runtime`, `runtime/edge-worker`, `runtime/alex-agent`, `web/model-cards`, `web/open-json`), validates all `23` canonical JSON feeds, `37` scroll paths, and relative Markdown links, verifies Open Intelligence Model Cards, `/open.json` transparency feed, and the SHA-256 anti-erasure manifest (`scrolls-manifest.sha256.json`), checks LiteLLM + `/open.json` emission and FinOps RLVR traces, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
+Measured `2026-12-06` (`scripts/verify-all.py`): runs **`87` unit tests across `16` suites**, validates **`34` canonical JSON feeds**, **`40` scrolls**, relative Markdown links, Open Intelligence Model Cards, `/open.json`, the SHA-256 anti-erasure manifest (`scrolls-manifest.sha256.json`), FinOps RLVR seed traces, and our fail-closed public privacy scanner (`scripts/privacy-check.py`, `225` files, `0` findings).
 
 ---
 
 ## Verified Consumer GPU Leaderboards
 
-### Model Families
+Public reference benchmarks standardize on **`1× NVIDIA GeForce RTX 5090 32GB`** (measured `2026-12-05`: `532.3` E2E / `567.5` burst tok/s `c=1`, `$0.467–$0.567/h` Vast.ai rental, [RTX 5090 Benchmarks](models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md)) while production `alex-*` pools freely mix heterogeneous GPUs (`CMP 170HX 64GB`, `RTX PRO 6000`, `RTX 5090`) for speed and low `Wh/1M`.
 
-| Model Family | Status | Verified GPU Rigs | Best Verified Throughput | Folder |
+| Model Family | Status | Verified GPU Rigs | Best Measured Throughput | Folder |
 |---|---|---|---|---|
-| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Native Vision, **7-GPU Ranking**)* | **Live & Verified** | **7 GPU Configs:** RTX PRO 6000 Max-Q 96GB · RTX PRO 5000 48GB · RTX 5090 32GB · 2× RTX 5070 Ti 16GB · RTX 4090 48GB · 2× RTX 4060 Ti 16GB · CMP 170HX 64GB | **`5,306.7 tok/s`** (`PRO 6000 96GB` `c=128`, `14.5 Wh/1M`) · **`2,669.1 tok/s`** (`CMP 170HX 64GB` SM80 patch, **Pure BF16 KV**, **`$0.045/1M`** raw) · **`567.5 / 391.3 tok/s`** (`RTX 5090` `c=1`) | [models/qwen4](models/qwen4/README.md) · [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) |
-| **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **350.77 tok/s** steady (`Prime`, 16s @ 200k) · **334.05 tok/s** (`Base`) · **315.0 tok/s** (`Prime`, 8s @ 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
-
-### Reference GPU Standard (`1× NVIDIA GeForce RTX 5090 32GB`) & Multi-Rig Deep Dives
-
-Public reference benchmark runs and our GPU Rent-vs-Buy calculator standardize on **`1× NVIDIA GeForce RTX 5090 32GB`** (`567.5 / 391.3 tok/s` `c=1`, `$0.467–$0.567/h` rental, [RTX 5090 Benchmarks](models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md)) so anyone can immediately gauge what a single off-the-shelf flagship GPU buys — while production `alex-*` pools freely mix heterogeneous GPUs (`CMP 170HX 64GB`, `RTX PRO 6000`, `RTX 5090`, speed endpoints like `alex-fast`) to maximize throughput and minimize `Wh/1M`. See the full [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) and [Alex-Bench](intelligence-score/ALEX-BENCH.md).
+| **Qwen4-35B-A3B** *(35B MoE, 3.8B active, Native Vision, **7-GPU Ranking**)* | **Verified** (`2026-12-05`) | 7 rigs: RTX PRO 6000 Max-Q 96GB · RTX PRO 5000 48GB · RTX 5090 32GB · 2× RTX 5070 Ti 16GB · RTX 4090 48GB · 2× RTX 4060 Ti 16GB · CMP 170HX 64GB | **`5,306.7 tok/s`** (`PRO 6000 96GB` `c=128`, `14.5 Wh/1M`) · **`2,669.1 tok/s`** (`CMP 170HX 64GB` Pure BF16 KV, `$0.045/1M` raw) · **`532.3 / 567.5 tok/s`** (`RTX 5090` `c=1`) | [models/qwen4](models/qwen4/README.md) · [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) |
+| **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Verified** (`2026-12-01`–`02`) | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **350.77 tok/s** steady (`Prime`, 16s @ 200k) · **334.05 tok/s** (`Base`) · **315.0 tok/s** (`Prime`, 8s @ 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
 
 <details>
-<summary><strong>Expand Qwen4-35B-A3B 4-Engine Desk Hardware Deep Dive (2× RTX 4060 Ti 16GB, Ada SM89, No P2P)</strong></summary>
+<summary><strong>Expand Qwen4-35B-A3B 4-Engine Desk Hardware Deep Dive (2× RTX 4060 Ti 16GB, Ada SM89, No P2P, measured 2026-12-05)</strong></summary>
 
-Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0.0`, `llama.cpp`) with Q4+ weights only, `reasoning_effort=high`, `<= 200 ms` `nvidia-smi` telemetry, full-context admission proofs, and multi-agent [Realism Mark](https://realism.automagik.si) v2.0 swarm runs:
+Full receipts: [`models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) · [`RECIPE-CARD.md`](models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md)
 
-| Profile & Engine | KV Cache | Context × Slots | Spec / Architecture | 1-Stream | Peak Aggregate | Highlights | Recipe |
-|---|---|---|---:|---:|---:|---|---|
-| **`sglang-maxtps-s64`** (SGLang NVFP4) | FP8 KV (`164K`) | `131K` (`64` seqs) | TP2 NVFP4 + BF16 Mamba | 63.3 tok/s | **`924.59 tok/s` pk** (`837.9` E2E @ `c=64`) | All-time consumer record (`64/64` OK, `0` OOM) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **`sglang-131k-nvfp4-s32`** (SGLang NVFP4) | **Pure BF16 KV** | `131K` (`32` seqs) | TP2 NVFP4 + BF16 Mamba | 63.3 / 61.0 | **`588.63 tok/s`** (`588.8` pk @ `c=32`) | Zero KV quant record (`+67.8%` vs Inkling-2-Mini-Prime) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **`strata-w24-batch48`** *(27-line patch)* | `Q4_0` KV (`393K`) | `8K × 48` | `WINDOW_MAX_T=24` + `NTILES=3` | 144.4 tok/s | **`585.56 tok/s` pk** (`407.5` E2E @ `c=48`) | `+63.1%` over vanilla `w8`, `100%` experts in VRAM | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **`strata-w16-batch32`** (Strata stock flag) | `Q4_0` KV (`524K`) | `16K × 32` | `WINDOW_MAX_T=16` adaptive | **144.4 tok/s** | **`560.1 tok/s` pk** (`419.1` E2E @ `c=32`) | Adaptive `c=1` MTP ↔ `c=32` (`+56%` vs `w8`) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **`strata-swarm-6x131k-pipedmtp`** (Strata `v0.2.28`) | `Q4_0` KV (`786K` + `12G` RAM) | **`131K × 6`** | `PIPED_MTP=1` Zero-Compaction | **124.4 tok/s** | **`300.41 tok/s`** (`292.9` live 5-slot, `328K` KV!) | **41.6m** Realism Mark v2.0 PASS (`207.7 FPS`, `$0.020`) | [Recipe Card](models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) |
-| **`sglang-swarm-vision-hicache-s16`** (SGLang) | FP8 (`87K`+`354K` RAM) | **`80K` (`16` seqs)** | **Native Vision** + Host-Only Mamba + `LPM` | 62.0 tok/s | **`255.5 tok/s`** live swarm | **5× 720p PNGs in `13.10 s`** (`1,033 MiB` free), `89.1%` cache | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **`strata-262k-mtp-pipe2`** *(default)* | **Pure FP16 KV** | **`262K` × 1** | Native `Q4_0` MTP + 2-stage pipe | **127.2 / 108.2** *(145.4 pk)* | **127.24 tok/s** (`205.4` code edit) | `262K` admission PASS (`2,500 / 1,532 MiB` free) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| `tqLLM 2.0.0` (`--split layer --split-at 20`) | FP16 / GGUF | `262K` (`16×16K`) | Flash-Next greedy MTP + `40.5K` vocab | **149.28** *(JSON `temp=0`)* | `211.41 tok/s` (`c=16`) | `0.35 s` 48K cache reuse; `40.8 tok/s` @ `temp=1.0` | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| `llama-262k-tensor-mtp` (`llama.cpp`) | **Pure F16 KV** | **`262K` × 1** | Tensor-split + native MTP3 | 83.5 / 70.4 | 83.52 tok/s (`c=1`) | Cross-engine reference | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| Profile & Engine | KV Cache | Context × Slots | Architecture | 1-Stream | Peak Aggregate | Highlights |
+|---|---|---|---:|---:|---:|---|
+| **`sglang-maxtps-s64`** (SGLang NVFP4) | FP8 (`164K`) | `131K` (`64` seqs) | TP2 NVFP4 + BF16 Mamba | 63.3 tok/s | **`924.59 tok/s` pk** (`837.9` E2E @ `c=64`) | `64/64` OK, `0` OOM |
+| **`sglang-131k-nvfp4-s32`** (SGLang NVFP4) | **Pure BF16** | `131K` (`32` seqs) | TP2 NVFP4 + BF16 Mamba | 63.3 / 61.0 | **`588.63 tok/s`** (`588.8` pk @ `c=32`) | Zero KV quant record |
+| **`strata-w24-batch48`** *(27-line patch)* | `Q4_0` (`393K`) | `8K × 48` | `WINDOW_MAX_T=24` + `NTILES=3` | 144.4 tok/s | **`585.56 tok/s` pk** (`407.5` E2E @ `c=48`) | `+63.1%` over vanilla `w8` |
+| **`strata-swarm-6x131k-pipedmtp`** (Strata `v0.2.28`) | `Q4_0` (`786K`+`12G` RAM) | **`131K × 6`** | `PIPED_MTP=1` Zero-Compaction | **124.4 tok/s** | **`300.41 tok/s`** (`292.9` live 5-slot) | 41.6m coding swarm (`$0.020`) |
+| **`sglang-swarm-vision-hicache-s16`** (SGLang) | FP8 (`87K`+`354K` RAM) | **`80K` (`16` seqs)** | **Native Vision** + Host Mamba + `LPM` | 62.0 tok/s | **`255.5 tok/s`** live swarm | 5× 720p PNGs in `13.10 s`, `89.1%` cache |
+| **`strata-262k-mtp-pipe2`** *(default)* | **Pure FP16** | **`262K` × 1** | Native `Q4_0` MTP + 2-stage pipe | **127.2 / 108.2** | **127.24 tok/s** (`205.4` code edit) | `262K` admission PASS |
+| `llama-262k-tensor-mtp` (`llama.cpp`) | **Pure F16** | **`262K` × 1** | Tensor-split + native MTP3 | 83.5 / 70.4 | 83.52 tok/s (`c=1`) | Cross-engine reference |
 
 </details>
 
 <details>
-<summary><strong>Expand Inkling-2-Mini Verified Leaderboard (Pure BF16 KV only, 2× RTX 4060 Ti 16GB)</strong></summary>
+<summary><strong>Expand Inkling-2-Mini Verified Leaderboard (Pure BF16 KV, 2× RTX 4060 Ti 16GB, measured 2026-12-01–02)</strong></summary>
 
-All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temperature=1.0`, `reasoning_effort=high`, full-context admission proofs `PASS` at `>= 150 MiB` headroom) and 95k long-context coding prompts, with `<= 200 ms` `nvidia-smi` telemetry.
+Full receipts: [`models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md`](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md)
 
-| GPU Rig | Profile | Context | Max Seqs | Spec Decode | 1-stream (4k / 95k) | Peak Steady (Streams) | Peak Batch | Card Power (steady / peak) | Recipe |
-|---|---|---:|---:|---|---:|---:|---:|---:|---|
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `200k-dspark-s16-dynspec` | 200,000 | 16 | Dyn DSpark `7/5/3` + CG trim + Ada 2-stage | **86.4 / 85.5 tok/s** | **334.05 tok/s** (16) | **201.68 tok/s** | 83–86 W / 103 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-dspark-s8-dynspec` *(default)* | **262,144** | **8** | Dyn DSpark `7/5` + CG trim + Ada 2-stage | **85.4 / 74.6 tok/s** *(83.6 peak)* | **263.48 tok/s** (8) | **171.81 tok/s** | 86–88 W / 103 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `200k-dspark-s16-b2048` | 200,000 | 16 | DSpark (7) + TMA guard | **86.7 / 89.3 tok/s** | **298.5 tok/s** *(peak 310.6)* (16) | **185.2 tok/s** | 82–92 W / 103 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-dspark-s4` | 262,144 | 4 | DSpark (7) | 85.8 / 73.1 tok/s | 175.0 tok/s (4) | 128.4 tok/s | 84–94 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| **2× RTX 4060 Ti 16GB (SM89, no P2P)** | `262k-nospec-s16` | 262,144 | 16 | None | 56.9 / 41.3 tok/s | 256.8 tok/s (16) | 173.5 tok/s | 81–91 W / 104 W (of 165 W) | [rtx-4060-ti-16gb-x2](models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| Profile | Context | Seqs | Spec Decode | 1-stream (4k / 95k) | Peak Steady (Streams) | Card Power |
+|---|---:|---:|---|---:|---:|---:|
+| `200k-dspark-s16-dynspec` | 200,000 | 16 | Dyn DSpark `7/5/3` + Ada 2-stage | **86.4 / 85.5 tok/s** | **334.05 tok/s** (16) | 83–86 W / 103 W |
+| `262k-dspark-s8-dynspec` *(default)* | **262,144** | **8** | Dyn DSpark `7/5` + Ada 2-stage | **85.4 / 74.6 tok/s** | **263.48 tok/s** (8) | 86–88 W / 103 W |
+| `200k-dspark-s16-b2048` | 200,000 | 16 | DSpark (7) + TMA guard | **86.7 / 89.3 tok/s** | **298.5 tok/s** (16) | 82–92 W / 103 W |
 
 </details>
 
@@ -274,32 +251,30 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 | # | Pillar | Key Paths |
 |---:|---|---|
 | **1** | **Alex Catalog & Fair Economics** | [`alex-catalog.json`](alex-catalog.json) · [`catalog/`](catalog/README.md) · [`tools/alex-roster/`](tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md) |
-| **2** | **Scrolls (GPU Recipes & Negative Results)** | [`recipes.json`](recipes.json) · [`gpu-economics.json`](gpu-economics.json) · [`models/`](models/qwen4/README.md) · [`scrolls/warnings/`](scrolls/warnings/README.md) |
-| **3** | **Cognition, Past, Voice & OCR** | [`cognition/`](cognition/README.md) · [`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py) · [`cognition/past/`](cognition/past/README.md) · [`cognition/voice/`](cognition/voice/README.md) · [`cognition/ocr/`](cognition/ocr/README.md) |
-| **4** | **Commons, Consent, Profile, PII & Distill** | [`commons/consent/`](commons/consent/README.md) · [`commons/profile/`](commons/profile/README.md) · [`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) · [`commons/distill/`](commons/distill/README.md) · [`commons/datasets/`](commons/datasets/README.md) |
-| **5** | **Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) · [Realism Mark](https://realism.automagik.si) |
-| **6** | **Sustainability & 2× Carbon Ledger** | [`sustainability/carbon-policy.md`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) |
-| **7** | **Runtime, Alex Agent, `alex` CLI & Pools** | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/`](runtime/README.md) · [`runtime/alex-agent/`](runtime/alex-agent/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) |
-| **8** | **Website Model Cards, `/open.json`, Brand & GPU Calculator** | [`web/model-cards/`](web/model-cards/README.md) · [`web/open-json/`](web/open-json/README.md) · [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/calculator/`](web/calculator/README.md) |
-| **9** | **Master Index, Anti-Erasure Manifest & CI** | [`scrolls.json`](scrolls.json) · [`scrolls-manifest.sha256.json`](scrolls-manifest.sha256.json) · [`llms.txt`](llms.txt) · [`scripts/verify-all.py`](scripts/verify-all.py) · [`scripts/privacy-check.py`](scripts/privacy-check.py) · [`scripts/mirror-release.sh`](scripts/mirror-release.sh) |
+| **2** | **Scrolls (GPU Recipes & Warnings)** | [`recipes.json`](recipes.json) · [`gpu-economics.json`](gpu-economics.json) · [`models/`](models/qwen4/README.md) · [`scrolls/warnings/`](scrolls/warnings/README.md) |
+| **3** | **Cognition, Past, Voice & OCR** | [`cognition/`](cognition/README.md) · [`cognition/decide/router_proxy.py`](cognition/decide/router_proxy.py) · [`cognition/past/`](cognition/past/README.md) · [`cognition/voice/`](cognition/voice/README.md) · [`cognition/ocr/`](cognition/ocr/README.md) |
+| **4** | **Commons, Consent, Profile, PII & Distill** | [`commons/consent/`](commons/consent/README.md) · [`commons/profile/`](commons/profile/README.md) · [`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) · [`commons/distill/`](commons/distill/README.md) |
+| **5** | **Alex-Bench v2.0, Frontier & Human Arenas** | [`intelligence-score/ALEX-BENCH.md`](intelligence-score/ALEX-BENCH.md) · [`frontier-landscape.json`](intelligence-score/frontier-landscape.json) · [`open-benchmarks-platform-spec.json`](intelligence-score/open-benchmarks-platform-spec.json) · [Realism Mark](https://realism.automagik.si) |
+| **6** | **Sustainability & 2× Carbon Ledger *(Proposal)*** | [`sustainability/carbon_ledger.py`](sustainability/carbon_ledger.py) · [`sustainability/carbon-policy.md`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) |
+| **7** | **Runtime, Status Edge, Scheduler, CLI & CX** | [`runtime/status-page/`](runtime/status-page/README.md) · [`runtime/free_access_scheduler.py`](runtime/free_access_scheduler.py) · [`runtime/automagik-cx-role-spec.json`](runtime/automagik-cx-role-spec.json) · [`runtime/alex-plugin-spec.json`](runtime/alex-plugin-spec.json) · [`tools/alex-cli/`](tools/alex-cli/README.md) |
+| **8** | **Model Cards, `/open.json`, Brand & Calculator** | [`web/model-cards/`](web/model-cards/README.md) · [`web/open-json/`](web/open-json/README.md) · [`web/brand/triskle-family/`](web/brand/triskle-family/triskle-family.json) · [`web/calculator/`](web/calculator/README.md) |
+| **9** | **Master Index, Anti-Erasure Manifest & CI** | [`scrolls.json`](scrolls.json) · [`scrolls-manifest.sha256.json`](scrolls-manifest.sha256.json) · [`llms.txt`](llms.txt) · [`scripts/verify-all.py`](scripts/verify-all.py) · [`scripts/privacy-check.py`](scripts/privacy-check.py) |
 
 ---
 
 ## Don't Just Star It — Fork It, Mirror It, Add Your GPU
 
-If you believe intelligence belongs to humanity and not to three balance sheets, here are four real things you can do **today**:
-
-1. **Fork and mirror Alexandria.** Keep a copy on your own GitHub, Codeberg, GitLab, or home server. The more copies exist, the harder it is to ever erase.
-2. **Benchmark your own GPU rig.** Have a `2× RTX 3090`, `RTX 4090`, `RTX 5090`, `RTX 5070 Ti`, or a modest home workstation? Copy `models/<model>/gpus/_template/`, run the benchmark with real watt-hour telemetry, and open a PR — see [`CONTRIBUTING.md`](CONTRIBUTING.md).
-3. **Challenge any model in the roster.** Found a faster, warmer, smarter Apache-2.0 / MIT model for `alex-cx`, `alex-code`, `alex-cyber-red`, `alex-ocr`, or `alex-decide`? Open a PR with weights, license, and hardware speed receipts.
-4. **Publish what broke.** Hit a silent kernel bug, a marketplace GPU trap, or a router billing footgun? Add a warning scroll to [`scrolls/warnings/`](scrolls/warnings/README.md) so the next builder keeps their weekend.
+1. **Fork and mirror Alexandria.** Libraries survive when copies outnumber matches.
+2. **Benchmark your own GPU rig.** Copy `models/<model>/gpus/_template/`, run with real watt-hour telemetry, and open a PR — see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+3. **Challenge any model in the roster.** Found a faster, warmer, smarter permissive model? Open a PR with weights, license, and hardware speed receipts.
+4. **Publish what broke.** Add negative results and footguns to [`scrolls/warnings/`](scrolls/warnings/README.md) so the next builder keeps their weekend.
 
 ---
 
 <div align="center">
 
 **Alexandria** · Part of [**`we unfold`**](https://weunfold.ai/manifesto.html) *(Open Intelligence)*  
-[`automagik.si/alexandria`](https://automagik.si/alexandria) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/) · [`llms.txt`](llms.txt)
+[`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/) · [`status.automagik.si`](https://status.automagik.si) · [`realism.automagik.si`](https://realism.automagik.si) · [`automagik.si`](https://automagik.si) · [`llms.txt`](llms.txt)
 
 *Code: [Apache-2.0](LICENSE) · Scrolls & Data: [CC BY 4.0](LICENSE-DATA)*  
 *Canonical: [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · Recipes bridge: [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes)*

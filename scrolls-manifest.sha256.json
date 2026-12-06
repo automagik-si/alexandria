@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "34549b8e967de6059ba3210a70d103e89cdfb3bcad4b22e97e494e834ac0918f",
+  "bundle_sha256": "d7a2a0ee9b98b99308d2983890025f0e91ddfb7ad125203a15fb8a44fecc0b89",
   "files": [
     {
       "path": "LICENSE",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "0c518203a65fcda4ec2c96129cf0f0e4dec44bc14382aba84f1715b477c30d1e",
-      "bytes": 30338
+      "sha256": "d33b6bcf3083529c64e59989033393b6bc87353f762487ec3f0c22b81f629777",
+      "bytes": 29801
     },
     {
       "path": "alex-catalog.json",
