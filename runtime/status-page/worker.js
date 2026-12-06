@@ -987,6 +987,18 @@ export function renderStatusHtml(snapshot) {
     .fab img{width:40px;height:40px;object-fit:contain;display:block}
     .fab-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
     .fab-dot.pending{background:var(--accent)}
+    /* Discreet app-notification style privacy & EU AI Act toast (zero tracking, zero modal wall) */
+    .p-toast{width:min(306px,calc(100vw - 28px));padding:12px 14px;border-radius:18px;background:color-mix(in srgb,var(--paper) 96%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line-2);box-shadow:0 16px 40px -14px rgba(30,25,35,.36),var(--clay);font-size:12.5px;line-height:1.42;color:var(--ink)}
+    .p-toast-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+    .p-toast-title{display:inline-flex;align-items:center;gap:6px;font:800 12px/1 var(--head);letter-spacing:.01em;color:var(--ink)}
+    .p-toast-x{appearance:none;width:22px;height:22px;border-radius:7px;border:0;background:transparent;color:var(--muted);font:700 15px/1 var(--head);cursor:pointer;display:inline-grid;place-items:center}
+    .p-toast-x:hover{background:var(--hover);color:var(--ink)}
+    .p-toast p{margin:0;color:var(--muted)}
+    .p-toast-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+    .p-toast-link{font:600 12px/1 var(--body);color:var(--accent);text-decoration:none}
+    .p-toast-link:hover{text-decoration:underline}
+    .p-toast-ok{appearance:none;padding:5px 11px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font:700 11.5px/1.1 var(--head);cursor:pointer}
+    .p-toast-ok:hover{opacity:.9}
     /* Services list */
     .section-title{margin:0 0 12px;font:800 15px/1.2 var(--head)}
     .service-row{padding:14px 0;border-bottom:1px solid var(--line)}
@@ -1091,6 +1103,7 @@ export function renderStatusHtml(snapshot) {
     <footer>
       <a href="https://automagik.si">automagik.si</a>
       <a href="https://llm.automagik.si">Alex AI</a>
+      <a href="https://automagik.si/privacy">Privacy</a>
       <a href="/feed.xml">RSS</a>
       <a href="/api/v1/status.json">JSON</a>
       <a href="/badge.svg">Badge</a>
@@ -1098,6 +1111,17 @@ export function renderStatusHtml(snapshot) {
   </main>
 
   <div class="fab-wrap" aria-label="Status Doctor Chat">
+    <aside class="p-toast" id="privacy-toast" role="status" aria-label="Privacy and AI notice">
+      <div class="p-toast-head">
+        <span class="p-toast-title"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Privacy &amp; AI</span>
+        <button class="p-toast-x" id="privacy-x" type="button" aria-label="Dismiss notice">×</button>
+      </div>
+      <p>No tracking cookies. We don&rsquo;t store your private chats, and AI replies are always labeled.</p>
+      <div class="p-toast-foot">
+        <a class="p-toast-link" href="https://automagik.si/privacy" target="_blank" rel="noopener">Privacy policy</a>
+        <button class="p-toast-ok" id="privacy-ok" type="button">Got it</button>
+      </div>
+    </aside>
     <section class="chat-drawer" id="chat-drawer" hidden aria-label="Automagik Status Doctor Chat">
       <div class="chat-head">
         <div class="chat-head-id">
@@ -1133,6 +1157,21 @@ export function renderStatusHtml(snapshot) {
     const fab = document.getElementById("fab-doctor");
     const drawer = document.getElementById("chat-drawer");
     const closeBtn = document.getElementById("chat-close");
+    const pToast = document.getElementById("privacy-toast");
+    const pOk = document.getElementById("privacy-ok");
+    const pX = document.getElementById("privacy-x");
+    const PRIV_KEY = "automagik_privacy_notice_v1";
+
+    function isPrivacyDismissed() {
+      try { return localStorage.getItem(PRIV_KEY) === "1"; } catch { return false; }
+    }
+    function dismissPrivacy() {
+      if (pToast) pToast.hidden = true;
+      try { localStorage.setItem(PRIV_KEY, "1"); } catch {}
+    }
+    if (pToast && isPrivacyDismissed()) pToast.hidden = true;
+    if (pOk) pOk.addEventListener("click", dismissPrivacy);
+    if (pX) pX.addEventListener("click", dismissPrivacy);
 
     const host = document.getElementById("chat-host");
     const fallback = document.getElementById("chat-fallback");
@@ -1170,6 +1209,7 @@ export function renderStatusHtml(snapshot) {
     function setDrawer(open) {
       drawer.hidden = !open;
       fab.setAttribute("aria-expanded", String(open));
+      if (pToast) pToast.hidden = open || isPrivacyDismissed();
       if (open) {
         mountAutomagikFrame();
         const chatIn = document.getElementById("chat-input");
