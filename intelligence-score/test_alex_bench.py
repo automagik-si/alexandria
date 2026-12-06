@@ -72,6 +72,11 @@ class AlexBenchTests(unittest.TestCase):
         self.assertIn("natural-voice", arena_ids)
         self.assertIn("plain-clarity", arena_ids)
         self.assertIn("live-app-craft", arena_ids)
+        http_contract = platform["human_verified_arenas"]["engine_http_contract"]
+        self.assertEqual(http_contract["oauth_client"]["client_id"], "realism-bench")
+        self.assertEqual(http_contract["oauth_client"]["required_amr"], ["webauthn"])
+        self.assertEqual(http_contract["multi_arena_endpoints"]["cast_vote"], "POST /api/v1/arenas/{id}/vote")
+        self.assertEqual(http_contract["status"], "shipped_in_repo_pending_prod_deploy")
 
         # Frontier landscape includes full flagship-to-open spectrum with explicit Alexandria vs external AA verification badges
         fl_models = {row["id"]: row for row in doc["frontier_landscape"]["models"]}

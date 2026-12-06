@@ -102,15 +102,15 @@
     "creator_card_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
     "quant_curve_feed": "intelligence-score/quant_benchmarks.json",
     "reproducible_open_suites": [
-      { "id": "gpqa-diamond", "creator_benchmark": "GPQA", "creator_score": 86.9, "status": "running_now_4bit_fp8_bf16" },
-      { "id": "aime-2025", "creator_benchmark": null, "creator_score": null, "status": "4bit_done_73.3pct_fp8_bf16_running" },
-      { "id": "ifbench", "creator_benchmark": null, "creator_score": null, "status": "running_now_4bit_fp8_bf16" },
-      { "id": "deepswe-v1.1", "creator_benchmark": "DeepSWE v1.1", "creator_score": 61.8, "status": "queued_next_wave" },
-      { "id": "terminal-bench-4.1", "creator_benchmark": "Terminal Bench 4.1", "creator_score": 21.2, "status": "queued_next_wave" },
-      { "id": "nl2repo", "creator_benchmark": "NL2Repo", "creator_score": 51.7, "status": "queued_next_wave" },
-      { "id": "healthbench-pro", "creator_benchmark": "HealthBench Professional", "creator_score": 47.4, "status": "queued_next_wave" },
-      { "id": "chartography", "creator_benchmark": "Chartography", "creator_score": 27.8, "status": "queued_multimodal_wave" },
-      { "id": "videoindex", "creator_benchmark": "VideoIndex", "creator_score": 52.9, "status": "queued_multimodal_wave" }
+      { "id": "gpqa-diamond", "creator_benchmark": "GPQA", "creator_score": 86.9, "status": "4bit_16k_198of198_done_fp8_32k_in_progress_86.4pct" },
+      { "id": "aime-2025", "creator_benchmark": null, "creator_score": null, "status": "32k_done_fp8_and_4bit_tied_83.3pct_25of30" },
+      { "id": "ifbench", "creator_benchmark": null, "creator_score": null, "status": "4bit_300of300_done_nvfp4_43.3pct_strict_q4kv_minus_5.3pp" },
+      { "id": "deepswe-v1.1", "creator_benchmark": "DeepSWE v1.1", "creator_score": 61.8, "status": "queued_next_wave_via_llm_gateway" },
+      { "id": "terminal-bench-4.1", "creator_benchmark": "Terminal Bench 4.1", "creator_score": 21.2, "status": "queued_next_wave_via_llm_gateway" },
+      { "id": "nl2repo", "creator_benchmark": "NL2Repo", "creator_score": 51.7, "status": "queued_next_wave_via_llm_gateway" },
+      { "id": "healthbench-pro", "creator_benchmark": "HealthBench Professional", "creator_score": 47.4, "status": "queued_next_wave_via_llm_gateway" },
+      { "id": "chartography", "creator_benchmark": "Chartography", "creator_score": 27.8, "status": "queued_multimodal_wave_via_llm_gateway" },
+      { "id": "videoindex", "creator_benchmark": "VideoIndex", "creator_score": 52.9, "status": "queued_multimodal_wave_via_llm_gateway" }
     ],
     "external_closed_references_only": [
       { "benchmark": "FrontierCode-AA 2.0", "creator_score": 16.1, "source": "Artificial Analysis" },
@@ -124,6 +124,71 @@
     "identity_provider": "https://id.automagik.si",
     "sybil_resistance": "Verified Automagik ID WebAuthn passkey required for official human leaderboard votes (1 verified human = 1 weighted vote; anonymous one-way salted voter hash in public dumps; zero PII).",
     "shared_voting_backbone": "Reuse Realism Mark's proven blind A/B pairing, Bradley-Terry / Elo ranking, and Wilson 95% confidence intervals rather than building a second voting engine.",
+    "engine_http_contract": {
+      "repo": "https://github.com/automagik-si/realism-bench",
+      "branch": "dev",
+      "status": "shipped_in_repo_pending_prod_deploy",
+      "shipped_commits": {
+        "phase1_automagik_id_passkey_bff": "297a1ac1",
+        "phase2_multi_arena_human_judging": "b4e7e51e"
+      },
+      "oauth_client": {
+        "client_id": "realism-bench",
+        "application_type": "web",
+        "token_endpoint_auth_method": "client_secret_basic",
+        "pkce_method": "S256",
+        "redirect_uri": "https://realism.automagik.si/api/v1/auth/callback",
+        "required_amr": ["webauthn"],
+        "non_passkey_status_code": 403,
+        "non_passkey_error_code": "passkey_required",
+        "id_token_signature_alg": "EdDSA (Ed25519 JWKS)"
+      },
+      "session_and_security": {
+        "cookie_name": "lmark_voter",
+        "cookie_encryption": "AES-256-GCM v2 host-only HttpOnly Secure SameSite=Lax (zero sub/PII; stores precomputed per-arena HMAC-SHA256 voter hashes)",
+        "precomputed_arenas": ["visual-realism", "natural-voice", "plain-clarity", "live-app-craft"],
+        "bearer_auth": "Direct Authorization: Bearer <id_token> supported and takes strict precedence over session cookie",
+        "cors_allowlist": ["https://automagik.si", "https://realism.automagik.si", "*.automagik.si", "loopback"],
+        "cors_credentials": true,
+        "csrf_guard": "Cookie-authenticated mutations require allowlisted Origin header (HTTP 403 on mismatch)"
+      },
+      "auth_endpoints": {
+        "login": "GET /api/v1/auth/login?return_to=<allowlisted https://realism.automagik.si/* or https://automagik.si/alexandria/*>",
+        "callback": "GET /api/v1/auth/callback",
+        "me": "GET /api/v1/auth/me",
+        "logout": "POST /api/v1/auth/logout"
+      },
+      "multi_arena_endpoints": {
+        "list_arenas": "GET /api/v1/arenas",
+        "get_blind_pair": "GET /api/v1/arenas/{id}/pair?lang=",
+        "stream_blind_asset": "GET /api/v1/arenas/{id}/asset/{token}",
+        "cast_vote": "POST /api/v1/arenas/{id}/vote",
+        "leaderboard": "GET /api/v1/arenas/{id}/leaderboard?tier=public-passkey|all&lang=",
+        "public_receipt": "GET /api/v1/arenas/{id}/receipt?tier=&lang="
+      },
+      "multi_arena_invariants": {
+        "manifest_path_pattern": "<store>/arenas/<arena_id>/manifest.json",
+        "supported_manifest_schemas": ["voice-arena-manifest.v1", "arena-manifest.v1"],
+        "supported_modalities": ["audio_ab", "text_ab", "sandboxed_web_ab"],
+        "blind_asset_security": "no-store, nosniff, inline, zero filename/ETag/Last-Modified leakage, HTTP Range support, sandboxed CSP for web_ab, 128-bit revocable tokens revoked immediately on vote",
+        "vote_constraints": "16 KiB body cap; 1 verified human = 1 vote per canonical item matchup (HTTP 409 on duplicate across Bearer + cookie); reveals system_key/model/recipe_id only after durable persist",
+        "ranking_math": "Bradley-Terry with Elo fallback + Wilson 95% confidence intervals + distinct_voters count",
+        "public_receipt_schema": "arena-receipt.v1 with receipt_sha256 and zero PII"
+      },
+      "server_config_env_prefix": "REALISM_BENCH_",
+      "server_flags": [
+        "--oidc-issuer",
+        "--oidc-jwks-url",
+        "--oidc-audiences",
+        "--voter-salt",
+        "--oidc-client-id",
+        "--oidc-client-secret",
+        "--oidc-authorize-url",
+        "--oidc-token-url",
+        "--oidc-redirect-uri",
+        "--require-verified-votes"
+      ]
+    },
     "arenas": [
       {
         "id": "visual-realism",
@@ -145,7 +210,7 @@
         "id": "natural-voice",
         "title": "Natural Human Voice (EN + PT-BR)",
         "plain_prompt": "Listen to two blind voice replies. Which one sounds more warm and human?",
-        "status": "next_arena",
+        "status": "engine_shipped_awaiting_arena_manifest_and_deploy",
         "backed_by": "Unfold Bench bilingual voice-expression dataset",
         "modality": "audio_ab"
       },
@@ -153,14 +218,14 @@
         "id": "plain-clarity",
         "title": "Clear Explanations (Zero Slop)",
         "plain_prompt": "Read two blind answers to an everyday question. Which one actually makes sense?",
-        "status": "planned",
+        "status": "engine_shipped_awaiting_arena_manifest_and_deploy",
         "modality": "text_ab"
       },
       {
         "id": "live-app-craft",
         "title": "Working Apps & Interfaces",
         "plain_prompt": "Try two live interactive pages built from the same request. Which one would you actually use?",
-        "status": "planned",
+        "status": "engine_shipped_awaiting_arena_manifest_and_deploy",
         "modality": "sandboxed_web_ab"
       }
     ]
