@@ -35,18 +35,19 @@
     "unpin_notice": "DELETE https://status.automagik.si/internal/notices/{id}",
     "publish_incident": "POST https://status.automagik.si/internal/incidents",
     "report_second_vantage": "POST https://status.automagik.si/internal/vantage-probe",
-    "doctor_embed_env": "STATUS_DOCTOR_EMBED_URL",
+    "public_chat_endpoint": "POST https://status.automagik.si/api/v1/doctor/chat",
     "doctor_chat_proxy_env": "STATUS_DOCTOR_API_URL",
     "report_intake_webhook_env": "STATUS_REPORT_WEBHOOK_URL",
     "cloudflare_access_service_token_envs": [
       "CF_ACCESS_CLIENT_ID",
       "CF_ACCESS_CLIENT_SECRET"
     ],
+    "origin_ingress_policy": "Zero anonymous origin traffic: visitors talk same-origin to POST /api/v1/doctor/chat with Edge IP rate-limiting, and the Worker proxies server-to-server to STATUS_DOCTOR_API_URL with Cloudflare Access service-token + Bearer auth. Never frame the main Automagik web UI directly.",
     "deterministic_fallback": {
-      "api_timeout_ms": 4000,
+      "api_timeout_ms": 8000,
       "webhook_timeout_ms": 3500,
-      "iframe_load_timeout_ms": 6000,
-      "behavior": "If Status Doctor times out, errors, or both LLM backends fail, the Cloudflare Edge Worker serves a deterministic status summary straight from status.json."
+      "edge_chat_rate_limit_per_min": 12,
+      "behavior": "If Status Doctor times out, errors, or both LLM backends fail, the Cloudflare Edge Worker serves a deterministic status summary straight from status.json inside the same chat bubble."
     },
     "two_vantage_confirmation": {
       "max_second_vantage_age_sec": 600,

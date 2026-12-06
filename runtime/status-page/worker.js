@@ -574,7 +574,7 @@ export async function runScheduledProbes(env, { fetchFn = fetch, services = DEFA
   return { state, results };
 }
 
-export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services = DEFAULT_SERVICES, nowDate = new Date(), doctorEmbedUrl = "" } = {}) {
+export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services = DEFAULT_SERVICES, nowDate = new Date(), doctorEmbedUrl = "", doctorApiLive = false } = {}) {
   const daysList = lastNDays(nowDate, HISTORY_DAYS);
   const components = services.map((svc) => {
     const rec = state.components[svc.id] || { current_status: "no_data", last_checked_at: null, last_latency_ms: null, days: {} };
@@ -617,7 +617,7 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
       updated_at: state.second_vantage?.updated_at || null,
     },
     doctor_embed_url: String(doctorEmbedUrl || "").trim(),
-    doctor_agent_live: Boolean(doctorEmbedUrl && String(doctorEmbedUrl).trim()),
+    doctor_agent_live: Boolean(doctorApiLive || (doctorEmbedUrl && String(doctorEmbedUrl).trim())),
     groups,
     notices: (state.notices || []).filter((n) => n.pinned !== false),
     components,
@@ -745,11 +745,22 @@ export function renderStatusHtml(snapshot) {
           <p>${escapeHtml(deterministicSummary)}</p>
         </div>
       </div>`
-    : `<div class="chat-pending">
-        <img src="/assets/triskle-doctor.webp" width="76" height="76" alt="Automagik Status Doctor"/>
-        <h3>Status Doctor is coming online</h3>
-        <p>${escapeHtml(deterministicSummary)}</p>
-        <p class="chat-pending-sub">Need to report an issue right now? Use <strong>Report a problem</strong> on the card — it saves directly to our edge queue.</p>
+    : `<div class="chat-body" id="chat-body">
+        <div class="chat-log" id="chat-log" role="log" aria-live="polite">
+          <div class="chat-msg chat-msg-bot">
+            <p>${escapeHtml(deterministicSummary)}</p>
+            <span class="chat-meta">${snapshot.doctor_agent_live ? "Status Doctor · Live" : "Live status check"}</span>
+          </div>
+        </div>
+        <div class="chat-chips" id="chat-chips">
+          <button class="chip" type="button" data-prompt="Is everything working?">Is everything working?</button>
+          <button class="chip" type="button" data-prompt="Any recent outages?">Any recent outages?</button>
+          <button class="chip" type="button" data-prompt="I can't sign in">Sign-In help</button>
+        </div>
+        <form class="chat-compose" id="chat-form">
+          <input class="chat-input" id="chat-input" type="text" maxlength="500" placeholder="Ask what's going on…" autocomplete="off" required/>
+          <button class="chat-send" id="chat-send" type="submit">Send</button>
+        </form>
       </div>`;
 
   const incidentsHtml = (snapshot.incidents || []).length
@@ -875,10 +886,23 @@ export function renderStatusHtml(snapshot) {
     .chat-close{appearance:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:700 16px/1 var(--head);cursor:pointer}
     .chat-host{flex:1;display:flex;flex-direction:column;position:relative;background:var(--paper)}
     .chat-frame{flex:1;width:100%;height:100%;border:0;background:var(--paper)}
-    .chat-pending,.chat-fallback{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:10px}
-    .chat-pending h3,.chat-fallback h3{margin:4px 0 0;font:800 16px/1.2 var(--head)}
-    .chat-pending p,.chat-fallback p{margin:0;font-size:13.5px;color:var(--muted);max-width:30ch;line-height:1.5}
-    .chat-pending-sub{font-size:12.5px}
+    .chat-fallback{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:10px}
+    .chat-fallback h3{margin:4px 0 0;font:800 16px/1.2 var(--head)}
+    .chat-fallback p{margin:0;font-size:13.5px;color:var(--muted);max-width:30ch;line-height:1.5}
+    .chat-body{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--paper)}
+    .chat-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .chat-msg{max-width:88%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.45;word-wrap:break-word}
+    .chat-msg p{margin:0}
+    .chat-msg-bot{align-self:flex-start;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:5px}
+    .chat-msg-user{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:5px}
+    .chat-meta{display:block;margin-top:5px;font-size:11px;opacity:.65}
+    .chat-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+    .chip{appearance:none;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 10px;font:600 12px/1.2 var(--body);cursor:pointer}
+    .chip:hover{background:var(--hover)}
+    .chat-compose{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--sunk)}
+    .chat-input{flex:1;min-width:0;padding:9px 12px;border-radius:11px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:400 13.5px/1.35 var(--body)}
+    .chat-send{appearance:none;padding:0 14px;border-radius:11px;border:0;background:var(--ink);color:var(--bg);font:700 13px/1 var(--head);cursor:pointer}
+    .chat-send:disabled{opacity:.55;cursor:default}
     .fab{appearance:none;display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:800 14px/1 var(--head);box-shadow:0 14px 36px -10px rgba(30,25,35,.48),var(--clay);cursor:pointer;transition:transform .16s ease}
     .fab:hover{transform:translateY(-2px)}
     .fab img{width:40px;height:40px;object-fit:contain;display:block}
@@ -1001,7 +1025,7 @@ export function renderStatusHtml(snapshot) {
           <img src="/assets/triskle-doctor.webp" width="34" height="34" alt=""/>
           <div>
             <strong>Status Doctor</strong>
-            <small>${snapshot.doctor_agent_live ? "Live Automagik chat" : "Isolated Automagik connecting soon"}</small>
+            <small>${snapshot.doctor_agent_live ? "Live Automagik agent" : "Live status helper · full agent connecting soon"}</small>
           </div>
         </div>
         <button class="chat-close" id="chat-close" type="button" aria-label="Close chat">×</button>
@@ -1060,11 +1084,92 @@ export function renderStatusHtml(snapshot) {
     function setDrawer(open) {
       drawer.hidden = !open;
       fab.setAttribute("aria-expanded", String(open));
-      if (open) mountAutomagikFrame();
+      if (open) {
+        mountAutomagikFrame();
+        const chatIn = document.getElementById("chat-input");
+        if (chatIn) chatIn.focus();
+      }
     }
     fab.addEventListener("click", () => setDrawer(drawer.hidden));
     closeBtn.addEventListener("click", () => setDrawer(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) setDrawer(false); });
+
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    const chatSend = document.getElementById("chat-send");
+    const chatLog = document.getElementById("chat-log");
+    const chatChips = document.getElementById("chat-chips");
+    const chatHistory = [];
+    const sessionId = (typeof crypto !== "undefined" && crypto.randomUUID)
+      ? crypto.randomUUID().slice(0, 16)
+      : "sd-" + Math.random().toString(36).slice(2, 12);
+
+    function appendBubble(role, text, meta) {
+      if (!chatLog) return null;
+      const wrap = document.createElement("div");
+      wrap.className = "chat-msg " + (role === "user" ? "chat-msg-user" : "chat-msg-bot");
+      const p = document.createElement("p");
+      p.textContent = text;
+      wrap.appendChild(p);
+      if (meta) {
+        const m = document.createElement("span");
+        m.className = "chat-meta";
+        m.textContent = meta;
+        wrap.appendChild(m);
+      }
+      chatLog.appendChild(wrap);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return wrap;
+    }
+
+    async function sendDoctorMessage(text) {
+      const msg = String(text || "").trim();
+      if (!msg || !chatLog) return;
+      if (chatChips) chatChips.hidden = true;
+      appendBubble("user", msg);
+      const pending = appendBubble("bot", "Checking live status…");
+      if (chatSend) chatSend.disabled = true;
+      try {
+        const res = await fetch("/api/v1/doctor/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, message: msg, history: chatHistory.slice(-6) })
+        });
+        const data = await res.json();
+        if (pending) pending.remove();
+        if (res.ok && data.reply) {
+          const label = data.source === "isolated_status_doctor" ? "Status Doctor · Live" : "Live status check";
+          appendBubble("bot", data.reply, label);
+          chatHistory.push({ role: "user", content: msg });
+          chatHistory.push({ role: "assistant", content: data.reply });
+        } else {
+          appendBubble("bot", data.error || "Please wait a moment and try again.");
+        }
+      } catch {
+        if (pending) pending.remove();
+        appendBubble("bot", "Couldn't reach the status service right now — please try again.");
+      } finally {
+        if (chatSend) chatSend.disabled = false;
+        if (chatInput) chatInput.focus();
+      }
+    }
+
+    if (chatForm && chatInput) {
+      chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = chatInput.value.trim();
+        if (!val) return;
+        chatInput.value = "";
+        sendDoctorMessage(val);
+      });
+    }
+    if (chatChips) {
+      chatChips.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-prompt]");
+        if (!btn) return;
+        sendDoctorMessage(btn.dataset.prompt);
+      });
+    }
 
     btnRep.addEventListener("click", () => {
       const open = pRep.hidden;
@@ -1102,7 +1207,36 @@ export function renderStatusHtml(snapshot) {
 </html>`;
 }
 
-export async function handleRequest(request, env, { fetchFn = fetch, nowDate = new Date() } = {}) {
+const EDGE_RATE_BUCKETS = new Map();
+
+export function checkEdgeRateLimit(key, nowMs, { limit = 12, windowMs = 60_000, store = EDGE_RATE_BUCKETS } = {}) {
+  const bucketKey = String(key || "unknown");
+  if (store.size > 1000) {
+    for (const [k, v] of store.entries()) {
+      if (nowMs >= v.resetAt) store.delete(k);
+    }
+  }
+  const cur = store.get(bucketKey);
+  if (!cur || nowMs >= cur.resetAt) {
+    store.set(bucketKey, { count: 1, resetAt: nowMs + windowMs });
+    return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSec: 0 };
+  }
+  if (cur.count >= limit) {
+    return { allowed: false, remaining: 0, retryAfterSec: Math.max(1, Math.ceil((cur.resetAt - nowMs) / 1000)) };
+  }
+  cur.count += 1;
+  return { allowed: true, remaining: Math.max(0, limit - cur.count), retryAfterSec: 0 };
+}
+
+function clientIpFromRequest(request) {
+  const cfIp = request.headers.get("CF-Connecting-IP");
+  if (cfIp) return cfIp.trim().slice(0, 64);
+  const xff = request.headers.get("X-Forwarded-For");
+  if (xff) return xff.split(",")[0].trim().slice(0, 64);
+  return "anonymous";
+}
+
+export async function handleRequest(request, env, { fetchFn = fetch, nowDate = new Date(), rateStore = EDGE_RATE_BUCKETS } = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
   const cors = {
@@ -1188,21 +1322,39 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
     return new Response(JSON.stringify({ ok: true, probed: results.length, results }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
   }
 
-  // Public interactive Status Doctor endpoints
-  if (path === "/api/v1/doctor/ask" && request.method === "POST") {
+  // Public interactive Status Doctor endpoints (same-origin Worker proxy: zero anonymous origin traffic!)
+  if ((path === "/api/v1/doctor/chat" || path === "/api/v1/doctor/ask") && request.method === "POST") {
+    const rl = checkEdgeRateLimit(`chat:${clientIpFromRequest(request)}`, nowDate.getTime(), { limit: 12, windowMs: 60_000, store: rateStore });
+    if (!rl.allowed) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "Too many messages right now — please wait a few seconds and try again." }),
+        { status: 429, headers: { ...cors, "Content-Type": "application/json", "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
     try {
       const body = await request.json();
-      const question = String(body?.question || "").trim().slice(0, 300);
+      const question = String(body?.message ?? body?.question ?? "").trim().slice(0, 500);
       if (!question) {
         return new Response(JSON.stringify({ error: "Ask a short question first." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
       }
+      const sessionId = String(body?.session_id || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+      const history = Array.isArray(body?.history)
+        ? body.history
+            .slice(-8)
+            .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+            .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }))
+        : [];
       const state = await loadState(env?.STATUS_KV);
-      const snapshot = buildPublicSnapshot(state, { nowDate });
+      const snapshot = buildPublicSnapshot(state, {
+        nowDate,
+        doctorEmbedUrl: env?.STATUS_DOCTOR_EMBED_URL || "",
+        doctorApiLive: Boolean(env?.STATUS_DOCTOR_API_URL && String(env.STATUS_DOCTOR_API_URL).trim()),
+      });
 
-      // Gap 1 (No-AI Deterministic Fallback): bounded 4s timeout + Cloudflare Access service-token auth
+      // Gap 1 (No-AI Deterministic Fallback): bounded 8s timeout + Cloudflare Access service-token + Bearer auth
       if (env?.STATUS_DOCTOR_API_URL) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4000);
+        const timer = setTimeout(() => controller.abort(), 8000);
         try {
           const upstreamHeaders = { "Content-Type": "application/json", "User-Agent": USER_AGENT };
           if (env.STATUS_DOCTOR_API_TOKEN) upstreamHeaders.Authorization = `Bearer ${env.STATUS_DOCTOR_API_TOKEN}`;
@@ -1214,12 +1366,24 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
             method: "POST",
             headers: upstreamHeaders,
             signal: controller.signal,
-            body: JSON.stringify({ question, overall: snapshot.overall, incidents: snapshot.incidents.slice(0, 5), notices: snapshot.notices }),
+            body: JSON.stringify({
+              session_id: sessionId || undefined,
+              message: question,
+              question,
+              history,
+              overall: snapshot.overall,
+              components: snapshot.components.filter((c) => c.primary).map((c) => ({ id: c.id, name: c.name, status: c.current_status })),
+              incidents: snapshot.incidents.slice(0, 5),
+              notices: snapshot.notices,
+            }),
           });
           if (up.ok) {
             const data = await up.json();
-            if (data && typeof data.reply === "string" && data.reply.trim()) {
-              return new Response(JSON.stringify({ ok: true, source: "isolated_status_doctor", mood: data.mood || "wave", reply: data.reply.trim() }), {
+            const replyText = typeof data?.reply === "string" && data.reply.trim()
+              ? data.reply.trim()
+              : (typeof data?.message === "string" && data.message.trim() ? data.message.trim() : "");
+            if (replyText) {
+              return new Response(JSON.stringify({ ok: true, source: "isolated_status_doctor", mood: data.mood || "wave", reply: replyText }), {
                 status: 200,
                 headers: { ...cors, "Content-Type": "application/json" },
               });
@@ -1243,6 +1407,13 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
   }
 
   if (path === "/api/v1/reports" && request.method === "POST") {
+    const rl = checkEdgeRateLimit(`report:${clientIpFromRequest(request)}`, nowDate.getTime(), { limit: 6, windowMs: 60_000, store: rateStore });
+    if (!rl.allowed) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "You've sent a few reports already — please wait a minute before sending another." }),
+        { status: 429, headers: { ...cors, "Content-Type": "application/json", "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
     try {
       const body = await request.json();
       const state = await loadState(env?.STATUS_KV);
@@ -1279,7 +1450,11 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
   }
 
   const state = await loadState(env?.STATUS_KV);
-  const snapshot = buildPublicSnapshot(state, { nowDate, doctorEmbedUrl: env?.STATUS_DOCTOR_EMBED_URL || "" });
+  const snapshot = buildPublicSnapshot(state, {
+    nowDate,
+    doctorEmbedUrl: env?.STATUS_DOCTOR_EMBED_URL || "",
+    doctorApiLive: Boolean(env?.STATUS_DOCTOR_API_URL && String(env.STATUS_DOCTOR_API_URL).trim()),
+  });
 
   if (path === "/api/v1/status.json") {
     const compact = {

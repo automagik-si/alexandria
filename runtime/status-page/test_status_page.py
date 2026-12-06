@@ -137,7 +137,7 @@ const repList = await readRep.json();
 assert.equal(repList.reports.length, 1);
 assert.equal(repList.reports[0].app, 'Sign-In');
 
-// 6. Rendered HTML includes Automagik Design System assets, Genie/Omni, Pinned Board, Status Doctor, zero XSS & zero secrets
+// 6. Rendered HTML includes Automagik Design System assets, Genie + Triskle Doctor, Pinned Board, same-origin Status Doctor chat bubble, zero XSS & zero secrets
 const html = await (await handleRequest(new Request('https://status.automagik.si/'), env)).text();
 assert.ok(html.includes('/assets/genie-faces.webp'));
 assert.ok(html.includes('/assets/triskle-doctor.webp'));
@@ -147,13 +147,23 @@ assert.ok(html.includes('Pinned updates'));
 assert.ok(html.includes('Ask Status Doctor'));
 assert.ok(html.includes('Report a problem'));
 assert.ok(html.includes('fab-doctor'));
+assert.ok(html.includes('id="chat-form"'));
+assert.ok(html.includes('/api/v1/doctor/chat'));
 
-// 6b. When STATUS_DOCTOR_EMBED_URL is set, floating chat bubble lazily mounts the Automagik chat iframe with deterministic 6s fallback
+// 6b. When STATUS_DOCTOR_API_URL is set, doctor_agent_live is true without leaking the private origin URL to public HTML/JSON
+const apiLiveHtml = await (await handleRequest(
+  new Request('https://status.automagik.si/'),
+  {{ ...env, STATUS_DOCTOR_API_URL: 'https://private-doctor-origin.internal/doctor/chat' }}
+)).text();
+assert.ok(apiLiveHtml.includes('Live Automagik agent'));
+assert.ok(!apiLiveHtml.includes('private-doctor-origin.internal'));
+
+// 6c. Optional STATUS_DOCTOR_EMBED_URL still lazily mounts iframe with deterministic 6s fallback
 const embedHtml = await (await handleRequest(
   new Request('https://status.automagik.si/'),
-  {{ ...env, STATUS_DOCTOR_EMBED_URL: 'https://status-doctor.automagik.si/chat' }}
+  {{ ...env, STATUS_DOCTOR_EMBED_URL: 'https://status-doctor.automagik.si/embed/chat' }}
 )).text();
-assert.ok(embedHtml.includes('data-embed-url="https://status-doctor.automagik.si/chat"'));
+assert.ok(embedHtml.includes('data-embed-url="https://status-doctor.automagik.si/embed/chat"'));
 assert.ok(embedHtml.includes('id="chat-fallback"'));
 assert.ok(embedHtml.includes('mountAutomagikFrame'));
 assert.ok(!html.includes('<script>alert(1)</script>'));
@@ -161,38 +171,65 @@ assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 assert.ok(!html.includes('test-status-ingest-secret-1234'));
 assert.ok(!html.includes('test-probe-key-1234'));
 
-// 7. Gap 1 (No-AI Deterministic Fallback + CF Access Service Token headers)
+// 7. Gap 1 (Same-Origin /api/v1/doctor/chat Proxy + CF Access Service Token + Deterministic Fallback + Edge IP Rate Limit)
 let capturedHeaders = null;
+let capturedBody = null;
 const doctorSuccessFetch = async (url, init) => {{
   capturedHeaders = init?.headers || null;
+  capturedBody = JSON.parse(init?.body || '{{}}');
   return new Response(JSON.stringify({{ reply: 'Everything looks calm from Status Doctor.', mood: 'wave' }}), {{ status: 200 }});
 }};
 const doctorEnv = {{
   ...env,
-  STATUS_DOCTOR_API_URL: 'https://status-doctor.automagik.si/api/ask',
+  STATUS_DOCTOR_API_URL: 'https://status-doctor.automagik.si/doctor/chat',
   STATUS_DOCTOR_API_TOKEN: 'doc-tok-999',
   CF_ACCESS_CLIENT_ID: 'cf-client-id-abc',
   CF_ACCESS_CLIENT_SECRET: 'cf-client-secret-xyz',
 }};
-const docOkResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/ask', {{
+const docOkResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/chat', {{
   method: 'POST',
-  headers: {{ 'Content-Type': 'application/json' }},
-  body: JSON.stringify({{ question: 'How is Alex AI?' }}),
-}}), doctorEnv, {{ fetchFn: doctorSuccessFetch }});
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.10' }},
+  body: JSON.stringify({{
+    session_id: 'sess-123',
+    message: 'How is Alex AI?',
+    history: [{{ role: 'user', content: 'hi' }}, {{ role: 'assistant', content: 'hello' }}],
+  }}),
+}}), doctorEnv, {{ fetchFn: doctorSuccessFetch, rateStore: new Map() }});
 assert.equal(docOkResp.status, 200);
 const docOkData = await docOkResp.json();
 assert.equal(docOkData.source, 'isolated_status_doctor');
 assert.equal(capturedHeaders['CF-Access-Client-Id'], 'cf-client-id-abc');
 assert.equal(capturedHeaders['CF-Access-Client-Secret'], 'cf-client-secret-xyz');
 assert.equal(capturedHeaders['Authorization'], 'Bearer doc-tok-999');
+assert.equal(capturedBody.session_id, 'sess-123');
+assert.equal(capturedBody.message, 'How is Alex AI?');
+assert.equal(capturedBody.history.length, 2);
+
+// Edge IP rate limit returns 429 on 13th message in 60s window (zero KV writes)
+const rlStore = new Map();
+for (let i = 0; i < 12; i++) {{
+  const r = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/chat', {{
+    method: 'POST',
+    headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.42' }},
+    body: JSON.stringify({{ message: 'ping ' + i }}),
+  }}), env, {{ rateStore: rlStore, nowDate: new Date('2026-12-06T08:00:00.000Z') }});
+  assert.equal(r.status, 200);
+}}
+const rlBlocked = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/chat', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.42' }},
+  body: JSON.stringify({{ message: 'one too many' }}),
+}}), env, {{ rateStore: rlStore, nowDate: new Date('2026-12-06T08:00:10.000Z') }});
+assert.equal(rlBlocked.status, 429);
+assert.ok(Number(rlBlocked.headers.get('Retry-After')) >= 1);
 
 // When Status Doctor errors or both LLMs fail -> deterministic edge fallback immediately
 const doctorFailingFetch = async () => new Response('upstream failure', {{ status: 503 }});
-const docFailResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/ask', {{
+const docFailResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/chat', {{
   method: 'POST',
-  headers: {{ 'Content-Type': 'application/json' }},
-  body: JSON.stringify({{ question: 'Is Alex AI up?' }}),
-}}), doctorEnv, {{ fetchFn: doctorFailingFetch }});
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.11' }},
+  body: JSON.stringify({{ message: 'Is Alex AI up?' }}),
+}}), doctorEnv, {{ fetchFn: doctorFailingFetch, rateStore: new Map() }});
 assert.equal(docFailResp.status, 200);
 const docFailData = await docFailResp.json();
 assert.equal(docFailData.ok, true);
@@ -203,9 +240,9 @@ assert.ok(docFailData.reply.includes('Alex AI'));
 const doctorThrowFetch = async () => {{ throw new Error('AbortError'); }};
 const docAbortResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/ask', {{
   method: 'POST',
-  headers: {{ 'Content-Type': 'application/json' }},
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.12' }},
   body: JSON.stringify({{ question: 'status' }}),
-}}), doctorEnv, {{ fetchFn: doctorThrowFetch }});
+}}), doctorEnv, {{ fetchFn: doctorThrowFetch, rateStore: new Map() }});
 assert.equal(docAbortResp.status, 200);
 const docAbortData = await docAbortResp.json();
 assert.equal(docAbortData.source, 'deterministic_edge_fallback');

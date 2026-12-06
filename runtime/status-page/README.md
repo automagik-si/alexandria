@@ -7,20 +7,21 @@ Zero-dependency **Cloudflare Workers + KV + Static Assets** public status page a
 - **Independent failure domain:** Edge page + KV + static Automagik brand assets live 100% on Cloudflare Edge; Status Doctor runs in its own isolated Automagik instance (see [`status-doctor-spec.json`](status-doctor-spec.json)).
 - **Automagik Stage Design System & Characters:** Cream-by-day / plum-by-night Stage sky, constellations, official 3-color lockup, **Genie** reacting to live system health, and **Triskle Doctor** hosting the floating Status Doctor chat bubble.
 - **Plain human language:** Simple non-technical names (`Working`, `Slow`, `Down`), 5 clean primary rows with collapsible Alex AI models, honest 90-day bars (unprobed days stay neutral).
-- **Resilient Edge Guardrails:**
-  - **No-AI deterministic fallback:** Bounded `4s` timeout on `STATUS_DOCTOR_API_URL`, `3.5s` on `STATUS_REPORT_WEBHOOK_URL`, Cloudflare Access service-token headers (`CF-Access-Client-Id` / `CF-Access-Client-Secret`), and lazy iframe mounting with a `6s` deterministic fallback rendered directly from `status.json`.
+- **Resilient Edge Guardrails (Zero Anonymous Origin Traffic):**
+  - **Same-origin chat proxy + no-AI deterministic fallback:** The floating Triskle Doctor chat bubble calls same-origin `POST /api/v1/doctor/chat` (Edge IP rate-limited at `12 req/min`, zero KV writes), and the Worker proxies server-to-server to `STATUS_DOCTOR_API_URL` (`8s` timeout) with `CF-Access-Client-Id` / `CF-Access-Client-Secret` + `Authorization: Bearer`. If the origin is offline or both LLMs fail, it answers deterministically from `status.json` inside the same bubble in `< 10ms`.
   - **Two-vantage incident confirmation:** Automated public outage notices only open when **both** Cloudflare Edge and the isolated Status Doctor (`POST /internal/vantage-probe`) agree a service is down (falling back to `>= 3` consecutive Edge failures if the second vantage is stale for `> 10 min`).
-- **Top Pinned Board & Floating Status Doctor:** Pinned notices (`POST/DELETE /internal/notices`), floating **Ask Status Doctor** bubble mounting the isolated Automagik chat (`STATUS_DOCTOR_EMBED_URL`), and 2-field visitor **Report a problem** (`POST /api/v1/reports`).
+- **Top Pinned Board & Floating Status Doctor:** Pinned notices (`POST/DELETE /internal/notices`), floating **Ask Status Doctor** multi-turn chat bubble (`POST /api/v1/doctor/chat`), and 2-field visitor **Report a problem** (`POST /api/v1/reports`).
 
 ## Routes
 
 | Route | Purpose |
 | :--- | :--- |
-| `GET /` | Public Automagik Stage status page with Pinned Board, floating Status Doctor bubble, and 90-day bars |
+| `GET /` | Public Automagik Stage status page with Pinned Board, floating Status Doctor chat bubble, and 90-day bars |
 | `GET /api/v1/status.json` | Machine-readable live status, second-vantage health, pinned notices & incidents (CORS-enabled) |
 | `GET /api/v1/components.json` | Full 90-day daily uptime buckets |
-| `POST /api/v1/doctor/ask` | Visitor question -> isolated Status Doctor (`4s` timeout + deterministic edge fallback) |
-| `POST /api/v1/reports` | Visitor outage report -> stored in KV & forwarded to Status Doctor (`3.5s` timeout) |
+| `POST /api/v1/doctor/chat` | Same-origin multi-turn chat -> isolated Status Doctor (`8s` timeout + CF Access + Edge IP rate limit + deterministic fallback) |
+| `POST /api/v1/doctor/ask` | Legacy single-question alias for `/api/v1/doctor/chat` |
+| `POST /api/v1/reports` | Visitor outage report -> stored in KV & forwarded to Status Doctor (`3.5s` timeout + Edge IP rate limit) |
 | `GET /feed.xml` | Atom 1.0 incident feed |
 | `GET /badge.svg` | Embeddable SVG status badge |
 | `POST /internal/notices` | Bearer-authenticated Pinned Board upsert |
