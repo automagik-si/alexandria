@@ -28,13 +28,24 @@ class OpenJsonTransparencyTests(unittest.TestCase):
         for req_key in schema["required"]:
             self.assertIn(req_key, doc)
 
-        # Carbon credits MUST remain Proposal with 0 verified tonnes until a public receipt exists
+        # Carbon credits MUST remain Proposal (disabled) with 0 verified tonnes until a public receipt exists
+        cc = doc["fair_economics"]["carbon_credits"]
+        self.assertFalse(cc["enabled"])
+        self.assertNotIn("funds 200%", cc["note"].lower())
+
         ledger = doc["sustainability_ledger"]
         self.assertEqual(ledger["status"], "proposal_until_first_public_receipt")
         self.assertIsNone(ledger["first_public_retirement_receipt_url"])
         self.assertEqual(ledger["retired_tonnes_verified"], 0.0)
         self.assertEqual(ledger["receipts"], [])
         self.assertTrue(ledger["zero_crypto_tokens"])
+
+        # Every model in open.json carries billing_mode + pricing_basis and valid live HF repo
+        by_id = {m["model_id"]: m for m in doc["models"]}
+        for m in doc["models"]:
+            self.assertIn("billing_mode", m)
+            self.assertIn(m["pricing_basis"], ("measured_hardware_pricing", "estimated_until_measured_receipt"))
+        self.assertEqual(by_id["alex-guard"]["base_model"], "Qwen/Qwen3Guard-Gen-0.6B")
 
         # User Commons datasets MUST remain honestly "None yet"
         ds = doc["commons_datasets"]

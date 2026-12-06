@@ -51,5 +51,5 @@ All models below were live-audited between `2026-11-20` and `2026-12-05` with ve
 | `alex-stt` | `ai-sage/GigaAM-Multilingual-v2` | MIT | Streaming speech-to-text (`4.32%` PT WER, `160/320/640 ms` chunks) |
 | `alex-embed-v1` | `Qwen/Qwen3-Embedding-0.6B` | Apache-2.0 | Immutable text embedding (`32K`, `1024d` MRL, laptop-CPU reproducible) |
 | `alex-embed-omni-v1` | `google/embeddinggemma-2` | Apache-2.0 | Immutable multimodal embedding (text+code+image+audio+video, `768d` MRL, `8K`, `78.68` MTEB Code) |
-| `alex-guard` | `Qwen/Qwen3Guard-0.6B` | Apache-2.0 | Fast multilingual safety guardrail |
+| `alex-guard` | `Qwen/Qwen3Guard-Gen-0.6B` | Apache-2.0 | Fast multilingual safety guardrail (streaming companion: `Qwen/Qwen3Guard-Stream-0.6B`) |
 | `alex-tts-pt` / `alex-tts-en` *(internal demo only)* | `fishaudio/drama-3` | `fish-audio-research-license` (NC) | Internal voice demo ONLY — hard-blocked from public billing; Apache-2.0 public path = `Qwen/Qwen3-TTS-12Hz-1.7B-Base` + `cloud0day3/spero-1` + consented Alex actor voice |

@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 43,
-  "bundle_sha256": "f92fc02185234108af2337e1925f149245ffdde34e12bb4adb6726ec3980ef1b",
+  "bundle_sha256": "683757abe0795332248fdf96fc4c39c820c57b1f7d491c89917e92267b75faf1",
   "files": [
     {
       "path": "LICENSE",
@@ -24,13 +24,13 @@
     },
     {
       "path": "README.md",
-      "sha256": "b47ce347d82a20b53c712dddbbd30deda259eed72402b75af9d84307526e7b63",
-      "bytes": 29535
+      "sha256": "a3bbb95797ddcf3a677b5d59689a1f68b0efa7a322a85b46d36157b81d44663c",
+      "bytes": 29539
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "dad697c38d83f2721a1a183e8fe2fe67409c1e4725cfecd7a08ebb1950f271be",
-      "bytes": 46172
+      "sha256": "67b724667fc22e1fe1dfccc78b33571cddc82390e888293938fa1c15b813bcc6",
+      "bytes": 46408
     },
     {
       "path": "canaries.json",
@@ -189,8 +189,8 @@
     },
     {
       "path": "tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md",
-      "sha256": "ab0652d7b6d226cb3255269e43f056900a1c3fd5e6d83ba3f3a19bb7562c08dc",
-      "bytes": 10088
+      "sha256": "d69a07759bde12395ad1766d80f437ff35e5162cbd21b189e3f727594dcdb542",
+      "bytes": 10097
     },
     {
       "path": "tools/finops/seed_traces_2026_12_05.jsonl",
@@ -209,18 +209,18 @@
     },
     {
       "path": "web/model-cards/AlexModelCards.tsx",
-      "sha256": "4af18386b6d4c7ce030b0c8f68f0221b0eef07beec913e2f5a343734229f97ca",
-      "bytes": 11573
+      "sha256": "991d1c0eab5276b05c0a40a4b8f68407f1718ea46b6517bb64de9b6c009e5906",
+      "bytes": 11742
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "72d2da244b441a2a92bc16da3fbb9cc07fbc9e09842832bb31f56252f0fe21d6",
-      "bytes": 67425
+      "sha256": "53ca784bd5413805619d6ad155bf31dc408bd4f5acedf9644b3adc8f1326ffe0",
+      "bytes": 67733
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "042e84227e10ad6e9031323a1236ea5733f02f2fd9fab2a77f5ca1d2724d8e90",
-      "bytes": 15270
+      "sha256": "56377c3ffc7c9012fee39892d6519db44a6e2eea6233c0c732ec81e92922e0c8",
+      "bytes": 18160
     }
   ]
 }

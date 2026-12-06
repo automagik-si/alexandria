@@ -51,10 +51,31 @@ class OpenIntelligenceModelCardsTests(unittest.TestCase):
 
     def test_live_verified_roles_carry_real_live_receipts(self) -> None:
         by_id = {c["model_id"]: c for c in self.cards_doc["cards"]}
+
+        # Hard honesty invariant: stage=="live_verified" IFF live_receipt exists and verdict=="PASS"
+        for card in self.cards_doc["cards"]:
+            receipt = card["live_receipt"]
+            if card["stage"] == "live_verified":
+                self.assertIsNotNone(receipt, f"live_verified role {card['model_id']} missing live_receipt")
+                self.assertEqual(
+                    receipt["verdict"],
+                    "PASS",
+                    f"live_verified role {card['model_id']} cannot have non-PASS verdict {receipt['verdict']}",
+                )
+            if receipt is not None and receipt["verdict"] == "REJECT":
+                self.assertNotEqual(
+                    card["stage"],
+                    "live_verified",
+                    f"REJECT receipt on {card['model_id']} cannot be marked live_verified",
+                )
+
+        # Verify expected live-measured roles carry real telemetry & alex-guard points to live HF repo
         for live_role in ("alex", "alex-free", "alex-eco", "alex-fast", "alex-voice", "alex-cx"):
             receipt = by_id[live_role]["live_receipt"]
             self.assertIsNotNone(receipt, f"Missing live receipt on {live_role}")
             self.assertGreater(receipt["median_decode_tps"], 50.0)
+
+        self.assertEqual(by_id["alex-guard"]["current_open_choice"]["repo"], "Qwen/Qwen3Guard-Gen-0.6B")
 
     def test_committed_model_cards_json_matches_fresh_generator_output(self) -> None:
         fresh = build_model_cards_document(

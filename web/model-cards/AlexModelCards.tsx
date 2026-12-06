@@ -230,6 +230,9 @@ export function AlexModelCards({ data, feedUrl = DEFAULT_MODEL_CARDS_URL }: Alex
                     {card.stage}
                   </span>
                   <span className="alex-badge">{card.current_open_choice.license}</span>
+                  {card.economics.billing_mode.includes("estimated") && (
+                    <span className="alex-badge">estimated pricing</span>
+                  )}
                   {card.immutable_version && <span className="alex-badge">immutable</span>}
                 </div>
               </div>

@@ -138,7 +138,7 @@ No hidden markups. No "enterprise quote" walls. Every public price in Alexandria
 | `alex-rerank` | `specialist_target` | `hindsight-ai/hs-rerank-1` (15M active) | MIT | `0.16` | `$0.0006` | `$0.0000` |
 | `alex-ocr` | `specialist_target` | `ibm-granite/granite-docling-v2-2b` (95.8% 1-NED) | Apache-2.0 | `7.50` | `$0.0498` | `$0.0498` |
 | `alex-stt` | `specialist_target` | `ai-sage/GigaAM-Multilingual-v2` (4.32% PT WER) | MIT | `0.37/hr*` | `(per-hr)` | `$0.0017/hr*` |
-| `alex-guard` | `specialist_target` | `Qwen/Qwen3Guard-0.6B` | Apache-2.0 | `0.61` | `$0.0028` | `$0.0000` |
+| `alex-guard` | `specialist_target` | `Qwen/Qwen3Guard-Gen-0.6B` | Apache-2.0 | `0.61` | `$0.0028` | `$0.0000` |
 
 *\* `alex-stt` shows estimated Wh and gross USD per audio-hour until hardware-measured receipt lands.*
 
