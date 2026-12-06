@@ -1,6 +1,6 @@
 # Alex-Bench — 3-Pillar Open Intelligence Benchmark
 
-- **Updated (UTC):** `2026-12-06T12:44:02.017401+00:00`
+- **Updated (UTC):** `2026-12-06T12:51:22.142966+00:00`
 - **Canonical Feed:** [`alex-bench.json`](alex-bench.json)
 - **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.
 - **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.
@@ -18,7 +18,7 @@
 
 | Model | Pillars Complete | Pillar I: Realism Mark v2.0 (Neon) | Pillar II: Unfold Bench | Pillar III: Artificial Analysis + Open Mirror | Alex-Bench Composite |
 |---|---|---|---|---|---|
-| `Qwen/Qwen4-35B-A3B` | `3/3` | **41.25**/100 (2 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **25.0** (AA v5.0.2 · AIME25 25/30 (83.3%)) | **52.85** (158.55/300) |
+| `Qwen/Qwen4-35B-A3B` | `3/3` | **41.6**/100 (2 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **25.0** (AA v5.0.2 · AIME25 25/30 (83.3%)) | **52.97** (158.9/300) |
 
 ## Frontier Landscape — Where Alex Sits (AA v5.0.2 + Official Pricing)
 

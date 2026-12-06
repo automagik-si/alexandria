@@ -40,6 +40,80 @@ RUN_TS_RE = re.compile(r"(\d{8}-\d{6})")
 DEFAULT_MIN_RUN_TS = "20261206-080000"
 EXCLUDED_JUDGE_SUBSTRINGS = ("claude", "opus")
 
+EVAL_RECIPE_SUFFIXES = (
+    "-vision-loop",
+    "-xhigh-vision",
+    "-native-vision",
+    "-xhigh",
+)
+
+GPU_SLUG_LABELS = {
+    "rtx-5090-32gb": "1× NVIDIA GeForce RTX 5090 32GB",
+    "rtx-pro-6000-96gb": "1× NVIDIA RTX PRO 6000 96GB",
+    "rtx-pro-6000-maxq-96gb": "1× NVIDIA RTX PRO 6000 Max-Q 96GB",
+    "rtx-pro-5000-48gb": "1× NVIDIA RTX PRO 5000 48GB",
+    "rtx-4090-48gb": "1× NVIDIA RTX 4090 48GB",
+    "rtx-4060-ti-16gb-x2": "2× NVIDIA GeForce RTX 4060 Ti 16GB",
+    "rtx-5070-ti-16gb-x2": "2× NVIDIA GeForce RTX 5070 Ti 16GB",
+    "cmp-170hx-64gb": "1× NVIDIA CMP 170HX 64GB",
+}
+
+ENGINE_CANONICAL = {
+    "sglang": "SGLang",
+    "strata": "Strata",
+    "vllm": "vLLM",
+    "llama": "llama.cpp",
+    "llama.cpp": "llama.cpp",
+}
+
+
+def resolve_econ_entry(recipe_id: str, econ_by_recipe: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """Match exact recipe_id first, then strip known eval-harness suffixes (never cross-match unrelated recipes)."""
+    if recipe_id in econ_by_recipe:
+        return econ_by_recipe[recipe_id]
+    cur = recipe_id
+    changed = True
+    while changed:
+        changed = False
+        for suf in EVAL_RECIPE_SUFFIXES:
+            if cur.endswith(suf):
+                cur = cur[: -len(suf)]
+                changed = True
+                if cur in econ_by_recipe:
+                    return econ_by_recipe[cur]
+    return None
+
+
+def infer_metadata_from_recipe_id(recipe_id: str) -> dict[str, str]:
+    """Infer clean fallback engine/gpu/weights_quant/kv_quant from structured `model/gpu/profile` recipe_ids."""
+    parts = [p.strip().lower() for p in str(recipe_id or "").split("/") if p.strip()]
+    out: dict[str, str] = {}
+    if len(parts) >= 2 and parts[1] in GPU_SLUG_LABELS:
+        out["gpu"] = GPU_SLUG_LABELS[parts[1]]
+    prof = parts[-1] if parts else ""
+    for prefix, canonical in ENGINE_CANONICAL.items():
+        if prof.startswith(prefix):
+            out["engine"] = canonical
+            break
+    if "nvfp4" in prof:
+        out["weights_quant"] = "NVFP4"
+    elif "fp8" in prof:
+        out["weights_quant"] = "FP8"
+    elif "bf16" in prof and "bf16kv" not in prof:
+        out["weights_quant"] = "BF16"
+    elif "iq4" in prof or "ud-iq4" in prof:
+        out["weights_quant"] = "UD-IQ4_XS"
+
+    if "bf16kv" in prof:
+        out["kv_quant"] = "bf16"
+    elif "fp16kv" in prof:
+        out["kv_quant"] = "fp16"
+    elif "fp8kv" in prof:
+        out["kv_quant"] = "fp8"
+    elif "q4kv" in prof or "q4_0" in prof:
+        out["kv_quant"] = "q4_0"
+    return out
+
 
 def extract_recipe_id(row: dict[str, Any]) -> str:
     direct = row.get("recipe_id") or row.get("recipe")
@@ -190,14 +264,16 @@ def build_engine_quality_ranking(
             effective_scenes = []
 
         recipe_obj = row.get("recipe") if isinstance(row.get("recipe"), dict) else {}
-        econ_entry = econ_by_recipe.get(recipe_id)
+        econ_entry = resolve_econ_entry(recipe_id, econ_by_recipe)
+        inferred = infer_metadata_from_recipe_id(recipe_id)
 
         model = str(recipe_obj.get("model") or row.get("model") or "")
-        engine = str((econ_entry or {}).get("engine") or recipe_obj.get("engine") or "unknown")
+        raw_engine = str((econ_entry or {}).get("engine") or recipe_obj.get("engine") or inferred.get("engine") or "unknown")
+        engine = ENGINE_CANONICAL.get(raw_engine.strip().lower(), raw_engine)
         engine_version = (econ_entry or {}).get("engine_version") or recipe_obj.get("engine_version")
-        gpu = str((econ_entry or {}).get("gpu") or recipe_obj.get("hardware_gpus") or "unknown")
-        weights_quant = str((econ_entry or {}).get("weights_quant") or recipe_obj.get("weights_quant") or "unknown")
-        kv_quant = str((econ_entry or {}).get("kv_quant") or recipe_obj.get("kv_quant") or "unknown")
+        gpu = str((econ_entry or {}).get("gpu") or recipe_obj.get("hardware_gpus") or inferred.get("gpu") or "unknown")
+        weights_quant = str((econ_entry or {}).get("weights_quant") or recipe_obj.get("weights_quant") or inferred.get("weights_quant") or "unknown")
+        kv_quant = str((econ_entry or {}).get("kv_quant") or recipe_obj.get("kv_quant") or inferred.get("kv_quant") or "unknown")
 
         wh_per_1m_out: float | None = None
         peak_tps: float | None = None
