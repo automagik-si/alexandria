@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "6de6b84865fd70dc7f8ef7e35185f6e516447840f37f06098d84237d5b577640",
+  "bundle_sha256": "f446e1c729486fb30a87cf2ffeac64563b839fbaf01ab2bb681fa57c5987453e",
   "files": [
     {
       "path": "LICENSE",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "fc97a94e5ea95d602d2b528fee1361d7ecad127308e758effcadd078e2eba284",
-      "bytes": 30067
+      "sha256": "6e520ed07ab11926ec076998c4d5a497a35ba9cd1f3e02322d1bb3318871ec70",
+      "bytes": 30081
     },
     {
       "path": "alex-catalog.json",
@@ -139,8 +139,8 @@
     },
     {
       "path": "llms.txt",
-      "sha256": "666d850bd945eab048d1c47fda093f886653e898a0b9e4cbab8190a3a0c9ba1f",
-      "bytes": 11039
+      "sha256": "677452967041aa1655e881840b6d738cf23196b0842bf3ac0f21585120c579c3",
+      "bytes": 11154
     },
     {
       "path": "recipes.json",
