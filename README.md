@@ -82,20 +82,20 @@ Alex-Bench evaluates served open-weight models across **3 clean pillars** (`>= 2
 - **Pillar II — Unfold Bench (`weunfold/unfold-bench`, MIT, measured `2026-12-06`):** **`92.3/100`** (`UD-IQ4_XS / FP16 KV`, `say_acc 98.1%`, `PT-BR 100%`, `+27.9` pts above local `Granite 4.2 8B = 64.4`), `FP8 BF16 KV` **`91.5`** (lowest `1.7%` forbid / `1.9%` leak), plus **`24/24` (`100%`)** on `memory_decide` ([`pillar-receipts.json`](intelligence-score/pillar-receipts.json)).
 - **Pillar III — AA v5.0.2 + Open AA-Mirror Quantization Curve (`2026-12-06`):** AA v5.0.2 = **`25.0`** (`Xhigh`); **AIME 2025 `32K`**: `FP8 BF16 KV` & `UD-IQ4_XS FP16 KV` tied **`25/30` (`83.3%`)**; **IFBench `300/300`**: `NVFP4 BF16 KV` **`43.3%` strict / `51.7%` loose** (`#1`) vs `Q4_0 KV` `38.0%` (`-5.3 pp` KV drop); **GPQA-Diamond** (creator `86.9%`): 4-bit `16K` `198/198` (`77.8%` raw / `92.2%` non-trunc), `FP8 32K` in-progress `76/88` (`86.4%`) ([`quant_benchmarks.json`](intelligence-score/quant_benchmarks.json)).
 
-### Frontier Landscape Comparison *(AA v5.0.2 + Official Pricing Snapshot, `2026-12-06`, [`frontier-landscape.json`](intelligence-score/frontier-landscape.json); external rows unverified by Alexandria)*
+### Frontier Landscape Comparison *(AA v5.0.2, Real-World `high`/`xhigh` Effort Only — Zero `Max`, `2026-12-06`, [`frontier-landscape.json`](intelligence-score/frontier-landscape.json))*
 
-| Model | Provider | Open? | AA v5.0.2 | In / Out ($/1M) | 3:1 ($/1M) | Verification |
-|---|---|---|---:|---:|---:|---|
-| Claude Opus 5.5 *(Max)* | Anthropic | Closed | **58.0** | `$4 / $20` | `$8.00` | AA + Official *(external)* |
-| GPT-6.2 Sol *(Max)* | OpenAI | Closed | **57.0** | `$2 / $10` | `$4.00` | AA + Official *(external)* |
-| Claude Sonnet 5.5 | Anthropic | Closed | **55.0** | `$2 / $10` | `$4.00` | AA + Official *(external)* |
-| Gemini 4 Hydrogen *(cheapest Gemini 4)* | Google | Closed | **54.0** *(51H/41M/27L)* | `$1.50 / $7.50` | `$3.00` | AA + Official *(external)* |
-| Qwen4 Max | Alibaba / Qwen | Closed | **43.0** | `$1.50 / $4.50` | `$2.25` | AA + Official *(external)* |
-| Claude Haiku 5.5 *(≤100K)* | Anthropic | Closed | **37.0** | `$0.10 / $0.50` | `$0.20` | AA + Official *(external)* |
-| DeepSeek V4.1 Flash *(Max)* | DeepSeek | Open | **32.0** | `$0.30 / $1.20` | `$0.525` | AA + Official *(external)* |
-| GPT-6 Luna *(Max)* | OpenAI | Closed | **28.0** | `$0.10 / $0.50` | `$0.20` | AA + Official *(external)* |
-| **Qwen/Qwen4-35B-A3B (Alex)** | **Alexandria / Automagik** | **Apache-2.0** | **25.0** | **`$0.1561 / $0.1255`** | **`$0.1485`** *(`$0` free)* | **Alexandria Verified ✓** *(3/3 `52.97/100`)* |
-| Qwen3.8-27B | Alibaba / Qwen | Apache-2.0 | **20.0** | — | — | AA + Official *(reference)* |
+| Model *(no `Max` effort)* | Provider | Open? | AA v5.0.2 | Speed | In / Out ($/1M) | 3:1 ($/1M) | Verification |
+|---|---|---|---:|---|---:|---:|---|
+| Claude Opus 5.5 *(xhigh / high)* | Anthropic | Closed | **58.0** *(52H)* | — | `$4 / $20` | `$8.00` | AA + Official *(ext)* |
+| GPT-6.2 Sol *(xhigh / high)* | OpenAI | Closed | **56.0** *(55H)* | — | `$2 / $10` | `$4.00` | AA + Official *(ext)* |
+| Gemini 4 Hydrogen *(xhigh / high)* | Google | Closed | **54.0** *(51H)* | — | `$1.50 / $7.50` | `$3.00` | AA + Official *(ext)* |
+| Claude Sonnet 5.5 *(xhigh / high)* | Anthropic | Closed | **50.0** *(41H)* | — | `$2 / $10` | `$4.00` | AA + Official *(ext)* |
+| Claude Haiku 5.5 *(xhigh / high)* | Anthropic | Closed | **35.0** *(30H)* | — | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
+| DeepSeek V4.1 Flash *(high)* | DeepSeek | Open | **29.0** | `~230 tok/s` | `$0.30 / $1.20` | `$0.525` | AA + Official *(ext)* |
+| **Qwen/Qwen4-35B-A3B (Alex)** | **Alexandria** | **Apache-2.0** | **25.0** | **`568 tok/s` solo** | **`$0.1561 / $0.1255`** | **`$0.1485`** *(`$0` free)* | **Alexandria Verified ✓** |
+| GPT-6 Luna *(xhigh)* | OpenAI | Closed | **23.0** | `~119 tok/s` | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
+| GPT-6 Luna *(high)* | OpenAI | Closed | **21.0** | `~112–127 tok/s` | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
+| Qwen3.8-27B | Alibaba | Apache-2.0 | **20.0** | — | — | — | AA + Official *(ref)* |
 
 ---
 

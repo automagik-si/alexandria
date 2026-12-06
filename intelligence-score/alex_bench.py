@@ -422,24 +422,26 @@ def render_markdown(doc: dict[str, Any]) -> str:
         lines.extend(
             [
                 "",
-                "## Frontier Landscape — Where Alex Sits (AA v5.0.2 + Official Pricing)",
+                "## Frontier Landscape — Where Alex Sits (AA v5.0.2, Real-World High / Xhigh Only — Zero Max)",
                 "",
                 f"- **Transparency Rule:** {fl['purpose']}",
+                f"- **Effort Policy:** {fl.get('effort_policy', 'Real-world high and xhigh effort tiers only (zero Max).')}",
                 "- **Easy to extend:** Edit [`frontier-landscape.json`](frontier-landscape.json) to add any model of interest in the middle of the frontier.",
                 "",
-                "| Model | Provider | Open? | AA Index v5.0.2 | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |",
-                "|---|---|---|---:|---:|---:|---|",
+                "| Model | Provider | Open? | AA Index v5.0.2 | Speed | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |",
+                "|---|---|---|---:|---|---:|---:|---|",
             ]
         )
         for row in fl["models"]:
             p = row.get("pricing_usd_per_1m") or {}
             io_str = f"${p['input']:.3g} / ${p['output']:.3g}" if p.get("input") is not None else "—"
             bl_str = f"**${p['blended_3_to_1']:.3g}**" if p.get("blended_3_to_1") is not None else "—"
+            spd_str = str(row.get("speed_tok_s") or "—")
             open_str = "Apache 2.0" if row.get("license") == "apache-2.0" else ("Open" if row.get("open_weights") else "Closed")
             ver_str = "**Alexandria Verified ✓**" if row.get("verification_status") == "alexandria_verified" else "AA + Official *(unverified by Alexandria)*"
             name_str = f"**{row['model']}**" if row.get("is_alex_served") else row["model"]
             lines.append(
-                f"| {name_str} | {row['provider']} | {open_str} | **{row['aa_intelligence_index_v5_0_2']}** | {io_str} | {bl_str} | {ver_str} |"
+                f"| {name_str} | {row['provider']} | {open_str} | **{row['aa_intelligence_index_v5_0_2']}** | {spd_str} | {io_str} | {bl_str} | {ver_str} |"
             )
 
     qb = doc.get("quant_benchmarks")

@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "f446e1c729486fb30a87cf2ffeac64563b839fbaf01ab2bb681fa57c5987453e",
+  "bundle_sha256": "4f50dce521e37336884aa7e2fe8e131e0ae454b8514e51e358f98bcee507205e",
   "files": [
     {
       "path": "LICENSE",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "6e520ed07ab11926ec076998c4d5a497a35ba9cd1f3e02322d1bb3318871ec70",
-      "bytes": 30081
+      "sha256": "fede6af5d99baaf573fb54a11060549d826eeff0d6934c7a0c35dbf493e2f96f",
+      "bytes": 30188
     },
     {
       "path": "alex-catalog.json",
@@ -104,8 +104,8 @@
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "e3e8131a8a2011b60f04a4646919152f68d30ac5e78eee6aa37283d55a8a8663",
-      "bytes": 55547
+      "sha256": "9564cb51e11a9918eca93053f3d30df14525bfce9b69e1ee65e2044048e03d11",
+      "bytes": 58835
     },
     {
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
