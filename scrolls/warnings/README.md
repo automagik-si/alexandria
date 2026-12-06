@@ -45,3 +45,11 @@ Every entry below was observed firsthand during live Alexandria hardware and rou
 - **Guardrail:**
   1. Always pass `--enable-cache-report` on every SGLang worker launch (`tools/worker-images/entrypoint.sh`).
   2. Put prefix-affinity / cache-aware routing (`sgl-router` or [`runtime/resilience.py`](../../runtime/resilience.py) bounded-load consistent hashing) in front of multi-GPU SGLang pools so shared prefixes stop thrashing across round-robin workers.
+
+---
+
+### `scroll:warnings/sgl-router-local-model-path-blind-radix@1` — `sgl-router --policy cache_aware` Goes Blind When Workers Serve Local `/data/...` Model Paths
+- **Observed:** On `2026-12-05`, diagnosing the `0.02%` prefix-cache hit rate from our 548-request saturation sweep uncovered a second silent failure right alongside `enable_cache_report=False`: even when `sgl-router` (`smg`) is explicitly started with `--policy cache_aware` (Radix-tree prefix routing), workers launched against pre-downloaded local directories (`--model-path /data/<model-dir>`) report `model_path: "/data/<model-dir>"` on `/get_model_info`. Without an explicit tokenizer path or Hugging Face repo ID, `sgl-router` attempts to download `"/data/<model-dir>"` from Hugging Face Hub, receives `HTTP 404`, fails tokenizer initialization, and silently degrades its Radix-tree router to blind request distribution — turning an intended 80–95% prefix-cache hit pool into near-0% cache thrashing with no hard startup crash!
+- **Guardrail:**
+  1. Always pass an explicit `--tokenizer-path` (either a local path mounted on the router or the canonical Hugging Face repo ID) to `sgl-router --policy cache_aware`, or advertise a resolvable HF model ID on `/get_model_info`.
+  2. Pair with `--enable-cache-report` on every SGLang worker and enforce `prefix_cache_hit_below_pct: 70.0` in [`runtime/network-resilience-spec.json`](../../runtime/network-resilience-spec.json) / [`runtime/resilience.py`](../../runtime/resilience.py) so a blind router immediately trips canary rollback before reaching 100% traffic.
