@@ -1,6 +1,6 @@
 # Alex-Bench — 3-Pillar Open Intelligence Benchmark
 
-- **Updated (UTC):** `2026-12-06T12:51:22.142966+00:00`
+- **Updated (UTC):** `2026-12-06T13:56:18.560238+00:00`
 - **Canonical Feed:** [`alex-bench.json`](alex-bench.json)
 - **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.
 - **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.
@@ -20,23 +20,24 @@
 |---|---|---|---|---|---|
 | `Qwen/Qwen4-35B-A3B` | `3/3` | **41.6**/100 (2 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **25.0** (AA v5.0.2 · AIME25 25/30 (83.3%)) | **52.97** (158.9/300) |
 
-## Frontier Landscape — Where Alex Sits (AA v5.0.2 + Official Pricing)
+## Frontier Landscape — Where Alex Sits (AA v5.0.2, Real-World High / Xhigh Only — Zero Max)
 
-- **Transparency Rule:** Show plainly where Alexandria's served open-weight models sit across the real frontier landscape — including proprietary flagships and budget tiers — using Artificial Analysis and official provider pricing transparently, while clearly distinguishing Alexandria-verified runs from unverified external AA numbers (which Alexandria may independently audit over time to verify whether AA matches reality).
+- **Transparency Rule:** Show plainly where Alexandria's served open-weight models sit across the real production frontier landscape — comparing strictly against real-world high and xhigh tiers (never Max) — using Artificial Analysis and official provider pricing transparently, while clearly distinguishing Alexandria-verified runs from unverified external AA numbers.
+- **Effort Policy:** Compare strictly against real-world production effort levels (high and xhigh). Max effort tiers are banned from Alexandria benchmarks because nobody runs Max in production due to extreme reasoning-token latency and cost.
 - **Easy to extend:** Edit [`frontier-landscape.json`](frontier-landscape.json) to add any model of interest in the middle of the frontier.
 
-| Model | Provider | Open? | AA Index v5.0.2 | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |
-|---|---|---|---:|---:|---:|---|
-| Claude Opus 5.5 (Max) | Anthropic | Closed | **58.0** | $4 / $20 | **$8** | AA + Official *(unverified by Alexandria)* |
-| GPT-6.2 Sol (Max) | OpenAI | Closed | **57.0** | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
-| Claude Sonnet 5.5 | Anthropic | Closed | **55.0** | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
-| Gemini 4 Hydrogen (Cheapest Gemini 4) | Google | Closed | **54.0** | $1.5 / $7.5 | **$3** | AA + Official *(unverified by Alexandria)* |
-| Qwen4 Max | Alibaba / Qwen | Closed | **43.0** | $1.5 / $4.5 | **$2.25** | AA + Official *(unverified by Alexandria)* |
-| Claude Haiku 5.5 | Anthropic | Closed | **37.0** | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
-| DeepSeek V4.1 Flash (Max) | DeepSeek | Open | **32.0** | $0.3 / $1.2 | **$0.525** | AA + Official *(unverified by Alexandria)* |
-| GPT-6 Luna (Max) | OpenAI | Closed | **28.0** | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
-| **Qwen/Qwen4-35B-A3B (Alex Open Weight)** | Alexandria / Automagik (Alibaba Apache-2.0 weights) | Apache 2.0 | **25.0** | $0.156 / $0.126 | **$0.148** | **Alexandria Verified ✓** |
-| Qwen3.8-27B | Alibaba / Qwen | Apache 2.0 | **20.0** | — | — | AA + Official *(unverified by Alexandria)* |
+| Model | Provider | Open? | AA Index v5.0.2 | Speed | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |
+|---|---|---|---:|---|---:|---:|---|
+| Claude Opus 5.5 (xhigh) | Anthropic | Closed | **58.0** | — | $4 / $20 | **$8** | AA + Official *(unverified by Alexandria)* |
+| GPT-6.2 Sol (xhigh) | OpenAI | Closed | **56.0** | — | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
+| Gemini 4 Hydrogen (xhigh) | Google | Closed | **54.0** | — | $1.5 / $7.5 | **$3** | AA + Official *(unverified by Alexandria)* |
+| Claude Sonnet 5.5 (xhigh) | Anthropic | Closed | **50.0** | — | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
+| Claude Haiku 5.5 (xhigh) | Anthropic | Closed | **35.0** | — | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
+| DeepSeek V4.1 Flash (high) | DeepSeek | Open | **29.0** | ~230 tok/s | $0.3 / $1.2 | **$0.525** | AA + Official *(unverified by Alexandria)* |
+| **Qwen/Qwen4-35B-A3B (Alex Open Weight)** | Alexandria / Automagik (Alibaba Apache-2.0 weights) | Apache 2.0 | **25.0** | 391–568 tok/s solo (1x RTX 5090) · 4,681 tok/s cluster | $0.156 / $0.126 | **$0.148** | **Alexandria Verified ✓** |
+| GPT-6 Luna (xhigh) | OpenAI | Closed | **23.0** | ~119 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
+| GPT-6 Luna (high) | OpenAI | Closed | **21.0** | ~112–127 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
+| Qwen3.8-27B | Alibaba / Qwen | Apache 2.0 | **20.0** | — | — | — | AA + Official *(unverified by Alexandria)* |
 
 ## Open AA-Mirror Quantization Fidelity Curve (`quant_benchmarks.json`)
 

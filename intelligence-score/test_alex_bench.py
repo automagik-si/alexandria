@@ -78,29 +78,47 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(http_contract["multi_arena_endpoints"]["cast_vote"], "POST /api/v1/arenas/{id}/vote")
         self.assertEqual(http_contract["status"], "shipped_in_repo_pending_prod_deploy")
 
-        # Frontier landscape includes full flagship-to-open spectrum with explicit Alexandria vs external AA verification badges
+        # Frontier landscape includes real-world high/xhigh spectrum (ZERO Max effort variants) with Luna high & xhigh
         fl_models = {row["id"]: row for row in doc["frontier_landscape"]["models"]}
+        self.assertTrue(doc["frontier_landscape"].get("forbid_max_effort"))
         for req_id in (
-            "claude-opus-5.5",
-            "gpt-6.2-sol",
-            "claude-sonnet-5.5",
-            "gemini-4-hydrogen",
-            "qwen4-max",
-            "claude-haiku-5.5",
-            "deepseek-4.1-flash",
-            "gpt-6-luna",
+            "claude-opus-5.5-xhigh",
+            "gpt-6.2-sol-xhigh",
+            "gemini-4-hydrogen-xhigh",
+            "claude-sonnet-5.5-xhigh",
+            "claude-haiku-5.5-xhigh",
+            "deepseek-4.1-flash-high",
             "alex-qwen4-35b-a3b",
+            "gpt-6-luna-xhigh",
+            "gpt-6-luna-high",
         ):
             self.assertIn(req_id, fl_models)
+        # Fail-closed guard: never include Max effort variants in benchmark comparisons
+        for row in doc["frontier_landscape"]["models"]:
+            self.assertNotEqual(str(row.get("effort", "")).lower(), "max")
+            self.assertNotIn("(max)", row["model"].lower())
+            self.assertNotIn("max", [k.lower() for k in (row.get("effort_variants") or {}).keys()])
+        for peer in m0["pillars"]["artificial_analysis"]["reference_peers"]:
+            self.assertNotEqual(str(peer.get("effort", "")).lower(), "max")
+            self.assertNotIn("(max)", peer["model"].lower())
+        # Alex outperforms GPT-6 Luna at both xhigh (23) and high (21)
+        self.assertGreater(
+            fl_models["alex-qwen4-35b-a3b"]["aa_intelligence_index_v5_0_2"],
+            fl_models["gpt-6-luna-xhigh"]["aa_intelligence_index_v5_0_2"],
+        )
+        self.assertGreater(
+            fl_models["alex-qwen4-35b-a3b"]["aa_intelligence_index_v5_0_2"],
+            fl_models["gpt-6-luna-high"]["aa_intelligence_index_v5_0_2"],
+        )
         self.assertEqual(fl_models["alex-qwen4-35b-a3b"]["verification_status"], "alexandria_verified")
-        self.assertEqual(fl_models["claude-sonnet-5.5"]["pricing_usd_per_1m"]["cache_read"], 0.1)
+        self.assertEqual(fl_models["claude-sonnet-5.5-xhigh"]["pricing_usd_per_1m"]["cache_read"], 0.1)
         for row in doc["frontier_landscape"]["models"]:
             p = row.get("pricing_usd_per_1m")
             if p and p.get("input") is not None and p.get("output") is not None:
                 expected_3_to_1 = (3.0 * float(p["input"]) + float(p["output"])) / 4.0
                 self.assertAlmostEqual(float(p["blended_3_to_1"]), expected_3_to_1, places=3)
-        self.assertEqual(fl_models["claude-opus-5.5"]["verification_status"], "external_aa_unverified_by_alexandria")
-        self.assertEqual(fl_models["gemini-4-hydrogen"]["aa_intelligence_index_v5_0_2"], 54.0)
+        self.assertEqual(fl_models["claude-opus-5.5-xhigh"]["verification_status"], "external_aa_unverified_by_alexandria")
+        self.assertEqual(fl_models["gemini-4-hydrogen-xhigh"]["aa_intelligence_index_v5_0_2"], 54.0)
 
         # Ensure zero legacy Opus runs leak into alex-bench
         serialized = json.dumps(doc) + render_markdown(doc)
