@@ -209,6 +209,23 @@ class AlexCliTests(unittest.TestCase):
             )
             self.assertEqual(dsh_plan.env_overlay["OPENAI_BASE_URL"], "https://llm.automagik.si/v1")
 
+            alex_plan = build_launch_plan(
+                harness="alex-harness",
+                model="alex-swarm",
+                api_key="test-alex-harness-1234",
+                effort="high",
+                headless=True,
+                yolo=True,
+                prompt="Build r-rain-window",
+                config_base_dir=base,
+            )
+            self.assertEqual(
+                alex_plan.argv,
+                ["alex-harness", "run", "--model", "alex-swarm", "--thinking", "high", "--yolo", "--headless", "-p", "Build r-rain-window"],
+            )
+            self.assertEqual(alex_plan.env_overlay["ALEX_BASE_URL"], "https://llm.automagik.si/v1")
+            self.assertEqual(alex_plan.env_overlay["AUTOMAGIK_LLM_API_KEY"], "test-alex-harness-1234")
+
     def test_progressive_profile_stages_and_hard_commons_isolation(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
@@ -305,8 +322,8 @@ class AlexCliTests(unittest.TestCase):
             self.assertIn("alex-cyber-red", buf.getvalue())
             self.assertIn('"store": false', buf.getvalue())
 
-            # `alex cyber run find-vulnerabilities` works across omp, claude, dsh, and automagik with store=false
-            for harness_id in ("omp", "claude", "dsh", "automagik"):
+            # `alex cyber run find-vulnerabilities` works across alex-harness, omp, claude, dsh, and automagik with store=false
+            for harness_id in ("alex-harness", "omp", "claude", "dsh", "automagik"):
                 buf = io.StringIO()
                 with redirect_stdout(buf):
                     rc = cli_main(

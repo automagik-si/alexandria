@@ -536,7 +536,7 @@ def _add_launch_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "-H",
         "--harness",
-        choices=["omp", "claude", "dsh", "automagik", "codex", "agy", "gemini"],
+        choices=["alex-harness", "omp", "claude", "dsh", "automagik", "codex", "agy", "gemini"],
         help="Coding harness to launch",
     )
     p.add_argument("-m", "--model", help=f"Alex model alias (default: {DEFAULT_MODEL}; e.g. alex-free, alex-fast, alex-code)")

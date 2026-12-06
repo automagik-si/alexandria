@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "1b4b77f587e5718a93ce9786c2730837e304845c3f20f45daf88ef3f7870f037",
+  "bundle_sha256": "6de6b84865fd70dc7f8ef7e35185f6e516447840f37f06098d84237d5b577640",
   "files": [
     {
       "path": "LICENSE",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "87fac7f311b2197927744c4ba75413beb88ea3c87127d90233e45a8270a8af92",
-      "bytes": 29912
+      "sha256": "fc97a94e5ea95d602d2b528fee1361d7ecad127308e758effcadd078e2eba284",
+      "bytes": 30067
     },
     {
       "path": "alex-catalog.json",
@@ -194,8 +194,8 @@
     },
     {
       "path": "tools/alex-cli/README.md",
-      "sha256": "dcc2663a091b5257103fa58c4d1fc4aac59b2a791e397b59d63422bcd3c0720b",
-      "bytes": 3776
+      "sha256": "5f5f05088d8c5634a4a3d29b9dbfbe06c0ca6e6042b7565803949bc003955c7b",
+      "bytes": 4926
     },
     {
       "path": "tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md",
