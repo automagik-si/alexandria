@@ -2,6 +2,7 @@
 
 > Part of `we unfold` (Open Intelligence). Code is Apache-2.0; scrolls & data are CC BY 4.0.
 > Canonical: https://github.com/automagik-si/alexandria
+> Live portal: https://automagik.si/alexandria/ (benchmarks, model cards, GPU calculator, open books & /open.json)
 > Initiative page: https://weunfold.ai/initiatives/alexandria/
 > Legacy recipes bridge: https://github.com/namastex888/inference-recipes
 
