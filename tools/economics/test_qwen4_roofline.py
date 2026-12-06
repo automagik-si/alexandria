@@ -40,6 +40,24 @@ class Qwen4RooflineTests(unittest.TestCase):
         self.assertFalse(h100["ple_in_hbm"])
         self.assertLess(mi300x["cogs_100pct_spot"], h100["cogs_100pct_spot"])
 
+    def test_live_datacenter_receipts_verify_energy_and_cost_arithmetic(self) -> None:
+        receipts = qr.LIVE_DATACENTER_RECEIPTS
+        self.assertEqual(len(receipts), 4)
+        by_id = {r["id"]: r for r in receipts}
+        self.assertIn("a100-sxm4-80gb-nvfp4-bf16kv", by_id)
+        self.assertIn("b200-180gb-nvfp4-fp8kv", by_id)
+        for r in receipts:
+            self.assertEqual(r["evidence_state"], "live_verified")
+            self.assertEqual(r["model"], "Qwen/Qwen4-35B-A3B")
+            expected_wh_out = (r["avg_power_w"] * (1_000_000.0 / 3600.0)) / r["agg_output_tok_s"]
+            expected_wh_tot = (r["avg_power_w"] * (1_000_000.0 / 3600.0)) / r["agg_total_tok_s"]
+            expected_usd_out = (r["dph_spot_usd"] * (1_000_000.0 / 3600.0)) / r["agg_output_tok_s"]
+            self.assertAlmostEqual(r["wh_per_1m_output"], expected_wh_out, delta=0.25)
+            self.assertAlmostEqual(r["wh_per_1m_total"], expected_wh_tot, delta=0.15)
+            self.assertAlmostEqual(r["usd_per_1m_output_spot"], expected_usd_out, delta=0.002)
+        self.assertLess(by_id["a100-sxm4-80gb-nvfp4-bf16kv"]["usd_per_1m_output_spot"], 0.065)
+        self.assertGreater(by_id["b200-180gb-nvfp4-fp8kv"]["agg_total_tok_s"], 47000.0)
+
     def test_rejects_non_positive_inputs(self) -> None:
         with self.assertRaises(ValueError):
             qr.project("bad", "nvfp4", 0, 1.0, 100, 300, 1.0, 1.0)
