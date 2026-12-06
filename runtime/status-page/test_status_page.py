@@ -144,8 +144,16 @@ assert.ok(html.includes('/assets/triskle-doctor.webp'));
 assert.ok(!html.includes('/assets/omni-faces.webp'));
 assert.ok(html.includes('/assets/automagik-lockup-three-colours-ink-header.svg'));
 assert.ok(html.includes('Pinned updates'));
-assert.ok(html.includes('Status Doctor'));
+assert.ok(html.includes('Ask Status Doctor'));
 assert.ok(html.includes('Report a problem'));
+assert.ok(html.includes('fab-doctor'));
+
+// 6b. When STATUS_DOCTOR_EMBED_URL is set, floating chat bubble mounts the real Automagik chat iframe
+const embedHtml = await (await handleRequest(
+  new Request('https://status.automagik.si/'),
+  {{ ...env, STATUS_DOCTOR_EMBED_URL: 'https://status-doctor.automagik.si/chat' }}
+)).text();
+assert.ok(embedHtml.includes('<iframe class="chat-frame" src="https://status-doctor.automagik.si/chat"'));
 assert.ok(!html.includes('<script>alert(1)</script>'));
 assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 assert.ok(!html.includes('test-status-ingest-secret-1234'));

@@ -496,7 +496,7 @@ export async function runScheduledProbes(env, { fetchFn = fetch, services = DEFA
   return { state, results };
 }
 
-export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services = DEFAULT_SERVICES, nowDate = new Date(), doctorAgentLive = false } = {}) {
+export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services = DEFAULT_SERVICES, nowDate = new Date(), doctorEmbedUrl = "" } = {}) {
   const daysList = lastNDays(nowDate, HISTORY_DAYS);
   const components = services.map((svc) => {
     const rec = state.components[svc.id] || { current_status: "no_data", last_checked_at: null, last_latency_ms: null, days: {} };
@@ -532,7 +532,8 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
     domain: "status.automagik.si",
     updated_at: state.updated_at || nowDate.toISOString(),
     overall,
-    doctor_agent_live: Boolean(doctorAgentLive),
+    doctor_embed_url: String(doctorEmbedUrl || "").trim(),
+    doctor_agent_live: Boolean(doctorEmbedUrl && String(doctorEmbedUrl).trim()),
     groups,
     notices: (state.notices || []).filter((n) => n.pinned !== false),
     components,
@@ -651,9 +652,14 @@ export function renderStatusHtml(snapshot) {
         </div>`).join("")
     : `<p class="pin-empty">No pinned notices right now.</p>`;
 
-  const doctorModeBadge = snapshot.doctor_agent_live
-    ? `<span class="doc-badge doc-live">Live agent</span>`
-    : `<span class="doc-badge doc-preview">Quick check · Live AI agent connecting soon</span>`;
+  const doctorDrawerBody = snapshot.doctor_embed_url
+    ? `<iframe class="chat-frame" src="${escapeHtml(snapshot.doctor_embed_url)}" title="Automagik Status Doctor Chat" allow="microphone"></iframe>`
+    : `<div class="chat-pending">
+        <img src="/assets/triskle-doctor.webp" width="76" height="76" alt="Automagik Status Doctor"/>
+        <h3>Status Doctor is coming online</h3>
+        <p>We're spinning up Status Doctor in its own isolated Automagik workspace so it stays online even during an outage.</p>
+        <p class="chat-pending-sub">Need to report an issue right now? Use <strong>Report a problem</strong> below — it saves directly to our edge queue.</p>
+      </div>`;
 
   const incidentsHtml = (snapshot.incidents || []).length
     ? snapshot.incidents.slice(0, 8).map((inc) => {
@@ -756,32 +762,36 @@ export function renderStatusHtml(snapshot) {
     .pin-text{margin:0;font:600 14px/1.45 var(--body)}
     .pin-meta{display:block;margin-top:4px;font-size:12px;opacity:.75}
     .pin-empty{margin:0;font-size:14px;opacity:.9}
-    /* Embedded Status Doctor */
-    .doctor{padding:16px;border-radius:18px;background:var(--sunk);border:1px solid var(--line)}
-    .doctor-top{display:grid;grid-template-columns:68px minmax(0,1fr);gap:14px;align-items:center}
-    .doc-avatar{width:68px;height:68px;object-fit:contain;display:block;flex:none;transition:transform .2s ease}
-    .doc-avatar[data-mood="jump"]{transform:translateY(-4px) scale(1.05)}
-    .doc-avatar[data-mood="work"]{transform:rotate(-4deg)}
-    .doc-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .doc-badge{font:700 11px/1 var(--head);padding:4px 8px;border-radius:999px}
-    .doc-live{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
-    .doc-preview{background:var(--paper);border:1px solid var(--line-2);color:var(--muted)}
-    .doctor h2{margin:0;font:800 15.5px/1.2 var(--head)}
-    .doctor p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
-    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-    .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;border-radius:12px;border:1px solid transparent;font:700 13.5px/1.2 var(--head);cursor:pointer;transition:transform .14s ease,border-color .14s ease}
+    /* Compact Report-a-problem strip inside hero card */
+    .report-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--sunk);border:1px solid var(--line)}
+    .report-bar span{font-size:13.5px;color:var(--muted)}
+    .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 15px;border-radius:12px;border:1px solid transparent;font:700 13.5px/1.2 var(--head);cursor:pointer;transition:transform .14s ease,border-color .14s ease}
     .btn.primary{background:var(--ink);color:var(--bg);box-shadow:var(--press)}
     .btn.secondary{background:var(--paper);color:var(--ink);border-color:var(--line-2)}
     .btn:hover:not(:disabled){transform:translateY(-1px)}
-    .btn:disabled{opacity:.55;cursor:default}
-    .panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-    .chip{appearance:none;padding:6px 11px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:600 12px/1.2 var(--body);cursor:pointer}
-    .chip:hover{border-color:var(--ring)}
+    .panel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
     .row-form{display:grid;gap:10px}
     .input,select{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:400 14px/1.4 var(--body)}
-    .answer{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--paper);border:1px solid var(--line);font-size:14px;line-height:1.5}
-    .answer.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+    .answer{margin-top:10px;padding:11px 13px;border-radius:12px;background:var(--paper);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);font-size:13.5px;line-height:1.45}
+    /* Floating Automagik Status Doctor chat bubble */
+    .fab-wrap{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+    .chat-drawer{width:min(390px,calc(100vw - 28px));height:min(540px,calc(100vh - 110px));border-radius:22px;background:var(--paper);border:1px solid var(--line-2);box-shadow:0 24px 64px -16px rgba(0,0,0,.42);display:flex;flex-direction:column;overflow:hidden}
+    .chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--sunk);border-bottom:1px solid var(--line)}
+    .chat-head-id{display:flex;align-items:center;gap:10px}
+    .chat-head-id img{width:34px;height:34px;object-fit:contain;display:block}
+    .chat-head-id strong{display:block;font:800 14px/1.15 var(--head)}
+    .chat-head-id small{display:block;font-size:11.5px;color:var(--muted)}
+    .chat-close{appearance:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:700 16px/1 var(--head);cursor:pointer}
+    .chat-frame{flex:1;width:100%;border:0;background:var(--paper)}
+    .chat-pending{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:10px}
+    .chat-pending h3{margin:4px 0 0;font:800 16px/1.2 var(--head)}
+    .chat-pending p{margin:0;font-size:13.5px;color:var(--muted);max-width:30ch;line-height:1.5}
+    .chat-pending-sub{font-size:12.5px}
+    .fab{appearance:none;display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:800 14px/1 var(--head);box-shadow:0 14px 36px -10px rgba(30,25,35,.48),var(--clay);cursor:pointer;transition:transform .16s ease}
+    .fab:hover{transform:translateY(-2px)}
+    .fab img{width:40px;height:40px;object-fit:contain;display:block}
+    .fab-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+    .fab-dot.pending{background:var(--accent)}
     /* Services list */
     .section-title{margin:0 0 12px;font:800 15px/1.2 var(--head)}
     .service-row{padding:14px 0;border-bottom:1px solid var(--line)}
@@ -851,47 +861,25 @@ export function renderStatusHtml(snapshot) {
         ${noticesHtml}
       </div>
 
-      <div class="doctor" aria-label="Status Doctor">
-        <div class="doctor-top">
-          <img class="doc-avatar" id="doc-avatar" src="/assets/triskle-doctor.webp" width="68" height="68" alt="Automagik Status Doctor"/>
-          <div>
-            <div class="doc-title-row"><h2>Status Doctor</h2>${doctorModeBadge}</div>
-            <p>Check what's going on in plain words, or send us a problem report.</p>
-          </div>
-        </div>
-        <div class="actions">
-          <button class="btn primary" id="btn-ask" type="button">Ask Status Doctor</button>
-          <button class="btn secondary" id="btn-report" type="button">Report a problem</button>
-        </div>
+      <div class="report-bar">
+        <span>Seeing something off on your end?</span>
+        <button class="btn secondary" id="btn-report" type="button">Report a problem</button>
+      </div>
 
-        <div class="panel" id="panel-ask" hidden>
-          <div class="chips">
-            <button class="chip" type="button" data-q="Is everything working?">Is everything working?</button>
-            <button class="chip" type="button" data-q="Why can't I sign in?">Why can't I sign in?</button>
-            <button class="chip" type="button" data-q="What was the last outage?">What was the last outage?</button>
-          </div>
-          <form class="row-form" id="form-ask">
-            <input class="input" id="ask-input" type="text" maxlength="300" placeholder="Ask anything, e.g. Is Alex AI working right now?" required/>
-            <div><button class="btn primary" id="ask-submit" type="submit">Ask</button></div>
-          </form>
-          <div class="answer" id="ask-answer" hidden></div>
-        </div>
-
-        <div class="panel" id="panel-report" hidden>
-          <form class="row-form" id="form-report">
-            <select id="rep-app" aria-label="Which app?">
-              <option value="Alex AI">Alex AI</option>
-              <option value="Sign-In">Sign-In</option>
-              <option value="Arca Cloud">Arca Cloud</option>
-              <option value="Automagik Website">Automagik Website</option>
-              <option value="Realism Mark">Realism Mark</option>
-              <option value="Something else">Something else</option>
-            </select>
-            <input class="input" id="rep-msg" type="text" maxlength="500" placeholder="What happened? (e.g. page won't load, login timed out)" required/>
-            <div><button class="btn primary" id="rep-submit" type="submit">Send report</button></div>
-          </form>
-          <div class="answer ok" id="rep-answer" hidden></div>
-        </div>
+      <div class="panel" id="panel-report" hidden>
+        <form class="row-form" id="form-report">
+          <select id="rep-app" aria-label="Which app?">
+            <option value="Alex AI">Alex AI</option>
+            <option value="Sign-In">Sign-In</option>
+            <option value="Arca Cloud">Arca Cloud</option>
+            <option value="Automagik Website">Automagik Website</option>
+            <option value="Realism Mark">Realism Mark</option>
+            <option value="Something else">Something else</option>
+          </select>
+          <input class="input" id="rep-msg" type="text" maxlength="500" placeholder="What happened? (e.g. page won't load, login timed out)" required/>
+          <div><button class="btn primary" id="rep-submit" type="submit">Send report</button></div>
+        </form>
+        <div class="answer" id="rep-answer" hidden></div>
       </div>
     </section>
 
@@ -913,59 +901,49 @@ export function renderStatusHtml(snapshot) {
       <a href="/badge.svg">Badge</a>
     </footer>
   </main>
+
+  <div class="fab-wrap" aria-label="Status Doctor Chat">
+    <section class="chat-drawer" id="chat-drawer" hidden aria-label="Automagik Status Doctor Chat">
+      <div class="chat-head">
+        <div class="chat-head-id">
+          <img src="/assets/triskle-doctor.webp" width="34" height="34" alt=""/>
+          <div>
+            <strong>Status Doctor</strong>
+            <small>${snapshot.doctor_agent_live ? "Live Automagik chat" : "Isolated Automagik connecting soon"}</small>
+          </div>
+        </div>
+        <button class="chat-close" id="chat-close" type="button" aria-label="Close chat">×</button>
+      </div>
+      ${doctorDrawerBody}
+    </section>
+    <button class="fab" id="fab-doctor" type="button" aria-expanded="false" aria-controls="chat-drawer">
+      <img src="/assets/triskle-doctor.webp" width="40" height="40" alt=""/>
+      <span>Ask Status Doctor</span>
+      <span class="fab-dot ${snapshot.doctor_agent_live ? "" : "pending"}" aria-hidden="true"></span>
+    </button>
+  </div>
+
   <script>
   (() => {
-    const omni = document.getElementById("doc-avatar");
-    const btnAsk = document.getElementById("btn-ask");
     const btnRep = document.getElementById("btn-report");
-    const pAsk = document.getElementById("panel-ask");
     const pRep = document.getElementById("panel-report");
-    const askIn = document.getElementById("ask-input");
-    const askAns = document.getElementById("ask-answer");
     const repAns = document.getElementById("rep-answer");
+    const fab = document.getElementById("fab-doctor");
+    const drawer = document.getElementById("chat-drawer");
+    const closeBtn = document.getElementById("chat-close");
 
-    btnAsk.addEventListener("click", () => {
-      const open = pAsk.hidden;
-      pAsk.hidden = !open;
-      pRep.hidden = true;
-      if (open) askIn.focus();
-    });
+    function setDrawer(open) {
+      drawer.hidden = !open;
+      fab.setAttribute("aria-expanded", String(open));
+    }
+    fab.addEventListener("click", () => setDrawer(drawer.hidden));
+    closeBtn.addEventListener("click", () => setDrawer(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) setDrawer(false); });
+
     btnRep.addEventListener("click", () => {
       const open = pRep.hidden;
       pRep.hidden = !open;
-      pAsk.hidden = true;
       if (open) document.getElementById("rep-msg").focus();
-    });
-
-    async function runAsk(q) {
-      askAns.hidden = false;
-      askAns.textContent = "Checking…";
-      omni.dataset.mood = "work";
-      try {
-        const res = await fetch("/api/v1/doctor/ask", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: q })
-        });
-        const data = await res.json();
-        askAns.textContent = data.reply || "Everything looks good right now.";
-        omni.dataset.mood = data.mood || "wave";
-      } catch {
-        askAns.textContent = "Couldn't reach Status Doctor just now — please try again in a moment.";
-        omni.dataset.mood = "hmm";
-      }
-    }
-
-    document.querySelectorAll(".chip").forEach((el) => {
-      el.addEventListener("click", () => {
-        askIn.value = el.dataset.q || "";
-        runAsk(askIn.value);
-      });
-    });
-
-    document.getElementById("form-ask").addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (askIn.value.trim()) runAsk(askIn.value.trim());
     });
 
     document.getElementById("form-report").addEventListener("submit", async (e) => {
@@ -975,7 +953,6 @@ export function renderStatusHtml(snapshot) {
       if (!msg) return;
       repAns.hidden = false;
       repAns.textContent = "Sending…";
-      omni.dataset.mood = "work";
       try {
         const res = await fetch("/api/v1/reports", {
           method: "POST",
@@ -984,16 +961,13 @@ export function renderStatusHtml(snapshot) {
         });
         const data = await res.json();
         if (res.ok) {
-          repAns.textContent = data.message || "Got it! Status Doctor logged your report and alerted the team.";
-          omni.dataset.mood = "jump";
+          repAns.textContent = data.message || "Got it! Your report was saved and sent to the team.";
           document.getElementById("rep-msg").value = "";
         } else {
           repAns.textContent = data.error || "Please add a short note about what happened.";
-          omni.dataset.mood = "hmm";
         }
       } catch {
         repAns.textContent = "Couldn't send that just now — please try again.";
-        omni.dataset.mood = "hmm";
       }
     });
   })();
@@ -1147,7 +1121,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
   }
 
   const state = await loadState(env?.STATUS_KV);
-  const snapshot = buildPublicSnapshot(state, { nowDate, doctorAgentLive: Boolean(env?.STATUS_DOCTOR_API_URL) });
+  const snapshot = buildPublicSnapshot(state, { nowDate, doctorEmbedUrl: env?.STATUS_DOCTOR_EMBED_URL || "" });
 
   if (path === "/api/v1/status.json") {
     const compact = {
