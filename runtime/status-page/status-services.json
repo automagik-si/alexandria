@@ -1,0 +1,200 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "domain": "status.automagik.si",
+  "title": "Automagik Status",
+  "subtitle": "Real-time availability, latency, and incident history across Automagik Cloud, Arca, Automagik ID, Alex LLM Cloud, and Realism Mark.",
+  "sovereignty": {
+    "deployment_plane": "cloudflare_workers_edge",
+    "storage": "cloudflare_kv",
+    "independent_failure_domain": true,
+    "external_vendors": ["cloudflare"],
+    "honesty_invariant": "Days with zero recorded edge probes render as no_data; never fabricate historical 100% green bars."
+  },
+  "probe_policy": {
+    "cron": "* * * * *",
+    "interval_seconds": 60,
+    "timeout_ms": 8000,
+    "degraded_latency_ms": 3000,
+    "history_days": 90,
+    "consecutive_failures_for_edge_incident": 2,
+    "user_agent": "automagik-status-edge/1.0 (+https://status.automagik.si)"
+  },
+  "groups": [
+    {
+      "id": "llm_cloud",
+      "name": "LLM Cloud & Alex API",
+      "description": "OpenAI- and Anthropic-compatible inference gateway at https://llm.automagik.si/v1"
+    },
+    {
+      "id": "identity",
+      "name": "Automagik ID",
+      "description": "Unified OIDC & Passkey identity provider at https://id.automagik.si"
+    },
+    {
+      "id": "cloud_platforms",
+      "name": "Arca Cloud & Automagik Web",
+      "description": "Arca Cloud workspaces, /open.json transparency ledger, and Automagik web properties"
+    },
+    {
+      "id": "benchmarks",
+      "name": "Open Benchmarks",
+      "description": "Public zero-asset evaluation & leaderboard services"
+    }
+  ],
+  "services": [
+    {
+      "id": "llm-gateway",
+      "group": "llm_cloud",
+      "name": "Chat Completions Gateway (Readiness)",
+      "probe_type": "http_get",
+      "url": "https://llm.automagik.si/health/readiness",
+      "expected_status": [200],
+      "degraded_latency_ms": 2000
+    },
+    {
+      "id": "llm-auth-gate",
+      "group": "llm_cloud",
+      "name": "LLM Auth Gate & CLI OIDC",
+      "probe_type": "http_get",
+      "url": "https://llm.automagik.si/health/liveliness",
+      "expected_status": [200],
+      "degraded_latency_ms": 2000
+    },
+    {
+      "id": "alex-auto",
+      "group": "llm_cloud",
+      "name": "Alex Auto (Cache-Aware Router)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 3000
+    },
+    {
+      "id": "alex-fast",
+      "group": "llm_cloud",
+      "name": "Alex Fast (Solo Speed Tier)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex-fast",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 3000
+    },
+    {
+      "id": "alex-eco",
+      "group": "llm_cloud",
+      "name": "Alex Eco (Fair-Economics Pool)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex-eco",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 3000
+    },
+    {
+      "id": "alex-swarm",
+      "group": "llm_cloud",
+      "name": "Alex Swarm (Multi-Agent Pool)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex-swarm",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 3000
+    },
+    {
+      "id": "alex-voice",
+      "group": "llm_cloud",
+      "name": "Alex Voice (Sub-100ms Realtime)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex-voice",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 2000
+    },
+    {
+      "id": "alex-vision",
+      "group": "llm_cloud",
+      "name": "Alex Vision (Multimodal)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex-vision",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 3500
+    },
+    {
+      "id": "alex-free",
+      "group": "llm_cloud",
+      "name": "Alex Free ($0 Spare Capacity)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex-free",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 3500
+    },
+    {
+      "id": "alex-cyber",
+      "group": "llm_cloud",
+      "name": "Alex Cyber (Blue / Red · Zero-Retention)",
+      "probe_type": "llm_model",
+      "url": "https://llm.automagik.si/v1/models",
+      "model_id": "alex-cyber-blue",
+      "fallback_public_url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "degraded_latency_ms": 3000
+    },
+    {
+      "id": "automagik-id",
+      "group": "identity",
+      "name": "Automagik ID (OIDC Discovery & Passkey)",
+      "probe_type": "http_get",
+      "url": "https://id.automagik.si/.well-known/openid-configuration",
+      "expected_status": [200],
+      "must_contain": "authorization_endpoint",
+      "degraded_latency_ms": 2500
+    },
+    {
+      "id": "arca-cloud",
+      "group": "cloud_platforms",
+      "name": "Arca Cloud Control Plane",
+      "probe_type": "http_get",
+      "url": "https://arca.automagik.si/status/",
+      "expected_status": [200],
+      "degraded_latency_ms": 2500
+    },
+    {
+      "id": "arca-open-json",
+      "group": "cloud_platforms",
+      "name": "Open Transparency Ledger (/open.json)",
+      "probe_type": "http_get",
+      "url": "https://arca.automagik.si/open.json",
+      "expected_status": [200],
+      "must_contain": "models",
+      "degraded_latency_ms": 2500
+    },
+    {
+      "id": "automagik-web",
+      "group": "cloud_platforms",
+      "name": "Automagik Web & Alexandria",
+      "probe_type": "http_get",
+      "url": "https://automagik.si",
+      "expected_status": [200],
+      "degraded_latency_ms": 2500
+    },
+    {
+      "id": "realism-mark",
+      "group": "benchmarks",
+      "name": "Realism Mark Arena & Leaderboard",
+      "probe_type": "http_get",
+      "url": "https://realism.automagik.si",
+      "expected_status": [200],
+      "degraded_latency_ms": 2500
+    }
+  ]
+}

@@ -222,6 +222,72 @@
       "columns": ["input", "output_preview", "model", "created"],
       "detail_properties": ["created", "id", "model", "tokens", "tools"]
     },
+    "analytics_panels": {
+      "sidebar": [
+        "overview",
+        "usage",
+        "spend",
+        "rate_limits",
+        "api_errors",
+        "prompt_caching",
+        "reasoning_removals",
+        "safety",
+        "plugins",
+        "service_health"
+      ],
+      "global_filters": ["api_sources", "api_keys", "models", "users", "service_tier"],
+      "granularities": ["auto", "1d", "1h", "1m"],
+      "csv_export": true,
+      "prompt_caching_metrics": [
+        "cache_hit_ratio_pct",
+        "cache_reads_per_write",
+        "tokens_read_from_cache",
+        "cache_write_tokens_30m",
+        "cache_write_tokens_12h",
+        "uncached_input_tokens"
+      ],
+      "api_errors_panel": {
+        "top_sources_by": "api_key",
+        "recent_error_fields": ["http_status", "api_key_label", "cause", "solution_url", "timestamp_utc"]
+      },
+      "safety_panel": {
+        "guard_models": ["alex-guard"],
+        "metrics": ["safety_identifier_coverage_pct", "daily_blocked_rate_pct", "unique_blocked_ids_per_day"]
+      },
+      "service_health_panel": {
+        "http_status_series": [200, 400, 429, 499, 500, 503],
+        "endpoint_metrics": [
+          "uptime_pct",
+          "http_requests_per_second",
+          "token_speed_tps",
+          "request_duration_seconds",
+          "time_to_first_token_ms",
+          "total_tokens_per_minute",
+          "tokens_per_request",
+          "cache_hit_rate_pct"
+        ]
+      }
+    },
+    "decisions_playground": {
+      "decision_types": ["predicate", "choice", "score"],
+      "powered_by": "openai_logprobs",
+      "starter_templates": [
+        { "id": "predicate-state", "type": "predicate", "title": "Estimate boolean probability (0-100%)" },
+        { "id": "choice-support-routing", "type": "choice", "title": "Route a support request" },
+        { "id": "score-bug-triage", "type": "score", "title": "Triage a bug report severity" },
+        { "id": "choice-image-classification", "type": "choice", "title": "Classify image input via alex-vision" }
+      ],
+      "code_export": true
+    },
+    "public_status_page": {
+      "url": "https://status.automagik.si",
+      "deployment_plane": "cloudflare_workers_edge",
+      "registry_feed": "runtime/status-page/status-services.json",
+      "api_endpoint": "https://status.automagik.si/api/v1/status.json",
+      "atom_feed": "https://status.automagik.si/feed.xml",
+      "badge_svg": "https://status.automagik.si/badge.svg",
+      "incident_ingest_webhook": "https://status.automagik.si/internal/incidents"
+    },
     "cyber_section_feed": "runtime/alex-cyber-playbooks.json"
   }
 }
