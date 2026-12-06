@@ -53,7 +53,8 @@ class AlexAgentRuntimeTests(unittest.TestCase):
 
         rank = self.rt.dispatch_tool("check_engine_ranking", {})
         self.assertTrue(rank["ok"])
-        self.assertGreaterEqual(rank["full_runs_count"], 1)
+        self.assertGreaterEqual(rank["full_runs_count"] + rank["partial_runs_count"], 1)
+        self.assertEqual(rank["clean_baseline_policy"]["canonical_judge"], "gemini-4-neon-medium")
 
         resil = self.rt.dispatch_tool("check_resilience_policy", {})
         self.assertTrue(resil["ok"])

@@ -276,9 +276,11 @@ class AlexAgentRuntime:
                 "ok": True,
                 "suite": self.engine_ranking.get("suite"),
                 "updated_at_utc": self.engine_ranking.get("updated_at_utc"),
+                "clean_baseline_policy": self.engine_ranking.get("clean_baseline_policy"),
                 "full_runs_count": self.engine_ranking.get("full_runs_count", 0),
                 "partial_runs_count": self.engine_ranking.get("partial_runs_count", 0),
                 "ranked_full_runs": self.engine_ranking.get("ranked_full_runs", []),
+                "in_progress_partial_runs": self.engine_ranking.get("in_progress_partial_runs", []),
             }
 
         if tool_name == "check_resilience_policy":

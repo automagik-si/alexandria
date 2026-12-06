@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Alexandria Inference-Engine Quality Knowledge Loop (`Realism Mark v2.0` × `gpu-economics.json`).
 
-Joins live Realism Mark v2.0 full-suite scores (`https://realism.automagik.si/api/v1/leaderboard?suite=2.0`)
+Joins live Realism Mark v2.0 clean Full-Think scores (`https://realism.automagik.si/api/v1/leaderboard?suite=2.0`)
 with Alexandria's measured GPU energy & cost telemetry (`gpu-economics.json` + Realism Mark Recipe Cards)
 to rank which inference engines, weight quantizations, and KV-cache precisions produce the
 highest-quality tokens per watt-hour and per dollar.
+
+Clean-baseline invariant (fail-closed):
+  - Strictly includes ONLY runs with timestamp `>= 20261206-080000` UTC (Full-Think era)
+    AND non-legacy judge (`judge_model` never `claude` / `opus`; canonical clean judge is
+    `gemini-4-neon-medium`).
+  - Drops any legacy pre-Full-Think, Opus-judged, or REJECT runs so zero stale/broken
+    benchmarks ever enter `engine-quality-ranking.json` or `/alexandria/benchmarks/`.
 
 Privacy invariant:
   NEVER copies submitter handles (`user`) or raw `system_key` / `run_id` strings containing
@@ -17,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import socket
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,8 +32,13 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LEADERBOARD_URL = "https://realism.automagik.si/api/v1/leaderboard?suite=2.0"
-USER_AGENT = "alexandria-engine-quality-loop/1.1 (+https://github.com/automagik-si/alexandria)"
+USER_AGENT = "alexandria-engine-quality-loop/2.0 (+https://github.com/automagik-si/alexandria)"
 RECIPE_RE = re.compile(r"recipe:([a-z0-9_./-]+)", re.IGNORECASE)
+RUN_TS_RE = re.compile(r"(\d{8}-\d{6})")
+
+# Clean Full-Think + Gemini 4 Neon Medium baseline cutoff (2026-12-06 08:00:00 UTC)
+DEFAULT_MIN_RUN_TS = "20261206-080000"
+EXCLUDED_JUDGE_SUBSTRINGS = ("claude", "opus")
 
 
 def extract_recipe_id(row: dict[str, Any]) -> str:
@@ -37,6 +50,46 @@ def extract_recipe_id(row: dict[str, Any]) -> str:
     sys_key = str(row.get("system_key") or "")
     m = RECIPE_RE.search(sys_key)
     return m.group(1) if m else "unlinked-recipe"
+
+
+def extract_run_ts(run_id: str | None) -> str | None:
+    if not run_id:
+        return None
+    m = RUN_TS_RE.search(str(run_id))
+    return m.group(1) if m else None
+
+
+def is_excluded_judge(judge_model: str | None, excluded_judges: tuple[str, ...] = EXCLUDED_JUDGE_SUBSTRINGS) -> bool:
+    if not judge_model:
+        return False
+    low = str(judge_model).strip().lower()
+    return any(needle in low for needle in excluded_judges)
+
+
+def is_rejected_record(obj: dict[str, Any]) -> bool:
+    for field in ("status", "verdict", "qa_verdict", "failure_reason"):
+        val = str(obj.get(field) or "").strip().lower()
+        if val in ("reject", "rejected") or val.startswith("reject:") or val.startswith("rejected:"):
+            return True
+    return False
+
+
+def is_clean_scene(
+    scene: dict[str, Any],
+    *,
+    min_run_ts: str = DEFAULT_MIN_RUN_TS,
+    excluded_judges: tuple[str, ...] = EXCLUDED_JUDGE_SUBSTRINGS,
+) -> bool:
+    if not scene.get("completed"):
+        return False
+    if is_rejected_record(scene):
+        return False
+    if is_excluded_judge(scene.get("judge_model"), excluded_judges):
+        return False
+    ts = extract_run_ts(scene.get("run_id"))
+    if ts is not None and ts < min_run_ts:
+        return False
+    return True
 
 
 def row_matches_filter(row: dict[str, Any], recipe_id: str, model_filter: str) -> bool:
@@ -55,10 +108,16 @@ def row_matches_filter(row: dict[str, Any], recipe_id: str, model_filter: str) -
     return needle in haystack
 
 
-def fetch_leaderboard(url: str = DEFAULT_LEADERBOARD_URL) -> dict[str, Any]:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=20.0) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def fetch_leaderboard(url: str = DEFAULT_LEADERBOARD_URL, *, ipv4: bool = True) -> dict[str, Any]:
+    orig_getaddrinfo = socket.getaddrinfo
+    if ipv4:
+        socket.getaddrinfo = lambda h, p, f=0, *r, **k: orig_getaddrinfo(h, p, socket.AF_INET, *r, **k)  # type: ignore[assignment]
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=20.0) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    finally:
+        socket.getaddrinfo = orig_getaddrinfo
 
 
 def build_engine_quality_ranking(
@@ -66,40 +125,80 @@ def build_engine_quality_ranking(
     leaderboard: dict[str, Any],
     econ: dict[str, Any],
     model_filter: str = "qwen",
+    min_run_ts: str = DEFAULT_MIN_RUN_TS,
+    excluded_judges: tuple[str, ...] = EXCLUDED_JUDGE_SUBSTRINGS,
 ) -> dict[str, Any]:
     econ_by_recipe = {str(e["recipe_id"]): e for e in econ.get("entries", [])}
     rows = leaderboard.get("rows") or []
 
     full_runs: list[dict[str, Any]] = []
     partial_runs: list[dict[str, Any]] = []
+    legacy_filtered = 0
 
     for row in rows:
         recipe_id = extract_recipe_id(row)
         if not row_matches_filter(row, recipe_id, model_filter):
             continue
 
+        if is_rejected_record(row):
+            legacy_filtered += 1
+            continue
+
+        raw_scenes = row.get("scene_scores") or []
+        row_judge = row.get("judge_model")
+        row_ts = extract_run_ts(row.get("latest_run_id") or row.get("run_id"))
+
+        # Filter out legacy pre-Full-Think / Opus / REJECT runs fail-closed
+        if raw_scenes:
+            kept_scenes: list[dict[str, Any]] = []
+            dropped_completed = 0
+            for sc in raw_scenes:
+                if sc.get("completed"):
+                    if is_clean_scene(sc, min_run_ts=min_run_ts, excluded_judges=excluded_judges):
+                        kept_scenes.append(sc)
+                    else:
+                        dropped_completed += 1
+                else:
+                    kept_scenes.append(sc)
+            clean_completed = [sc for sc in kept_scenes if sc.get("completed")]
+            if not clean_completed:
+                legacy_filtered += 1
+                continue
+            scenes_done = len(clean_completed)
+            scenes_passed = sum(1 for sc in clean_completed if sc.get("passed"))
+            scenes_total = int(row.get("scenes_total") or 5)
+            scene_scores_num = [float(sc["score"]) for sc in clean_completed if isinstance(sc.get("score"), (int, float))]
+            if dropped_completed == 0 and row.get("score") is not None:
+                score = float(row["score"])
+                avg_scene_score = float(row.get("avg_scene_score") or (sum(scene_scores_num) / len(scene_scores_num) if scene_scores_num else score))
+            else:
+                avg_scene_score = (sum(scene_scores_num) / len(scene_scores_num)) if scene_scores_num else 0.0
+                score = avg_scene_score * (scenes_done / max(1, scenes_total))
+            effective_scenes = kept_scenes
+        else:
+            if is_excluded_judge(row_judge, excluded_judges):
+                legacy_filtered += 1
+                continue
+            if row_ts is not None and row_ts < min_run_ts:
+                legacy_filtered += 1
+                continue
+            scenes_done = int(row.get("scenes_completed") or 0)
+            scenes_total = int(row.get("scenes_total") or 5)
+            scenes_passed = int(row["scenes_passed"]) if row.get("scenes_passed") is not None else scenes_done
+            score = float(row.get("score") if row.get("score") is not None else (row.get("avg_scene_score") or 0.0))
+            avg_scene_score = float(row.get("avg_scene_score") or score)
+            effective_scenes = []
+
         recipe_obj = row.get("recipe") if isinstance(row.get("recipe"), dict) else {}
         econ_entry = econ_by_recipe.get(recipe_id)
 
         model = str(recipe_obj.get("model") or row.get("model") or "")
-        scenes_done = int(row.get("scenes_completed") or 0)
-        scenes_total = int(row.get("scenes_total") or 5)
-        raw_scenes = row.get("scene_scores") or []
-        scenes_passed = (
-            int(row["scenes_passed"])
-            if row.get("scenes_passed") is not None
-            else sum(1 for sc in raw_scenes if sc.get("passed"))
-        )
-        score = float(row.get("score") if row.get("score") is not None else (row.get("avg_scene_score") or 0.0))
-        avg_scene_score = float(row.get("avg_scene_score") or score)
-
         engine = str((econ_entry or {}).get("engine") or recipe_obj.get("engine") or "unknown")
         engine_version = (econ_entry or {}).get("engine_version") or recipe_obj.get("engine_version")
         gpu = str((econ_entry or {}).get("gpu") or recipe_obj.get("hardware_gpus") or "unknown")
         weights_quant = str((econ_entry or {}).get("weights_quant") or recipe_obj.get("weights_quant") or "unknown")
         kv_quant = str((econ_entry or {}).get("kv_quant") or recipe_obj.get("kv_quant") or "unknown")
 
-        # Extract measured energy & throughput from gpu-economics.json when recipe matches
         wh_per_1m_out: float | None = None
         peak_tps: float | None = None
         if econ_entry:
@@ -111,7 +210,6 @@ def build_engine_quality_ranking(
                     peak_tps = round(max(numeric_tps), 1)
             watts = (measured.get("wall_watts") or {}).get("saturated") or (measured.get("wall_watts") or {}).get("solo")
             if watts and peak_tps and peak_tps > 0:
-                # Wh per 1M output tokens = watts * (1_000_000 / tps) / 3600
                 wh_per_1m_out = round(float(watts) * (1_000_000.0 / peak_tps) / 3600.0, 2)
 
         pts_per_wh = round(score / wh_per_1m_out, 2) if (wh_per_1m_out and wh_per_1m_out > 0) else None
@@ -128,13 +226,19 @@ def build_engine_quality_ranking(
                 "judge_model": sc.get("judge_model"),
                 "failure_reason": sc.get("failure_reason"),
             }
-            for sc in raw_scenes
+            for sc in effective_scenes
         ]
 
-        avg_judge = row.get("avg_judge_score")
-        if avg_judge is None:
-            jscores = [float(sc["judge_score"]) for sc in clean_scenes if isinstance(sc.get("judge_score"), (int, float))]
-            avg_judge = round(sum(jscores) / len(jscores), 2) if jscores else None
+        jscores = [float(sc["judge_score"]) for sc in clean_scenes if isinstance(sc.get("judge_score"), (int, float))]
+        if jscores:
+            avg_judge = round(sum(jscores) / len(jscores), 2)
+            peak_scene_judge = round(max(jscores), 2)
+        else:
+            avg_judge = round(float(row["avg_judge_score"]), 2) if row.get("avg_judge_score") is not None else None
+            peak_scene_judge = avg_judge
+
+        judges_seen = sorted({str(sc["judge_model"]) for sc in clean_scenes if sc.get("judge_model")})
+        primary_judge = judges_seen[0] if judges_seen else (str(row_judge) if row_judge else None)
 
         entry = {
             "model": model,
@@ -147,13 +251,17 @@ def build_engine_quality_ranking(
             "kv_quant": kv_quant,
             "harness": str(row.get("harness") or ""),
             "effort": str(row.get("effort") or ""),
+            "judge_model": primary_judge,
             "scenes_completed": scenes_done,
             "scenes_passed": scenes_passed,
             "scenes_total": scenes_total,
             "full_suite": scenes_done >= scenes_total and scenes_total > 0,
             "score": round(score, 1),
             "avg_scene_score": round(avg_scene_score, 1),
-            "avg_judge_score": round(float(avg_judge), 2) if avg_judge is not None else None,
+            "avg_judge_score": avg_judge,
+            "peak_scene_judge_score": peak_scene_judge,
+            "avg_fps": round(float(row["avg_fps"]), 1) if isinstance(row.get("avg_fps"), (int, float)) else None,
+            "effective_tok_per_s": round(float(row["effective_tok_per_s"]), 1) if isinstance(row.get("effective_tok_per_s"), (int, float)) else None,
             "score_breakdown": {
                 "gate": row.get("score_gate"),
                 "perf": row.get("score_perf"),
@@ -173,26 +281,41 @@ def build_engine_quality_ranking(
         else:
             partial_runs.append(entry)
 
-    # Sort full runs strictly by quality score desc, then Opus judge desc, then lower Wh/1M
+    # Sort full runs strictly by judge score desc, then composite score desc, then lower Wh/1M
     full_runs.sort(
         key=lambda x: (
-            -float(x["score"]),
             -float(x["avg_judge_score"] or 0.0),
+            -float(x["score"]),
             float(x["wh_per_1m_out"] or 999999.0),
         )
     )
     for idx, item in enumerate(full_runs, start=1):
         item["rank"] = idx
 
-    partial_runs.sort(key=lambda x: (-int(x["scenes_completed"]), -float(x["score"])))
+    partial_runs.sort(
+        key=lambda x: (
+            -float(x["avg_judge_score"] or 0.0),
+            -int(x["scenes_completed"]),
+            -float(x["score"]),
+        )
+    )
 
+    cutoff_iso = f"{min_run_ts[:4]}-{min_run_ts[4:6]}-{min_run_ts[6:8]}T{min_run_ts[9:11]}:{min_run_ts[11:13]}:{min_run_ts[13:15]}Z"
     return {
-        "schema_version": "1.1",
+        "schema_version": "2.0",
         "suite": "realism-mark-v2.0",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_leaderboard_url": DEFAULT_LEADERBOARD_URL,
         "model_filter": model_filter,
-        "knowledge_loop_goal": "Rank every full 5/5 Qwen inference-engine run by Realism Mark v2.0 quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
+        "clean_baseline_policy": {
+            "min_run_timestamp": min_run_ts,
+            "min_run_utc": cutoff_iso,
+            "excluded_judges": list(excluded_judges),
+            "canonical_judge": "gemini-4-neon-medium",
+            "reason": "Full-Think reasoning replay + Gemini 4 Neon Medium visual judge clean baseline. All legacy pre-Full-Think and Opus-judged runs are purged.",
+        },
+        "legacy_runs_filtered_out": legacy_filtered,
+        "knowledge_loop_goal": "Rank every clean Full-Think 5/5 Qwen inference-engine run by Realism Mark v2.0 Neon Medium quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
         "full_runs_count": len(full_runs),
         "partial_runs_count": len(partial_runs),
         "ranked_full_runs": full_runs,
@@ -201,60 +324,53 @@ def build_engine_quality_ranking(
 
 
 def render_markdown(doc: dict[str, Any]) -> str:
+    policy = doc.get("clean_baseline_policy") or {}
     lines = [
-        "# Qwen Inference-Engine Quality Ranking (Realism Mark v2.0 Knowledge Loop)",
+        "# Qwen Inference-Engine Quality Ranking (Realism Mark v2.0 Clean Baseline)",
         "",
         f"- **Updated (UTC):** `{doc['updated_at_utc']}`",
         f"- **Source:** [`{doc['source_leaderboard_url']}`]({doc['source_leaderboard_url']}) × [`gpu-economics.json`](../gpu-economics.json)",
-        f"- **Completed Full `5/5` Runs Ranked:** `{doc['full_runs_count']}` *(partial runs tracked separately, never mixed into official rankings)*",
+        f"- **Clean Baseline Filter:** `>= {policy.get('min_run_utc', '2026-12-06T08:00:00Z')}` · Judge: `{policy.get('canonical_judge', 'gemini-4-neon-medium')}` *(strictly zero pre-Full-Think, Opus-judged, or REJECT runs)*",
+        f"- **Completed Clean `5/5` Runs Ranked:** `{doc['full_runs_count']}` · **Active In-Progress Arms:** `{doc['partial_runs_count']}` *(partial arms tracked separately, never mixed into `5/5` rankings)*",
         "",
         "## Official Full-Suite (`5/5` Scenes) Engine Quality Leaderboard",
         "",
-        "| Rank | Engine & Version | Weights / KV Quant | GPU Rig | Realism Mark v2.0 | Opus Judge | Breakdown (`Gate/Perf/Orch`) | Peak `tok/s` | `Wh/1M` | Quality / `Wh/1M` | Recipe |",
-        "|---:|---|---|---|---:|---:|---|---:|---:|---:|---|",
+        "| Rank | Engine & Version | Weights / KV Quant | GPU Rig | Neon Judge (0-100) | Peak Scene | Realism Mark v2.0 | Peak `tok/s` | `Wh/1M` | Recipe |",
+        "|---:|---|---|---|---:|---:|---:|---:|---:|---|",
     ]
     if not doc["ranked_full_runs"]:
-        lines.append("| — | *No completed 5/5 runs yet* | — | — | — | — | — | — | — | — | — |")
+        lines.append("| — | *Wave 3 clean Full-Think 5/5 runs currently completing — see live in-progress arms below* | — | — | — | — | — | — | — | — |")
     else:
         for r in doc["ranked_full_runs"]:
             eng = f"**{r['engine']}**" + (f" ({r['engine_version']})" if r.get("engine_version") else "")
-            bd = r["score_breakdown"]
-            bd_str = f"{bd.get('gate', 0)}/{bd.get('perf', 0)}/{bd.get('orch', 0)}"
             judge_str = f"**{r['avg_judge_score']}**" if r.get("avg_judge_score") is not None else "—"
+            peak_str = f"{r['peak_scene_judge_score']}" if r.get("peak_scene_judge_score") is not None else "—"
             tps_str = f"{r['peak_decode_tps']}" if r["peak_decode_tps"] is not None else "—"
             wh_str = f"{r['wh_per_1m_out']}" if r["wh_per_1m_out"] is not None else "—"
-            qwh_str = f"{r['score_per_wh_1m']}" if r["score_per_wh_1m"] is not None else "—"
             passed_str = f"{r.get('scenes_passed', r['scenes_completed'])}/{r['scenes_total']} pass"
             lines.append(
                 f"| #{r['rank']} | {eng} | `{r['weights_quant']}` / **`{r['kv_quant']}`** | `{r['gpu']}` "
-                f"| **`{r['score']}`** ({passed_str}) | {judge_str} | `{bd_str}` "
-                f"| {tps_str} | {wh_str} | {qwh_str} | `{r['recipe_id']}` |"
+                f"| {judge_str} | {peak_str} | `{r['score']}` ({passed_str}) "
+                f"| {tps_str} | {wh_str} | `{r['recipe_id']}` |"
             )
 
     if doc["in_progress_partial_runs"]:
-        lines.extend(["", "## In-Progress Shootout Arms (Not Yet Ranked Until 5/5)", ""])
+        lines.extend(["", "## Live Clean In-Progress Arms (Full-Think + Gemini 4 Neon Medium, Not Yet 5/5)", ""])
+        lines.append("| Engine | Weights / KV | GPU Rig | Progress | Neon Avg (0-100) | Peak Scene | Avg FPS | Recipe |")
+        lines.append("|---|---|---|---|---:|---:|---:|---|")
         for p in doc["in_progress_partial_runs"]:
-            judge_note = f", Opus judge `{p['avg_judge_score']}`" if p.get("avg_judge_score") is not None else ""
+            judge_str = f"**{p['avg_judge_score']}**" if p.get("avg_judge_score") is not None else "—"
+            peak_str = f"{p['peak_scene_judge_score']}" if p.get("peak_scene_judge_score") is not None else "—"
+            fps_str = f"{p['avg_fps']}" if p.get("avg_fps") is not None else "—"
             passed_n = p.get("scenes_passed", p["scenes_completed"])
             lines.append(
-                f"- **`{p['recipe_id']}`** (`{p['engine']}`, `{p['kv_quant']}` KV, `{p['gpu']}`): "
-                f"`{p['scenes_completed']}/{p['scenes_total']}` completed (`{passed_n}` passed), "
-                f"suite score `{p['score']}` (avg scene `{p.get('avg_scene_score', p['score'])}`){judge_note}"
+                f"| `{p['engine']}` | `{p['weights_quant']}` / `{p['kv_quant']}` | `{p['gpu']}` "
+                f"| `{p['scenes_completed']}/{p['scenes_total']}` ({passed_n} pass) "
+                f"| {judge_str} | {peak_str} | {fps_str} | `{p['recipe_id']}` |"
             )
 
     lines.extend(
         [
-            "",
-            "## Empirical Takeaways (Wave 1 20/20 Complete + Wave 2 Vision Track)",
-            "",
-            "1. **Wave 1 Matrix (20/20 runs judged by Claude Opus across 4 stacks of identical `Qwen/Qwen4-35B-A3B` weights):**",
-            "   - **Opus Visual Quality Ranking:** `Strata Piped MTP UD-IQ4_XS / Q4_0 KV` (`30.4`, 5/5) > `Strata UD-IQ4_XS / Pure FP16 KV` (`27.4`, #1 rental GPU in visual rubric) > `Strata UD-IQ4_XS / Q4_0 KV` (`25.7`) > `SGLang SM80 NVFP4 / Pure BF16 KV` (`24.8`).",
-            "   - **Throughput & Energy Efficiency Champion:** `SGLang SM80 NVFP4 / Pure BF16 KV` (`2,669.1 tok/s`, `25.46 Wh/1M`, **`133.54` Realism Mark pts / `Wh/1M`** — `6.9×` higher quality-per-Wh than `2× RTX 4060 Ti`).",
-            "   - **Quantization Signal:** On identical `UD-IQ4_XS` weights, keeping `FP16` KV over `Q4_0` KV gained **`+1.70` Opus rubric points** at half the hourly GPU rental price; moving from `UD-IQ4_XS` to `NVFP4` weights cost `-2.60` rubric points even with `BF16` KV.",
-            "   - **Critical Wave 1 Confounder Discovered (`2026-12-06`):** All 3 remote-HTTPS rental arms ran before discovering `omp`'s non-loopback `replayReasoningContent` drop (`3.8%–17.3%` thinking turns vs `433/433 = 100%` on `127.0.0.1` — see `scroll:warnings/omp-remote-reasoning-replay-lobotomy@1` in [`scrolls/warnings/README.md`](../scrolls/warnings/README.md)). Adding `requiresReasoningContentForToolCalls: true` fixes remote replay and prefix caching for Wave 2 re-runs.",
-            "2. **Wave 2 Vision-in-the-Loop Track (Active):**",
-            "   - **Wave 2A (sidecar `alex-vision` on SGLang SM80):** Lifted `r-rain-window` by **`+15.0 pts` (`+76.9%`: `19.5 → 34.5/100`, 66.7 FPS)**, while exposing **Proxy-Vision Dismissal** on `r-glass-counter` (`24.5 → 21.5`, documented in [`scrolls/warnings/README.md`](../scrolls/warnings/README.md)).",
-            "   - **Wave 2B (inline native vision `tqllm-vision-bf16`):** Testing whether direct inline multimodal vision eliminates Proxy-Vision Dismissal.",
             "",
             "Refresh live anytime:",
             "```bash",
@@ -271,6 +387,7 @@ def main() -> int:
     ap.add_argument("--leaderboard-file", type=Path, default=None, help="Optional offline JSON snapshot")
     ap.add_argument("--economics", type=Path, default=REPO_ROOT / "gpu-economics.json")
     ap.add_argument("--model-filter", default="qwen")
+    ap.add_argument("--min-run-ts", default=DEFAULT_MIN_RUN_TS, help="Minimum YYYYMMDD-HHMMSS UTC run timestamp")
     ap.add_argument("--out-json", type=Path, default=REPO_ROOT / "intelligence-score" / "engine-quality-ranking.json")
     ap.add_argument("--out-md", type=Path, default=REPO_ROOT / "intelligence-score" / "ENGINE-QUALITY-RANKING.md")
     args = ap.parse_args()
@@ -281,14 +398,19 @@ def main() -> int:
         else fetch_leaderboard(args.leaderboard_url)
     )
     econ = json.loads(args.economics.read_text(encoding="utf-8"))
-    doc = build_engine_quality_ranking(leaderboard=lb, econ=econ, model_filter=args.model_filter)
+    doc = build_engine_quality_ranking(
+        leaderboard=lb,
+        econ=econ,
+        model_filter=args.model_filter,
+        min_run_ts=args.min_run_ts,
+    )
 
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     args.out_md.write_text(render_markdown(doc), encoding="utf-8")
     print(
-        f"Ranked {doc['full_runs_count']} full Qwen runs ({doc['partial_runs_count']} partial) -> "
-        f"{args.out_json} & {args.out_md}"
+        f"Ranked {doc['full_runs_count']} clean 5/5 Qwen runs ({doc['partial_runs_count']} clean in-progress, "
+        f"{doc['legacy_runs_filtered_out']} legacy filtered out) -> {args.out_json} & {args.out_md}"
     )
     return 0
 

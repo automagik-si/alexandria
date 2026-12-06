@@ -124,10 +124,18 @@ def build_open_json(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             },
             "realism_mark_v2_engine_ranking": {
                 "receipt_path": "intelligence-score/ENGINE-QUALITY-RANKING.md",
+                "clean_cutoff_utc": (ranking.get("clean_baseline_policy") or {}).get("min_run_utc"),
+                "canonical_judge": (ranking.get("clean_baseline_policy") or {}).get("canonical_judge"),
                 "full_5_of_5_runs_ranked": int(ranking.get("full_runs_count") or 0),
+                "in_progress_clean_arms": int(ranking.get("partial_runs_count") or 0),
                 "top_ranked_recipe": top_run["recipe_id"] if top_run else None,
                 "top_ranked_score": top_run["score"] if top_run else None,
-                "top_ranked_opus_judge": top_run.get("avg_judge_score") if top_run else None,
+                "top_ranked_judge_score": top_run.get("avg_judge_score") if top_run else None,
+                "in_progress_best_judge_score": (
+                    (ranking.get("in_progress_partial_runs") or [None])[0].get("avg_judge_score")
+                    if ranking.get("in_progress_partial_runs")
+                    else None
+                ),
             },
             "live_eval_gate_post_fix": {
                 "receipt_path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",

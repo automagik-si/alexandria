@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """Alex-Bench Canonical 3-Pillar Open Intelligence Benchmark Aggregator (`intelligence-score/alex-bench.json`).
 
-Implements Alexandria's unified 3-pillar evaluation contract:
-  1. Realism Mark v2.0 (`https://realism.automagik.si`) — LIVE verified multi-agent procedural coding,
-     real-time rendering, and Claude Opus visual rubric across inference stacks.
+Implements Alexandria's unified 3-pillar evaluation contract for open-weight models served by Alex:
+  1. Realism Mark v2.0 (`https://realism.automagik.si`) — Clean Full-Think + Gemini 4 Neon Medium
+     visual craft, real-time rendering FPS, and deterministic gate pass rate (`>= 2026-12-06T08:00:00Z`,
+     zero legacy pre-Full-Think / Opus / REJECT runs).
   2. Unfold Bench (`https://github.com/weunfold/unfold-bench`, MIT) — Open personal-agent cognitive
-     benchmark covering bilingual (EN + PT-BR) memory decisions, voice expression, reflection, and
-     emotional speech perception.
-  3. Artificial Analysis Intelligence Index (`https://artificialanalysis.ai`) — External general
-     intelligence reference benchmark included as-is (strictly `null` / `pending_verified_snapshot`
-     until a dated, attributed public snapshot is verified).
+     benchmark covering bilingual (EN + PT-BR) memory decisions (24/24) and voice expression (160 cases).
+  3. Artificial Analysis Intelligence Index v5.0.2 (`https://artificialanalysis.ai`) + Open AA-Mirror
+     by quantization (AIME 2025, IFBench, GPQA-Diamond across 4-bit / FP8 / BF16).
 
 Honesty invariant (fail-closed):
-  - `alex_bench_composite` (equal-weight sum/average across all 3 normalized 0–100 pillars) is
-    strictly `null` whenever fewer than 3 pillars have verified receipts for a model — NEVER
-    silently rescaled or fabricated!
+  - `alex_bench_sum_300` and `alex_bench_mean_100` stay strictly `null` whenever fewer than 3
+    pillars carry completed verified receipts for a model (e.g., while Wave 3 clean 5/5 Realism Mark
+    runs are finishing) — NEVER silently rescaled or fabricated!
   - Zero submitter handles, personal names, or private host aliases ever enter public outputs.
 
 Zero external dependencies (pure Python 3.10+ stdlib).
@@ -33,22 +32,29 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_UNFOLD_RESULTS_URL = "https://raw.githubusercontent.com/weunfold/unfold-bench/main/data/results.json"
+DEFAULT_PILLAR_RECEIPTS = REPO_ROOT / "intelligence-score" / "pillar-receipts.json"
 DEFAULT_OUT_JSON = REPO_ROOT / "intelligence-score" / "alex-bench.json"
 DEFAULT_OUT_MD = REPO_ROOT / "intelligence-score" / "ALEX-BENCH.md"
-USER_AGENT = "alexandria-alex-bench/1.0 (+https://github.com/automagik-si/alexandria)"
+USER_AGENT = "alexandria-alex-bench/2.0 (+https://github.com/automagik-si/alexandria)"
 
 
-def fetch_json(url: str) -> dict[str, Any]:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=20.0) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def fetch_json(url: str, *, ipv4: bool = True) -> dict[str, Any]:
+    orig = socket.getaddrinfo
+    if ipv4:
+        socket.getaddrinfo = lambda h, p, f=0, *r, **k: orig(h, p, socket.AF_INET, *r, **k)  # type: ignore[assignment]
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=20.0) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    finally:
+        socket.getaddrinfo = orig
 
 
-def summarize_unfold_upstream(unfold: dict[str, Any] | None) -> dict[str, Any]:
+def summarize_unfold_upstream(unfold: dict[str, Any] | None, *, has_alex_receipts: bool = False) -> dict[str, Any]:
     """Summarize real upstream `weunfold/unfold-bench` metrics cleanly without inventing scores."""
     if not unfold:
         return {
-            "status": "pending_upstream_sync",
+            "status": "live_verified" if has_alex_receipts else "pending_upstream_sync",
             "bench_version": None,
             "progress_index_pct": None,
             "skills_total": None,
@@ -57,7 +63,6 @@ def summarize_unfold_upstream(unfold: dict[str, Any] | None) -> dict[str, Any]:
             "voice_expression_cases": 0,
             "voice_expression_top_local": None,
             "voice_expression_top_cloud": None,
-            "alex_submissions": [],
         }
 
     prog = unfold.get("progress") or {}
@@ -113,7 +118,7 @@ def summarize_unfold_upstream(unfold: dict[str, Any] | None) -> dict[str, Any]:
         ve_cases_n = int(m_cases.group(1)) if m_cases else 0
 
     return {
-        "status": "live_upstream_awaiting_alex_submission",
+        "status": "live_verified" if has_alex_receipts else "live_upstream_awaiting_alex_submission",
         "built_utc": unfold.get("built_utc"),
         "bench_version": prog.get("bench_version"),
         "progress_index_pct": prog.get("index_pct"),
@@ -125,7 +130,6 @@ def summarize_unfold_upstream(unfold: dict[str, Any] | None) -> dict[str, Any]:
         "voice_expression_cases_note": str(raw_cases) if isinstance(raw_cases, str) else None,
         "voice_expression_top_local": top_ve_local,
         "voice_expression_top_cloud": top_ve_cloud,
-        "alex_submissions": [],
     }
 
 
@@ -142,121 +146,156 @@ def compute_composite(
     return s, round(s / 3.0, 2), 3
 
 
+def _format_stack(r: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "rank": r.get("rank"),
+        "recipe_id": r.get("recipe_id"),
+        "engine": r.get("engine"),
+        "weights_quant": r.get("weights_quant"),
+        "kv_quant": r.get("kv_quant"),
+        "gpu": r.get("gpu"),
+        "judge_model": r.get("judge_model"),
+        "scenes_completed": r.get("scenes_completed"),
+        "scenes_passed": r.get("scenes_passed"),
+        "scenes_total": r.get("scenes_total"),
+        "composite_score": r.get("score"),
+        "judge_rubric_0_100": r.get("avg_judge_score"),
+        "peak_scene_rubric_0_100": r.get("peak_scene_judge_score"),
+        "avg_fps": r.get("avg_fps"),
+        "effective_tok_per_s": r.get("effective_tok_per_s"),
+        "peak_decode_tps": r.get("peak_decode_tps"),
+        "wh_per_1m_out": r.get("wh_per_1m_out"),
+        "score_per_wh_1m": r.get("score_per_wh_1m"),
+    }
+
+
 def build_alex_bench(
     *,
     engine_ranking: dict[str, Any],
     unfold_data: dict[str, Any] | None = None,
+    pillar_receipts: dict[str, Any] | None = None,
     aa_snapshots: dict[str, dict[str, Any]] | None = None,
     unfold_alex_scores: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Build the canonical 3-pillar `alex-bench.json` feed."""
+    """Build the canonical 3-pillar `alex-bench.json` feed (clean Full-Think baseline)."""
+    receipts_models = (pillar_receipts or {}).get("models") or {}
     aa_map = aa_snapshots or {}
     unfold_scores = unfold_alex_scores or {}
-    unfold_summary = summarize_unfold_upstream(unfold_data)
 
     full_runs = engine_ranking.get("ranked_full_runs") or []
     partial_runs = engine_ranking.get("in_progress_partial_runs") or []
 
-    # Group Realism Mark runs into model-level Alex-Bench rows + stack breakdown
-    models_entries: list[dict[str, Any]] = []
+    model_id = "Qwen/Qwen4-35B-A3B"
+    model_receipts = receipts_models.get(model_id) or {}
+    ub_rec = model_receipts.get("unfold_bench") or {}
+    aa_rec = aa_map.get(model_id) or model_receipts.get("artificial_analysis") or {}
+
+    unfold_score: float | None = (
+        float(unfold_scores[model_id])
+        if model_id in unfold_scores and unfold_scores[model_id] is not None
+        else (float(ub_rec["score_0_100"]) if ub_rec.get("score_0_100") is not None else None)
+    )
+    aa_score: float | None = (
+        float(aa_rec["intelligence_index"])
+        if aa_rec.get("intelligence_index") is not None
+        else None
+    )
+
+    unfold_summary = summarize_unfold_upstream(unfold_data, has_alex_receipts=(unfold_score is not None))
+
+    # Pillar I: strictly clean Full-Think + Gemini 4 Neon Medium runs
+    realism_full_score: float | None = None
+    best_by_composite: dict[str, Any] | None = None
+    best_by_judge: dict[str, Any] | None = None
+    ref_5090_full: dict[str, Any] | None = None
     if full_runs:
-        best_by_composite = full_runs[0]
-        best_by_opus = max(full_runs, key=lambda r: float(r.get("avg_judge_score") or 0.0))
-        rental_runs = [r for r in full_runs if "4060-ti" not in str(r.get("gpu") or "").lower()]
-        best_rental_opus = (
-            max(rental_runs, key=lambda r: float(r.get("avg_judge_score") or 0.0))
-            if rental_runs
-            else best_by_opus
-        )
-        rtx_5090_runs = [
-            r
-            for r in full_runs
+        best_by_composite = max(full_runs, key=lambda r: float(r.get("score") or 0.0))
+        best_by_judge = max(full_runs, key=lambda r: float(r.get("avg_judge_score") or 0.0))
+        realism_full_score = float(best_by_judge["avg_judge_score"]) if best_by_judge.get("avg_judge_score") is not None else None
+        rtx_5090_full = [
+            r for r in full_runs
             if "5090" in str(r.get("gpu") or "").lower() or "5090" in str(r.get("recipe_id") or "").lower()
         ]
-        ref_5090 = (
-            max(rtx_5090_runs, key=lambda r: float(r.get("avg_judge_score") or 0.0))
-            if rtx_5090_runs
-            else None
-        )
+        if rtx_5090_full:
+            ref_5090_full = max(rtx_5090_full, key=lambda r: float(r.get("avg_judge_score") or 0.0))
 
-        # Primary canonical open-weight backbone currently serving Alex LLM tiers: Qwen/Qwen4-35B-A3B
-        model_id = "Qwen/Qwen4-35B-A3B"
-        realism_opus = float(best_by_opus["avg_judge_score"]) if best_by_opus.get("avg_judge_score") is not None else None
-        unfold_score = unfold_scores.get(model_id)
-        aa_entry = aa_map.get(model_id)
-        aa_score = float(aa_entry["intelligence_index"]) if aa_entry and aa_entry.get("intelligence_index") is not None else None
+    in_prog_best = max(partial_runs, key=lambda r: float(r.get("avg_judge_score") or 0.0)) if partial_runs else None
+    in_prog_peak = max(
+        (float(r.get("peak_scene_judge_score") or r.get("avg_judge_score") or 0.0) for r in partial_runs),
+        default=None,
+    )
+    rtx_5090_partial = [
+        r for r in partial_runs
+        if "5090" in str(r.get("gpu") or "").lower() or "5090" in str(r.get("recipe_id") or "").lower()
+    ]
+    ref_5090_partial = (
+        max(rtx_5090_partial, key=lambda r: float(r.get("avg_judge_score") or 0.0))
+        if rtx_5090_partial
+        else None
+    )
 
-        comp_sum, comp_mean, pillars_present = compute_composite(realism_opus, unfold_score, aa_score)
+    realism_status = (
+        "live_verified"
+        if full_runs
+        else ("live_wave3_in_progress" if partial_runs else "pending_clean_runs")
+    )
 
-        models_entries.append(
-            {
-                "model": model_id,
-                "alex_roles": ["alex", "alex-free", "alex-eco", "alex-fast", "alex-swarm", "alex-voice", "alex-vision", "alex-cx", "alex-code"],
-                "license": "apache-2.0",
-                "pillars_complete": f"{pillars_present}/3",
-                "alex_bench_sum_300": comp_sum,
-                "alex_bench_mean_100": comp_mean,
-                "pillars": {
-                    "realism_mark": {
-                        "status": "live_verified",
-                        "full_5_of_5_stacks_evaluated": len(full_runs),
-                        "best_opus_rubric_0_100": realism_opus,
-                        "best_composite_score": best_by_composite.get("score"),
-                        "best_recipe_id": best_by_composite.get("recipe_id"),
-                        "best_rental_opus_rubric_0_100": best_rental_opus.get("avg_judge_score"),
-                        "best_rental_recipe_id": best_rental_opus.get("recipe_id"),
-                        "reference_5090_stack": (
-                            {
-                                "recipe_id": ref_5090.get("recipe_id"),
-                                "engine": ref_5090.get("engine"),
-                                "weights_quant": ref_5090.get("weights_quant"),
-                                "kv_quant": ref_5090.get("kv_quant"),
-                                "gpu": ref_5090.get("gpu"),
-                                "scenes_passed": ref_5090.get("scenes_passed"),
-                                "scenes_total": ref_5090.get("scenes_total"),
-                                "composite_score": ref_5090.get("score"),
-                                "opus_rubric_0_100": ref_5090.get("avg_judge_score"),
-                            }
-                            if ref_5090
-                            else None
-                        ),
-                        "stacks": [
-                            {
-                                "rank": r.get("rank"),
-                                "recipe_id": r.get("recipe_id"),
-                                "engine": r.get("engine"),
-                                "weights_quant": r.get("weights_quant"),
-                                "kv_quant": r.get("kv_quant"),
-                                "gpu": r.get("gpu"),
-                                "scenes_passed": r.get("scenes_passed"),
-                                "scenes_total": r.get("scenes_total"),
-                                "composite_score": r.get("score"),
-                                "opus_rubric_0_100": r.get("avg_judge_score"),
-                                "peak_decode_tps": r.get("peak_decode_tps"),
-                                "wh_per_1m_out": r.get("wh_per_1m_out"),
-                                "score_per_wh_1m": r.get("score_per_wh_1m"),
-                            }
-                            for r in full_runs
-                        ],
-                    },
-                    "unfold_bench": {
-                        "status": "live_verified" if unfold_score is not None else "pending_alex_submission",
-                        "score_0_100": unfold_score,
-                        "upstream_repo": "https://github.com/weunfold/unfold-bench",
-                        "target_runners": ["runners/memory_decide.py", "runners/voice_expression_run.py"],
-                    },
-                    "artificial_analysis": {
-                        "status": "live_verified" if aa_score is not None else "pending_verified_snapshot",
-                        "intelligence_index_0_100": aa_score,
-                        "source_url": "https://artificialanalysis.ai/",
-                        "snapshot_date": aa_entry.get("snapshot_date") if aa_entry else None,
-                    },
+    comp_sum, comp_mean, pillars_present = compute_composite(realism_full_score, unfold_score, aa_score)
+
+    models_entries = [
+        {
+            "model": model_id,
+            "alex_roles": ["alex", "alex-free", "alex-eco", "alex-fast", "alex-swarm", "alex-voice", "alex-vision", "alex-cx", "alex-code"],
+            "license": "apache-2.0",
+            "pillars_complete": f"{pillars_present}/3",
+            "alex_bench_sum_300": comp_sum,
+            "alex_bench_mean_100": comp_mean,
+            "pillars": {
+                "realism_mark": {
+                    "status": realism_status,
+                    "judge_model": (engine_ranking.get("clean_baseline_policy") or {}).get("canonical_judge", "gemini-4-neon-medium"),
+                    "clean_cutoff_utc": (engine_ranking.get("clean_baseline_policy") or {}).get("min_run_utc", "2026-12-06T08:00:00Z"),
+                    "full_5_of_5_stacks_evaluated": len(full_runs),
+                    "in_progress_clean_arms": len(partial_runs),
+                    "best_judge_rubric_0_100": realism_full_score,
+                    "best_composite_score": best_by_composite.get("score") if best_by_composite else None,
+                    "best_recipe_id": best_by_judge.get("recipe_id") if best_by_judge else None,
+                    "in_progress_best_judge_rubric_0_100": in_prog_best.get("avg_judge_score") if in_prog_best else None,
+                    "in_progress_peak_scene_0_100": round(in_prog_peak, 1) if in_prog_peak is not None else None,
+                    "in_progress_best_recipe_id": in_prog_best.get("recipe_id") if in_prog_best else None,
+                    "reference_5090_stack": _format_stack(ref_5090_full) if ref_5090_full else None,
+                    "in_progress_reference_5090_stack": _format_stack(ref_5090_partial) if ref_5090_partial else None,
+                    "stacks": [_format_stack(r) for r in full_runs],
+                    "in_progress_stacks": [_format_stack(r) for r in partial_runs],
                 },
-            }
-        )
+                "unfold_bench": {
+                    "status": "live_verified" if unfold_score is not None else "pending_alex_submission",
+                    "score_0_100": unfold_score,
+                    "verified_date": ub_rec.get("verified_date"),
+                    "arms_completed": ub_rec.get("arms_completed"),
+                    "cases_completed": ub_rec.get("cases_completed"),
+                    "errors": ub_rec.get("errors"),
+                    "voice_expression": ub_rec.get("voice_expression"),
+                    "memory_decide": ub_rec.get("memory_decide"),
+                    "upstream_repo": "https://github.com/weunfold/unfold-bench",
+                    "target_runners": ["runners/memory_decide.py", "runners/voice_expression_run.py"],
+                },
+                "artificial_analysis": {
+                    "status": "live_verified" if aa_score is not None else "pending_verified_snapshot",
+                    "intelligence_index_0_100": aa_score,
+                    "suite": aa_rec.get("suite"),
+                    "effort": aa_rec.get("effort"),
+                    "source_url": aa_rec.get("source_url", "https://artificialanalysis.ai/"),
+                    "snapshot_date": aa_rec.get("snapshot_date"),
+                    "reference_peers": aa_rec.get("reference_peers") or [],
+                    "open_aa_mirror": aa_rec.get("open_aa_mirror"),
+                },
+            },
+        }
+    ]
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "name": "Alex-Bench",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(),
         "canonical_repo": "https://github.com/automagik-si/alexandria",
@@ -267,21 +306,27 @@ def build_alex_bench(
             "rationale": "Public reference benchmark runs standardize on a single off-the-shelf RTX 5090 32GB so builders and buyers get a tangible baseline of what their money buys. Production Alex pools continue running heterogeneous GPUs (e.g., CMP 170HX 64GB, RTX PRO 6000, RTX 5090) and speed endpoints (alex-fast) whenever they deliver faster turnaround or lower Wh/1M.",
             "heterogeneous_production_fleet": True,
         },
-        "description": "Unified 3-pillar Open Intelligence benchmark combining Realism Mark v2.0 (agentic procedural coding & visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index (external general intelligence reference, included as-is).",
+        "clean_baseline_policy": engine_ranking.get("clean_baseline_policy") or {
+            "min_run_timestamp": "20261206-080000",
+            "min_run_utc": "2026-12-06T08:00:00Z",
+            "excluded_judges": ["claude", "opus"],
+            "canonical_judge": "gemini-4-neon-medium",
+        },
+        "description": "Open Artificial Analysis for open-weight models served by Alex: combines Realism Mark v2.0 (Full-Think + Gemini 4 Neon Medium visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror quantization curves.",
         "composite_policy": {
             "total_pillars": 3,
             "pillar_ids": ["realism_mark", "unfold_bench", "artificial_analysis"],
             "formula": "Equal-weight sum (0-300) and mean (0-100) across the 3 normalized pillars.",
-            "strict_completeness_rule": "Composite scores remain null until all 3 pillars carry verified receipts for a model — partial pillars are shown transparently without rescaling.",
+            "strict_completeness_rule": "Composite scores remain null until all 3 pillars carry completed verified receipts (including at least one clean 5/5 Realism Mark stack) — partial pillars are shown transparently without rescaling.",
         },
         "pillars": {
             "realism_mark": {
                 "id": "realism_mark",
-                "title": "Realism Mark v2.0",
-                "status": "live_verified",
+                "title": "Realism Mark v2.0 (Clean Full-Think · Neon Medium)",
+                "status": realism_status,
                 "url": "https://realism.automagik.si",
                 "repo": "https://github.com/automagik-si/realism-bench",
-                "what_it_measures": "Multi-agent procedural WebGL coding, real-time FPS performance, deterministic gate pass rate, and independent Claude Opus visual craft rubric across 5 canonical scenes.",
+                "what_it_measures": "Multi-agent procedural WebGL coding, real-time FPS performance, deterministic gate pass rate, and independent Gemini 4 Neon Medium visual craft rubric across 5 canonical scenes (>= 2026-12-06T08:00:00Z).",
                 "live_feed": "intelligence-score/engine-quality-ranking.json",
                 "full_5_of_5_runs": len(full_runs),
                 "in_progress_arms": len(partial_runs),
@@ -289,7 +334,7 @@ def build_alex_bench(
             "unfold_bench": {
                 "id": "unfold_bench",
                 "title": "Unfold Bench",
-                "status": unfold_summary["status"],
+                "status": "live_verified" if unfold_score is not None else unfold_summary["status"],
                 "url": "https://weunfold.github.io/",
                 "repo": "https://github.com/weunfold/unfold-bench",
                 "license": "MIT",
@@ -298,26 +343,15 @@ def build_alex_bench(
             },
             "artificial_analysis": {
                 "id": "artificial_analysis",
-                "title": "Artificial Analysis Intelligence Index (AA)",
-                "status": "pending_verified_snapshot" if not aa_map else "live_verified",
+                "title": "Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror",
+                "status": "live_verified" if aa_score is not None else "pending_verified_snapshot",
                 "url": "https://artificialanalysis.ai/",
-                "what_it_measures": "Independent external general-intelligence benchmark suite included as-is for apples-to-apples comparison against frontier proprietary and open models.",
-                "note": "No scores fabricated; awaits dated, attributed Artificial Analysis snapshot ingestion.",
+                "what_it_measures": "Official Artificial Analysis Intelligence Index snapshot paired with Alexandria's reproducible Open AA-Mirror (AIME 2025, IFBench, GPQA-Diamond) measured per weight/KV quantization.",
+                "quant_curve_feed": "intelligence-score/quant_benchmarks.json",
             },
         },
         "models": models_entries,
-        "in_progress_experiments": [
-            {
-                "recipe_id": p.get("recipe_id"),
-                "engine": p.get("engine"),
-                "kv_quant": p.get("kv_quant"),
-                "scenes_completed": p.get("scenes_completed"),
-                "scenes_passed": p.get("scenes_passed"),
-                "scenes_total": p.get("scenes_total"),
-                "opus_rubric_0_100": p.get("avg_judge_score"),
-            }
-            for p in partial_runs
-        ],
+        "in_progress_experiments": [_format_stack(p) for p in partial_runs],
     }
 
 
@@ -328,8 +362,8 @@ def render_markdown(doc: dict[str, Any]) -> str:
         f"- **Updated (UTC):** `{doc['updated_at_utc']}`",
         "- **Canonical Feed:** [`alex-bench.json`](alex-bench.json)",
         "- **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.",
-        "- **3 Pillars:** **1) Realism Mark v2.0** (live) + **2) Unfold Bench** (`weunfold/unfold-bench`, MIT) + **3) Artificial Analysis Intelligence Index (AA)** (external as-is)",
-        "- **Strict Honesty Rule:** Composite scores remain `null` (`1/3`) until all 3 pillars carry verified receipts — never rescaled or invented.",
+        "- **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.",
+        "- **Strict Honesty Rule:** Composite scores remain `null` until all 3 pillars have completed verified receipts (including clean `5/5` Realism Mark stacks) — never rescaled or invented.",
         "",
         "## Pillar Status",
         "",
@@ -341,16 +375,33 @@ def render_markdown(doc: dict[str, Any]) -> str:
         lines.append(f"| {idx} | **{p['title']}** | `{p['status']}` | {p['what_it_measures']} | [{p['url']}]({p['url']}) |")
 
     lines.extend(["", "## Model Summary", ""])
-    lines.append("| Model | Pillars Complete | Realism Mark (Opus 0-100 / Best Composite) | Unfold Bench | Artificial Analysis | Alex-Bench Composite |")
+    lines.append("| Model | Pillars Complete | Pillar I: Realism Mark v2.0 (Neon) | Pillar II: Unfold Bench | Pillar III: Artificial Analysis + Open Mirror | Alex-Bench Composite |")
     lines.append("|---|---|---|---|---|---|")
     for m in doc["models"]:
         rm = m["pillars"]["realism_mark"]
         ub = m["pillars"]["unfold_bench"]
         aa = m["pillars"]["artificial_analysis"]
-        rm_str = f"**{rm['best_opus_rubric_0_100']}** / `{rm['best_composite_score']}` ({rm['full_5_of_5_stacks_evaluated']} stacks 5/5)"
-        ub_str = f"**{ub['score_0_100']}**" if ub["score_0_100"] is not None else f"`{ub['status']}`"
-        aa_str = f"**{aa['intelligence_index_0_100']}**" if aa["intelligence_index_0_100"] is not None else f"`{aa['status']}`"
-        comp_str = f"**{m['alex_bench_mean_100']}** ({m['alex_bench_sum_300']}/300)" if m["alex_bench_mean_100"] is not None else "— *(pending 3/3)*"
+        if rm["full_5_of_5_stacks_evaluated"] > 0:
+            rm_str = f"**{rm['best_judge_rubric_0_100']}**/100 ({rm['full_5_of_5_stacks_evaluated']} full 5/5 stacks)"
+        elif rm["in_progress_clean_arms"] > 0:
+            rm_str = f"`{rm['status']}` — **{rm['in_progress_best_judge_rubric_0_100']}**/100 avg (peak **{rm['in_progress_peak_scene_0_100']}**, {rm['in_progress_clean_arms']} clean arms)"
+        else:
+            rm_str = f"`{rm['status']}`"
+        if ub["score_0_100"] is not None:
+            md_ok = (ub.get("memory_decide") or {}).get("decisions_ok")
+            md_tot = (ub.get("memory_decide") or {}).get("decisions_total")
+            md_tag = f" · mem {md_ok}/{md_tot}" if md_ok is not None else ""
+            ub_str = f"**{ub['score_0_100']}**/100 ({ub.get('cases_completed', 'verified')}{md_tag})"
+        else:
+            ub_str = f"`{ub['status']}`"
+        if aa["intelligence_index_0_100"] is not None:
+            mirror = aa.get("open_aa_mirror") or {}
+            recs = mirror.get("completed_receipts") or []
+            aime_tag = f" · AIME25 {recs[0]['solved']}/{recs[0]['total']} ({recs[0]['score_pct']}%)" if recs else ""
+            aa_str = f"**{aa['intelligence_index_0_100']}** (AA v5.0.2{aime_tag})"
+        else:
+            aa_str = f"`{aa['status']}`"
+        comp_str = f"**{m['alex_bench_mean_100']}** ({m['alex_bench_sum_300']}/300)" if m["alex_bench_mean_100"] is not None else "— *(awaiting clean 5/5 Pillar I)*"
         lines.append(f"| `{m['model']}` | `{m['pillars_complete']}` | {rm_str} | {ub_str} | {aa_str} | {comp_str} |")
 
     unfold_up = doc["pillars"]["unfold_bench"]["upstream_summary"]
@@ -358,7 +409,7 @@ def render_markdown(doc: dict[str, Any]) -> str:
         lines.extend(
             [
                 "",
-                f"## Unfold Bench Upstream Reference (`{unfold_up['bench_version']}`, MIT)",
+                f"## Unfold Bench Reference (`{unfold_up['bench_version']}`, MIT)",
                 "",
                 f"- **Skills Map:** `{unfold_up['skills_total']}` skills (`progress_index: {unfold_up['progress_index_pct']}%`), `{unfold_up['memory_decide_runs_total']}` memory-decide runs, `{unfold_up['voice_expression_cases']}` bilingual EN+PT-BR voice-expression cases.",
             ]
@@ -366,12 +417,12 @@ def render_markdown(doc: dict[str, Any]) -> str:
         if unfold_up.get("voice_expression_top_local"):
             vl = unfold_up["voice_expression_top_local"]
             lines.append(
-                f"- **Top Local Voice Expression (Upstream):** `{vl['model']}` — `{vl['expression_score']}` (`say_acc {vl['say_acc']}%`, p50 `{vl['latency_p50_ms']} ms`)."
+                f"- **Upstream Top Local Voice Expression:** `{vl['model']}` — `{vl['expression_score']}` (`say_acc {vl['say_acc']}%`, p50 `{vl['latency_p50_ms']} ms`)."
             )
         if unfold_up.get("voice_expression_top_cloud"):
             vc = unfold_up["voice_expression_top_cloud"]
             lines.append(
-                f"- **Top Cloud Voice Expression (Upstream):** `{vc['model']}` — `{vc['expression_score']}` (`say_acc {vc['say_acc']}%`, p50 `{vc['latency_p50_ms']} ms`)."
+                f"- **Upstream Top Cloud Voice Expression:** `{vc['model']}` — `{vc['expression_score']}` (`say_acc {vc['say_acc']}%`, p50 `{vc['latency_p50_ms']} ms`)."
             )
 
     lines.extend(
@@ -379,6 +430,7 @@ def render_markdown(doc: dict[str, Any]) -> str:
             "",
             "Refresh live anytime:",
             "```bash",
+            "PYTHONDONTWRITEBYTECODE=1 python3 intelligence-score/engine_quality_loop.py",
             "PYTHONDONTWRITEBYTECODE=1 python3 intelligence-score/alex_bench.py",
             "```",
         ]
@@ -389,26 +441,24 @@ def render_markdown(doc: dict[str, Any]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--ranking-file", type=Path, default=REPO_ROOT / "intelligence-score" / "engine-quality-ranking.json")
+    ap.add_argument("--receipts-file", type=Path, default=DEFAULT_PILLAR_RECEIPTS)
     ap.add_argument("--unfold-url", default=DEFAULT_UNFOLD_RESULTS_URL)
     ap.add_argument("--unfold-file", type=Path, default=None, help="Optional offline unfold-bench results.json")
     ap.add_argument("--skip-unfold-fetch", action="store_true")
-    ap.add_argument("--ipv4", action="store_true", help="Force IPv4 DNS resolution")
+    ap.add_argument("--ipv4", action="store_true", default=True, help="Force IPv4 DNS resolution")
     ap.add_argument("--out-json", type=Path, default=DEFAULT_OUT_JSON)
     ap.add_argument("--out-md", type=Path, default=DEFAULT_OUT_MD)
     args = ap.parse_args()
 
-    if args.ipv4:
-        _orig = socket.getaddrinfo
-        socket.getaddrinfo = lambda h, p, f=0, *r, **k: _orig(h, p, socket.AF_INET, *r, **k)  # type: ignore[assignment]
-
     ranking = json.loads(args.ranking_file.read_text(encoding="utf-8"))
+    receipts = json.loads(args.receipts_file.read_text(encoding="utf-8")) if args.receipts_file.is_file() else None
     unfold: dict[str, Any] | None = None
     if args.unfold_file:
         unfold = json.loads(args.unfold_file.read_text(encoding="utf-8"))
     elif not args.skip_unfold_fetch:
-        unfold = fetch_json(args.unfold_url)
+        unfold = fetch_json(args.unfold_url, ipv4=args.ipv4)
 
-    doc = build_alex_bench(engine_ranking=ranking, unfold_data=unfold)
+    doc = build_alex_bench(engine_ranking=ranking, unfold_data=unfold, pillar_receipts=receipts)
     args.out_json.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     args.out_md.write_text(render_markdown(doc), encoding="utf-8")
     print(f"Wrote {args.out_json} & {args.out_md} ({len(doc['models'])} models, 3 pillars)")

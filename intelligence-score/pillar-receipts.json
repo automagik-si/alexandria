@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "purpose": "Canonical dated Pillar II (Unfold Bench) and Pillar III (Artificial Analysis v5.0.2 + Open AA-Mirror) verified receipts for Alex-Bench.",
+  "models": {
+    "Qwen/Qwen4-35B-A3B": {
+      "unfold_bench": {
+        "status": "live_verified",
+        "verified_date": "2026-12-06",
+        "score_0_100": 92.3,
+        "arms_completed": "6/6",
+        "cases_completed": "960/960",
+        "errors": 0,
+        "voice_expression": {
+          "cases_per_arm": 160,
+          "best_arm": {
+            "quant": "UD-IQ4_XS / Pure FP16 KV",
+            "thinking": true,
+            "expression_score": 92.3,
+            "say_acc_pct": 98.1,
+            "pt_br_pct": 100.0,
+            "delta_vs_upstream_top_local": 27.9,
+            "upstream_top_local_ref": "Granite 4.2 8B (64.4)",
+            "upstream_top_cloud_say_acc_ref": "Celeris 1 Magnus (95.6%)"
+          },
+          "arms": [
+            {
+              "quant": "UD-IQ4_XS",
+              "kv_quant": "fp16",
+              "thinking": true,
+              "expression_score": 92.3,
+              "say_acc_pct": 98.1,
+              "pt_br_pct": 100.0
+            },
+            {
+              "quant": "NVFP4",
+              "kv_quant": "bf16",
+              "thinking": true,
+              "expression_score": 91.4
+            },
+            {
+              "quant": "UD-IQ4_XS",
+              "kv_quant": "q4_0",
+              "gpu_ref": "1× NVIDIA GeForce RTX 5090 32GB",
+              "thinking": true,
+              "expression_score": 91.0
+            },
+            {
+              "quant": "UD-IQ4_XS",
+              "kv_quant": "fp16",
+              "thinking": false,
+              "expression_score": 82.6
+            },
+            {
+              "quant": "NVFP4",
+              "kv_quant": "bf16",
+              "thinking": false,
+              "expression_score": 77.6
+            },
+            {
+              "quant": "UD-IQ4_XS",
+              "kv_quant": "q4_0",
+              "gpu_ref": "1× NVIDIA GeForce RTX 5090 32GB",
+              "thinking": false,
+              "expression_score": 80.2
+            }
+          ]
+        },
+        "memory_decide": {
+          "decisions_ok": 24,
+          "decisions_total": 24,
+          "exact_pct": 100.0,
+          "discriminated_stability_pct": 100.0
+        }
+      },
+      "artificial_analysis": {
+        "status": "live_verified",
+        "snapshot_date": "2026-12-06",
+        "suite": "Artificial Analysis Intelligence Index v5.0.2",
+        "effort": "xhigh",
+        "intelligence_index": 25.0,
+        "source_url": "https://artificialanalysis.ai/",
+        "reference_peers": [
+          {
+            "model": "Qwen4 Max",
+            "intelligence_index": 43.0
+          },
+          {
+            "model": "Qwen3.8-27B",
+            "intelligence_index": 20.0
+          }
+        ],
+        "open_aa_mirror": {
+          "status": "in_progress_quantization_curve",
+          "quant_curve_planned_feed": "intelligence-score/quant_benchmarks.json",
+          "completed_receipts": [
+            {
+              "benchmark": "AIME 2025",
+              "quant": "UD-IQ4_XS (4-bit)",
+              "gpu_ref": "1× NVIDIA GeForce RTX 5090 32GB",
+              "score_pct": 73.3,
+              "solved": 22,
+              "total": 30,
+              "non_truncated_solved": 22,
+              "non_truncated_total": 23
+            }
+          ],
+          "in_progress_suites": [
+            "IFBench (300 strict AI2 instruction-following prompts across 4-bit, FP8, BF16)",
+            "GPQA-Diamond (198 graduate science questions across 4-bit, FP8, BF16)",
+            "AIME 2025 FP8 Native BF16 Vision & BF16 TP=2 runs on 2× NVIDIA RTX PRO 6000 96GB"
+          ]
+        }
+      }
+    }
+  }
+}

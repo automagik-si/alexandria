@@ -17,12 +17,13 @@ from alex_bench import build_alex_bench, compute_composite, render_markdown
 
 class AlexBenchTests(unittest.TestCase):
     def test_composite_stays_null_until_all_three_pillars_have_verified_scores(self) -> None:
-        self.assertEqual(compute_composite(30.4, None, None), (None, None, 1))
-        self.assertEqual(compute_composite(30.4, 80.0, None), (None, None, 2))
-        self.assertEqual(compute_composite(30.4, 80.0, 69.6), (180.0, 60.0, 3))
+        self.assertEqual(compute_composite(50.0, None, None), (None, None, 1))
+        self.assertEqual(compute_composite(None, 92.3, 25.0), (None, None, 2))
+        self.assertEqual(compute_composite(50.0, 92.3, 25.0), (167.3, 55.77, 3))
 
-    def test_build_alex_bench_has_exact_three_pillars_and_zero_fabricated_aa_or_unfold_scores(self) -> None:
+    def test_build_alex_bench_enforces_clean_baseline_and_three_pillars(self) -> None:
         ranking = json.loads((SCORE_DIR / "engine-quality-ranking.json").read_text(encoding="utf-8"))
+        receipts = json.loads((SCORE_DIR / "pillar-receipts.json").read_text(encoding="utf-8"))
         mock_unfold = {
             "built_utc": "2026-10-26T02:25:07Z",
             "criteria": {"of": 24},
@@ -38,30 +39,28 @@ class AlexBenchTests(unittest.TestCase):
                 ],
             },
         }
-        doc = build_alex_bench(engine_ranking=ranking, unfold_data=mock_unfold)
+        doc = build_alex_bench(engine_ranking=ranking, unfold_data=mock_unfold, pillar_receipts=receipts)
+        self.assertEqual(doc["schema_version"], "2.0")
         self.assertEqual(doc["composite_policy"]["pillar_ids"], ["realism_mark", "unfold_bench", "artificial_analysis"])
         self.assertEqual(doc["reference_gpu_default"], "rtx-5090-32gb")
-        self.assertEqual(doc["reference_benchmark_policy"]["reference_gpu"], "rtx-5090-32gb")
-        self.assertTrue(doc["reference_benchmark_policy"]["heterogeneous_production_fleet"])
-        self.assertEqual(doc["pillars"]["realism_mark"]["status"], "live_verified")
-        self.assertEqual(doc["pillars"]["unfold_bench"]["status"], "live_upstream_awaiting_alex_submission")
-        self.assertEqual(doc["pillars"]["artificial_analysis"]["status"], "pending_verified_snapshot")
+        self.assertEqual(doc["clean_baseline_policy"]["canonical_judge"], "gemini-4-neon-medium")
+        self.assertEqual(doc["pillars"]["unfold_bench"]["status"], "live_verified")
+        self.assertEqual(doc["pillars"]["artificial_analysis"]["status"], "live_verified")
 
         m0 = doc["models"][0]
         self.assertEqual(m0["model"], "Qwen/Qwen4-35B-A3B")
-        self.assertEqual(m0["pillars_complete"], "1/3")
-        self.assertIsNone(m0["alex_bench_sum_300"])
-        self.assertIsNone(m0["alex_bench_mean_100"])
-        self.assertIsNone(m0["pillars"]["unfold_bench"]["score_0_100"])
-        self.assertIsNone(m0["pillars"]["artificial_analysis"]["intelligence_index_0_100"])
-        self.assertGreaterEqual(m0["pillars"]["realism_mark"]["full_5_of_5_stacks_evaluated"], 4)
-        self.assertIsNotNone(m0["pillars"]["realism_mark"]["reference_5090_stack"])
-        self.assertIn("5090", m0["pillars"]["realism_mark"]["reference_5090_stack"]["recipe_id"])
+        self.assertEqual(m0["pillars"]["unfold_bench"]["score_0_100"], 92.3)
+        self.assertEqual(m0["pillars"]["unfold_bench"]["memory_decide"]["decisions_ok"], 24)
+        self.assertEqual(m0["pillars"]["artificial_analysis"]["intelligence_index_0_100"], 25.0)
+        self.assertEqual(m0["pillars"]["artificial_analysis"]["open_aa_mirror"]["completed_receipts"][0]["solved"], 22)
 
-        md = render_markdown(doc)
-        self.assertIn("Alex-Bench", md)
-        self.assertIn("weunfold/unfold-bench", md)
-        self.assertIn("pending_verified_snapshot", md)
+        # Ensure zero legacy Opus runs leak into alex-bench
+        serialized = json.dumps(doc) + render_markdown(doc)
+        self.assertNotIn("opus_rubric", serialized.lower())
+        self.assertNotIn("30.4", serialized)
+        self.assertIn("Alex-Bench", serialized)
+        self.assertIn("weunfold/unfold-bench", serialized)
+        self.assertIn("92.3", serialized)
 
 
 if __name__ == "__main__":
