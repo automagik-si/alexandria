@@ -50,6 +50,7 @@ CANONICAL_JSON_FILES = [
     "runtime/global-pops.json",
     "runtime/resilience-policy.json",
     "runtime/network-resilience-spec.json",
+    "runtime/elastic-scaling-contract.json",
     "runtime/alex-agent/alex-agent-spec.json",
     "runtime/alex-cyber-playbooks.json",
     "runtime/alex-plugin-spec.json",

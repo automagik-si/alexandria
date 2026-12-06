@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "spec_id": "alexandria-arca-elastic-scaling-contract",
+  "status": "rfc_spec",
+  "canonical_infra_rfc": "https://github.com/automagik-si/arca/blob/dev/docs/rfcs/elastic-scaling-and-concurrency.md",
+  "mission": "Prevent OOM saturation outages, minimize idle watts, and preserve warm 99.4% GPU Radix prefix caches across Arca Firecracker microVMs and stateless gateway replicas via hard per-replica concurrency caps, lean Rust SSE data-planes, snapshot-backed horizontal elasticity, and vertical virtio-balloon/cgroup fallback for stateful workloads.",
+  "phases": [
+    {
+      "phase": 0,
+      "id": "lean_rust_sse_data_plane",
+      "title": "Eliminate Python SSE Event-Loop Bloat Before Scaling Replicas",
+      "status": "rfc_spec",
+      "why": "Measured 2026-12-06 production incident proved a single Python uvicorn LiteLLM worker burns ~130 MiB per concurrent SSE stream (OOM at 4 GiB under 25 streams), whereas a lean Rust async SSE proxy takes ~64 KiB/stream (~100x lower RAM and energy per replica). Autoscaling must multiply a lean data-plane, never subsidize a starving event loop.",
+      "memory_per_stream_kib_rust": 64,
+      "memory_per_stream_kib_python_fallback": 131072,
+      "alert_on_python_fallback": true
+    },
+    {
+      "phase": 1,
+      "id": "hard_concurrency_cap_and_drain",
+      "title": "L7 Per-Replica Max Concurrency + 75% RSS Admission Guard + Graceful SSE Drain",
+      "status": "rfc_spec",
+      "enforcement_layer": "lean_rust_l7_ingress",
+      "invariants": {
+        "rss_admission_watermark_ratio": 0.75,
+        "python_worker_max_concurrent_streams": 8,
+        "rust_worker_max_concurrent_streams": 256,
+        "health_endpoint_during_drain": "HTTP 503 draining (weight=0 for new streams while open SSE streams finish cleanly)",
+        "never_kill_active_sse_before_drain_timeout_s": 120
+      }
+    },
+    {
+      "phase": 2,
+      "id": "horizontal_snapshot_replica_autoscaling",
+      "title": "Horizontal Replica Auto-Scale / Descale Inside Passkey-Approved Envelope",
+      "status": "rfc_spec",
+      "hypervisor_primitives": [
+        "Firecracker Full snapshot create + /snapshot/load restore (already shipped in arca-runners)",
+        "XFS reflink=1 copy-on-write rootfs clones + jailer cgroup v2",
+        "arca.group service orchestration + graceful weight=0 drain to 0 W / 0 B idle"
+      ],
+      "triggers": {
+        "scale_out_concurrency_ratio": 0.70,
+        "scale_in_concurrency_ratio": 0.25,
+        "scale_out_p95_ttft_ms_threshold": 1500,
+        "scale_in_cooldown_s": 180,
+        "shed_alex_free_via_aimd_before_scale_out": true
+      },
+      "autonomy_boundary": {
+        "inside_approved_envelope": "tier_0_autonomous_no_passkey_required",
+        "changing_envelope_caps": "passkey_webauthn_required_fail_closed"
+      }
+    },
+    {
+      "phase": 3,
+      "id": "vertical_live_elastic_stateful_microvms",
+      "title": "Vertical Live Firecracker Elasticity (virtio-balloon + host cgroup cpu.max) for Stateful R2 MicroVMs",
+      "status": "rfc_spec",
+      "hypervisor_constraints": [
+        "Firecracker boot mem_size_mib ceiling and vcpu_count are immutable after boot.",
+        "Live memory grow/shrink operates below a high boot mem_size_mib ceiling via virtio-balloon (free_page_reporting + deflate_on_oom, ~50-200 ms).",
+        "Live CPU quota grow/shrink operates via host cgroup v2 cpu.max on the jailer VMM process (<20 ms, zero reboot or dropped streams)."
+      ],
+      "target_workloads": "Stateful R2 microVMs where horizontal cloning is non-trivial (e.g. local databases, isolated agent sandboxes)."
+    }
+  ],
+  "default_envelopes": {
+    "llm_gateway_python_interim": {
+      "min_replicas": 2,
+      "max_replicas": 6,
+      "max_concurrent_streams_per_replica": 32,
+      "rss_watermark_ratio": 0.75,
+      "ram_mib_per_replica": 8192,
+      "vcpu_per_replica": 4,
+      "drain_timeout_s": 120
+    },
+    "llm_gateway_rust_target": {
+      "min_replicas": 2,
+      "max_replicas": 8,
+      "max_concurrent_streams_per_replica": 256,
+      "rss_watermark_ratio": 0.75,
+      "ram_mib_per_replica": 1024,
+      "vcpu_per_replica": 2,
+      "drain_timeout_s": 120
+    }
+  },
+  "alexandria_integration": {
+    "free_access_scheduler": "runtime/free_access_scheduler.py",
+    "tenant_affinity_router": "cognition/decide/router_proxy.py",
+    "radix_cache_preservation_rule": "Consistent-hash tenant HMAC session affinity routes warm sessions to the same healthy admitting replica so scaling N -> N+1 only shifts ~1/(N+1) of new cold turns."
+  }
+}
