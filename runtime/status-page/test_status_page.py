@@ -160,7 +160,7 @@ assert.ok(html.includes('Was this helpful?'));
 assert.ok(html.includes('/api/v1/doctor/feedback'));
 assert.ok(html.includes('id="privacy-toast"'));
 assert.ok(html.includes('No tracking cookies.'));
-assert.ok(html.includes('https://automagik.si/privacy'));
+assert.ok(html.includes('https://automagik.si/privacy/'));
 
 // 6b. When STATUS_DOCTOR_API_URL is set, doctor_agent_live is true without leaking the private origin URL to public HTML/JSON
 const apiLiveHtml = await (await handleRequest(
