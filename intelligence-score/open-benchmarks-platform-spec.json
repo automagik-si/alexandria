@@ -219,6 +219,7 @@
         "title": "Clear Explanations (Zero Slop)",
         "plain_prompt": "Read two blind answers to an everyday question. Which one actually makes sense?",
         "status": "engine_shipped_awaiting_arena_manifest_and_deploy",
+        "prompt_deck": "intelligence-score/arenas/plain-clarity-prompts.json",
         "modality": "text_ab"
       },
       {
@@ -226,6 +227,7 @@
         "title": "Working Apps & Interfaces",
         "plain_prompt": "Try two live interactive pages built from the same request. Which one would you actually use?",
         "status": "engine_shipped_awaiting_arena_manifest_and_deploy",
+        "prompt_deck": "intelligence-score/arenas/live-app-craft-prompts.json",
         "modality": "sandboxed_web_ab"
       }
     ]
