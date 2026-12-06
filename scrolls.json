@@ -252,6 +252,46 @@
       "path": "runtime/network-resilience-spec.json",
       "status": "approved_spec",
       "format": "json"
+    },
+    {
+      "id": "scroll:runtime/alex-agent@1",
+      "area": "runtime",
+      "title": "Portable Alex Agent Brain Spec & Runtime (Akasha DSH + wa-alex + WebAuthn Proposal Gate)",
+      "path": "runtime/alex-agent/alex-agent-spec.json",
+      "status": "tested_reference",
+      "format": "json"
+    },
+    {
+      "id": "scroll:cognition/past-alex-date@1",
+      "area": "cognition",
+      "title": "Sub-1ms Bilingual Temporal Anchor Sidecar (alex-date, EN + PT-BR)",
+      "path": "cognition/past/alex_date.py",
+      "status": "tested_reference",
+      "format": "python"
+    },
+    {
+      "id": "scroll:cognition/past-memory-guard@1",
+      "area": "cognition",
+      "title": "Deterministic Memory Admission, LGPD/PII Boundary & Tombstone Guard (alex-memory-guard)",
+      "path": "cognition/past/memory_guard.py",
+      "status": "tested_reference",
+      "format": "python"
+    },
+    {
+      "id": "scroll:cognition/voice-pipeline@1",
+      "area": "cognition",
+      "title": "Sub-500ms Bilingual Voice Pipeline Spec, Streaming Chunker & Turn Latency Budget",
+      "path": "cognition/voice/voice-pipeline-spec.json",
+      "status": "tested_reference",
+      "format": "json"
+    },
+    {
+      "id": "scroll:web/open-json-transparency@1",
+      "area": "web",
+      "title": "Public /open.json Transparency Contract, Generator & Charter Honesty Feed",
+      "path": "web/open-json/open.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }

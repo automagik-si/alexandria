@@ -1,15 +1,16 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "suite": "realism-mark-v2.0",
-  "updated_at_utc": "2026-12-05T23:27:02.116274+00:00",
+  "updated_at_utc": "2026-12-06T00:36:14.306977+00:00",
   "source_leaderboard_url": "https://realism.automagik.si/api/v1/leaderboard?suite=2.0",
   "model_filter": "qwen",
   "knowledge_loop_goal": "Rank every full 5/5 Qwen inference-engine run by Realism Mark v2.0 quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
   "full_runs_count": 1,
-  "partial_runs_count": 0,
+  "partial_runs_count": 3,
   "ranked_full_runs": [
     {
       "model": "Qwen/Qwen4-35B-A3B",
+      "endpoint_alias": "Qwen/Qwen4-35B-A3B",
       "recipe_id": "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
       "engine": "Strata",
       "engine_version": "v0.2.28 (evict-fix)",
@@ -21,25 +22,26 @@
       "scenes_completed": 5,
       "scenes_total": 5,
       "full_suite": true,
-      "score": 4003.0,
+      "score": 4587.0,
       "avg_judge_score": 30.4,
       "score_breakdown": {
         "gate": 2000,
         "perf": 1403,
         "orch": 600,
-        "human": 0,
-        "craft": 0,
-        "turing": 0
+        "human": 583,
+        "craft": 333,
+        "turing": 250
       },
       "peak_decode_tps": 292.9,
       "wh_per_1m_out": 237.09,
-      "score_per_wh_1m": 16.88,
+      "score_per_wh_1m": 19.35,
       "scenes": [
         {
           "id": "r-rain-window",
           "label": "R1",
           "completed": true,
-          "score": 4100,
+          "passed": true,
+          "score": 4725,
           "judge_score": 37,
           "judge_model": "opus"
         },
@@ -47,7 +49,8 @@
           "id": "r-glass-counter",
           "label": "R2",
           "completed": true,
-          "score": 4100,
+          "passed": true,
+          "score": 4517,
           "judge_score": 32.5,
           "judge_model": "opus"
         },
@@ -55,6 +58,7 @@
           "id": "r-wet-lot",
           "label": "R3",
           "completed": true,
+          "passed": true,
           "score": 4100,
           "judge_score": 28,
           "judge_model": "opus"
@@ -63,7 +67,8 @@
           "id": "dusk-regatta",
           "label": "C1",
           "completed": true,
-          "score": 4100,
+          "passed": true,
+          "score": 4308,
           "judge_score": 30,
           "judge_model": "opus"
         },
@@ -71,7 +76,8 @@
           "id": "last-call",
           "label": "C2",
           "completed": true,
-          "score": 3616,
+          "passed": true,
+          "score": 5283,
           "judge_score": 24.5,
           "judge_model": "opus"
         }
@@ -79,5 +85,231 @@
       "rank": 1
     }
   ],
-  "in_progress_partial_runs": []
+  "in_progress_partial_runs": [
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "endpoint_alias": "local/qwen4-bench-strata-fp16",
+      "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/strata-6x131k-fp16kv",
+      "engine": "Strata",
+      "engine_version": "v0.2.28 (STRATA_PIPED_MTP=0)",
+      "gpu": "cmp-170hx-64gb",
+      "weights_quant": "UD-IQ4_XS",
+      "kv_quant": "fp16",
+      "harness": "omp",
+      "effort": "high",
+      "scenes_completed": 1,
+      "scenes_total": 5,
+      "full_suite": false,
+      "score": 2600.0,
+      "avg_judge_score": 28.5,
+      "score_breakdown": {
+        "gate": 400,
+        "perf": 0,
+        "orch": 120,
+        "human": 0,
+        "craft": 0,
+        "turing": 0
+      },
+      "peak_decode_tps": 241.7,
+      "wh_per_1m_out": 209.86,
+      "score_per_wh_1m": 12.39,
+      "scenes": [
+        {
+          "id": "r-rain-window",
+          "label": "R1",
+          "completed": true,
+          "passed": true,
+          "score": 2600,
+          "judge_score": 28.5,
+          "judge_model": "opus"
+        },
+        {
+          "id": "r-glass-counter",
+          "label": "R2",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "r-wet-lot",
+          "label": "R3",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "dusk-regatta",
+          "label": "C1",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "last-call",
+          "label": "C2",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        }
+      ]
+    },
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "endpoint_alias": "local/alex-swarm",
+      "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+      "engine": "Strata",
+      "engine_version": "v0.2.28 (evict-fix, STRATA_PIPED_MTP=0)",
+      "gpu": "1× NVIDIA GeForce RTX 5090 32GB",
+      "weights_quant": "UD-IQ4_XS",
+      "kv_quant": "q4_0",
+      "harness": "omp",
+      "effort": "high",
+      "scenes_completed": 1,
+      "scenes_total": 5,
+      "full_suite": false,
+      "score": 1500.0,
+      "avg_judge_score": 26.0,
+      "score_breakdown": {
+        "gate": 0,
+        "perf": 300,
+        "orch": null,
+        "human": 0,
+        "craft": 0,
+        "turing": 0
+      },
+      "peak_decode_tps": null,
+      "wh_per_1m_out": null,
+      "score_per_wh_1m": null,
+      "scenes": [
+        {
+          "id": "r-rain-window",
+          "label": "R1",
+          "completed": true,
+          "passed": false,
+          "score": 1500,
+          "judge_score": 26,
+          "judge_model": "opus"
+        },
+        {
+          "id": "r-glass-counter",
+          "label": "R2",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "r-wet-lot",
+          "label": "R3",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "dusk-regatta",
+          "label": "C1",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "last-call",
+          "label": "C2",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        }
+      ]
+    },
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "endpoint_alias": "local/qwen4-bench-sglang-bf16",
+      "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+      "engine": "SGLang",
+      "engine_version": "1.0 + PR #55182 + SM80 FP8-PLE bit-exact patch (Marlin W4A16, Pure BF16 KV 859K)",
+      "gpu": "cmp-170hx-64gb",
+      "weights_quant": "NVFP4 (Marlin W4A16 on SM80)",
+      "kv_quant": "bf16",
+      "harness": "omp",
+      "effort": "high",
+      "scenes_completed": 1,
+      "scenes_total": 5,
+      "full_suite": false,
+      "score": 0.0,
+      "avg_judge_score": null,
+      "score_breakdown": {
+        "gate": 0,
+        "perf": 0,
+        "orch": null,
+        "human": 0,
+        "craft": 0,
+        "turing": 0
+      },
+      "peak_decode_tps": 2669.1,
+      "wh_per_1m_out": 25.46,
+      "score_per_wh_1m": 0.0,
+      "scenes": [
+        {
+          "id": "r-rain-window",
+          "label": "R1",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "r-glass-counter",
+          "label": "R2",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "r-wet-lot",
+          "label": "R3",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "dusk-regatta",
+          "label": "C1",
+          "completed": false,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        },
+        {
+          "id": "last-call",
+          "label": "C2",
+          "completed": true,
+          "passed": false,
+          "score": 0,
+          "judge_score": null,
+          "judge_model": null
+        }
+      ]
+    }
+  ]
 }

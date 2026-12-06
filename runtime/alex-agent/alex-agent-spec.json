@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "agent_id": "alex",
+  "display_name": "Alex",
+  "role": "Open Intelligence Chief of Staff & Alexandria Guide",
+  "languages": ["pt-BR", "en"],
+  "system_prompt_path": "runtime/alex-agent/system-prompt.md",
+  "inference": {
+    "base_url": "https://llm.automagik.si/v1",
+    "default_model": "alex",
+    "fallback_models": ["alex-eco", "alex-fast"],
+    "voice_model": "alex-voice",
+    "specialist_delegates": {
+      "finops": "alex-finops",
+      "code": "alex-code",
+      "vision": "alex-vision",
+      "pii": "alex-pii"
+    },
+    "thesis_1_cache_stickiness": true,
+    "require_trusted_tier_for_private_tenants": true
+  },
+  "channels": {
+    "akasha_dsh": {
+      "mode": "primary_workspace_coworker",
+      "uses_workspace_virtual_key": true
+    },
+    "whatsapp_bridge": {
+      "instance_role": "wa-alex",
+      "ops_coworker_role": "wa-jerry",
+      "max_bot_hops": 1,
+      "chief_of_staff_proposal_endpoint": "/admin/api/chief-of-staff/chat"
+    },
+    "alex_cli": {
+      "auth_flow": "/oidc/cli/device",
+      "harnesses": ["omp", "claude", "dsh", "codex", "agy"]
+    }
+  },
+  "tool_boundaries": {
+    "read_only_autonomous": [
+      "lookup_model_card",
+      "list_public_models",
+      "estimate_fair_price",
+      "check_engine_ranking",
+      "check_resilience_policy",
+      "check_carbon_policy",
+      "delegate_to_jerry_ops"
+    ],
+    "signature_required_proposals": [
+      "change_credit_floor_usd",
+      "pause_scale_up",
+      "change_min_anchor_gpus",
+      "release_anchor",
+      "enable_billing_method",
+      "change_billing_policy"
+    ],
+    "never_execute_mutations_without_webauthn": true
+  },
+  "grounded_feeds": {
+    "catalog": "alex-catalog.json",
+    "model_cards": "web/model-cards/model-cards.json",
+    "engine_quality_ranking": "intelligence-score/engine-quality-ranking.json",
+    "resilience_policy": "runtime/resilience-policy.json",
+    "network_resilience_spec": "runtime/network-resilience-spec.json",
+    "grid_factors": "sustainability/grid-factors.json"
+  },
+  "privacy_and_honesty_invariants": {
+    "commons_sharing_for_user_profile": false,
+    "pii_scrub_before_logging": true,
+    "carbon_credits_honesty_label": "proposal_until_first_public_receipt",
+    "commons_user_datasets_honesty_label": "none_yet",
+    "zero_crypto_tokens": true,
+    "internal_models_never_offered_externally": true
+  }
+}

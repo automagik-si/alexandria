@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/main/web/open-json/open-json-schema.json",
+  "title": "Alexandria Public Transparency Feed (/open.json)",
+  "description": "Machine-readable public transparency contract published by Alexandria & Akasha covering Fair Economics, open-weight provenance, measured capacity/quality receipts, sustainability ledger honesty, and strict privacy boundaries.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "initiative",
+    "service",
+    "movement",
+    "canonical_repo",
+    "api_endpoint",
+    "price_version",
+    "fair_economics",
+    "sustainability_ledger",
+    "commons_datasets",
+    "sovereignty_and_privacy",
+    "measured_receipts",
+    "total_public_models",
+    "models"
+  ],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "initiative": { "const": "Alexandria" },
+    "service": { "const": "Alex" },
+    "movement": { "type": "string" },
+    "canonical_repo": { "type": "string", "format": "uri" },
+    "api_endpoint": { "type": "string", "format": "uri" },
+    "price_version": { "type": "string" },
+    "effective_tax_rate": { "type": "number", "minimum": 0, "maximum": 0.5 },
+    "grid_region": { "type": "string" },
+    "fair_economics": { "type": "object" },
+    "sustainability_ledger": {
+      "type": "object",
+      "required": [
+        "status",
+        "first_public_retirement_receipt_url",
+        "retired_tonnes_verified",
+        "receipts",
+        "zero_crypto_tokens"
+      ],
+      "properties": {
+        "status": { "type": "string" },
+        "first_public_retirement_receipt_url": { "type": ["string", "null"] },
+        "retired_tonnes_verified": { "type": "number", "minimum": 0 },
+        "receipts": { "type": "array" },
+        "zero_crypto_tokens": { "const": true }
+      }
+    },
+    "commons_datasets": {
+      "type": "object",
+      "required": ["status", "user_datasets_published", "operational_seed_traces_count", "zero_user_data_in_operational_traces"],
+      "properties": {
+        "status": { "type": "string" },
+        "user_datasets_published": { "type": "integer", "minimum": 0 },
+        "operational_seed_traces_count": { "type": "integer", "minimum": 0 },
+        "zero_user_data_in_operational_traces": { "const": true }
+      }
+    },
+    "sovereignty_and_privacy": {
+      "type": "object",
+      "required": [
+        "trusted_external_edge_and_mesh",
+        "arca_private_pods_shared_to_commons",
+        "user_profile_shared_to_commons",
+        "zero_crypto_tokens"
+      ],
+      "properties": {
+        "trusted_external_edge_and_mesh": {
+          "type": "array",
+          "items": { "enum": ["cloudflare", "tailscale"] }
+        },
+        "arca_private_pods_shared_to_commons": { "const": false },
+        "user_profile_shared_to_commons": { "const": false },
+        "zero_crypto_tokens": { "const": true }
+      }
+    },
+    "measured_receipts": { "type": "object" },
+    "total_public_models": { "type": "integer", "minimum": 1 },
+    "models": { "type": "array", "minItems": 1 }
+  }
+}

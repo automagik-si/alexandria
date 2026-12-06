@@ -2,17 +2,21 @@
 """Unified verification gate for the Alexandria monorepo.
 
 Runs:
-1. All Python unit test suites (tools/alex-roster, cognition/decide, commons/pii)
+1. All Python unit test suites (12 modules across catalog, CLI, cognition, commons, intelligence-score, runtime, web)
 2. JSON parse & structural validation across all canonical feeds
 3. Scrolls index path integrity check (scrolls.json -> real files)
 4. Pricing generator smoke tests (table, litellm, open-json)
-5. Fail-closed public privacy check (scripts/privacy-check.py)
+5. Freshness checks for Open Intelligence Model Cards, /open.json transparency feed, and SHA-256 anti-erasure manifest
+6. Relative Markdown link integrity audit across repository documentation
+7. FinOps RLVR seed trace validation
+8. Fail-closed public privacy check (scripts/privacy-check.py)
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -26,6 +30,7 @@ CANONICAL_JSON_FILES = [
     "jerry-pools.json",
     "canaries.json",
     "scrolls.json",
+    "scrolls-manifest.sha256.json",
     "sustainability/grid-factors.json",
     "web/brand/tokens.json",
     "intelligence-score/heldout_prompts.json",
@@ -36,20 +41,30 @@ CANONICAL_JSON_FILES = [
     "runtime/global-pops.json",
     "runtime/resilience-policy.json",
     "runtime/network-resilience-spec.json",
+    "runtime/alex-agent/alex-agent-spec.json",
+    "cognition/voice/voice-pipeline-spec.json",
     "finops-playbook.json",
     "web/model-cards/model-cards.json",
+    "web/open-json/open-json-schema.json",
+    "web/open-json/open.json",
 ]
 
 TEST_DIRS = [
     "tools/alex-roster",
     "tools/alex-cli",
     "cognition/decide",
+    "cognition/past",
+    "cognition/voice",
     "commons/pii",
     "intelligence-score",
     "runtime",
     "runtime/edge-worker",
+    "runtime/alex-agent",
     "web/model-cards",
+    "web/open-json",
 ]
+
+MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
 
 def run_step(label: str, cmd: list[str]) -> None:
@@ -89,6 +104,42 @@ def verify_json_and_scrolls() -> None:
     print(f"  OK scrolls.json ({len(scrolls)} scrolls verified on disk)")
 
 
+def verify_relative_markdown_links() -> None:
+    print("\n==> Audit relative Markdown links across documentation")
+    broken: list[str] = []
+    checked = 0
+    for md_path in sorted(REPO_ROOT.rglob("*.md")):
+        if ".git" in md_path.parts:
+            continue
+        in_fence = False
+        for lineno, line in enumerate(md_path.read_text(encoding="utf-8").splitlines(), start=1):
+            stripped = line.lstrip()
+            if stripped.startswith("```") or stripped.startswith("~~~"):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
+            for m in MD_LINK_RE.finditer(line):
+                raw_target = m.group(1).strip()
+                if (
+                    not raw_target
+                    or raw_target.startswith(("http://", "https://", "mailto:", "#", "file://"))
+                    or "{" in raw_target
+                ):
+                    continue
+                target_path = raw_target.split("#", 1)[0].split("?", 1)[0]
+                if not target_path:
+                    continue
+                checked += 1
+                resolved = (md_path.parent / target_path).resolve()
+                if not resolved.exists():
+                    rel_md = md_path.relative_to(REPO_ROOT)
+                    broken.append(f"  {rel_md}:{lineno} -> {raw_target}")
+    if broken:
+        raise SystemExit("FAILED: broken relative Markdown links found:\n" + "\n".join(broken))
+    print(f"  OK {checked} relative Markdown links verified across repository")
+
+
 def verify_pricing_outputs() -> None:
     print("\n==> Smoke-test generate_litellm_pricing.py (table, litellm, open-json)")
     env = os.environ.copy()
@@ -110,7 +161,7 @@ def verify_pricing_outputs() -> None:
                     parsed["fair_economics"]["carbon_credits"]["status"]
                     == "proposal_until_first_public_receipt"
                 )
-                assert len(parsed["models"]) >= 24
+                assert len(parsed["models"]) >= 25
         print(f"  OK --format {fmt} ({len(proc.stdout)} bytes)")
 
 
@@ -122,10 +173,19 @@ def main() -> int:
         )
 
     verify_json_and_scrolls()
+    verify_relative_markdown_links()
     verify_pricing_outputs()
     run_step(
         "Verify Open Intelligence model cards freshness",
         [sys.executable, "tools/alex-roster/generate_model_cards.py", "--check"],
+    )
+    run_step(
+        "Verify /open.json transparency feed freshness",
+        [sys.executable, "web/open-json/generate_open_json.py", "--check"],
+    )
+    run_step(
+        "Verify anti-erasure SHA-256 content manifest",
+        [sys.executable, "scripts/generate_manifest.py", "--check"],
     )
     run_step(
         "Validate FinOps RLVR seed traces (zero PII/IP/secret/host leak)",

@@ -2,13 +2,14 @@
 """Alexandria Inference-Engine Quality Knowledge Loop (`Realism Mark v2.0` × `gpu-economics.json`).
 
 Joins live Realism Mark v2.0 full-suite scores (`https://realism.automagik.si/api/v1/leaderboard?suite=2.0`)
-with Alexandria's measured GPU energy & cost telemetry (`gpu-economics.json` + `recipes.json`)
+with Alexandria's measured GPU energy & cost telemetry (`gpu-economics.json` + Realism Mark Recipe Cards)
 to rank which inference engines, weight quantizations, and KV-cache precisions produce the
 highest-quality tokens per watt-hour and per dollar.
 
 Privacy invariant:
-  NEVER copies submitter handles (`user`) or raw `system_key` strings containing handles into
-  public Alexandria outputs. Entries are keyed strictly by `(model, recipe_id, engine, harness, effort)`.
+  NEVER copies submitter handles (`user`) or raw `system_key` / `run_id` strings containing
+  handles or host aliases into public Alexandria outputs. Entries are keyed strictly by
+  `(model, recipe_id, engine, harness, effort)`.
 """
 
 from __future__ import annotations
@@ -16,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,7 +24,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LEADERBOARD_URL = "https://realism.automagik.si/api/v1/leaderboard?suite=2.0"
-USER_AGENT = "alexandria-engine-quality-loop/1.0 (+https://github.com/automagik-si/alexandria)"
+USER_AGENT = "alexandria-engine-quality-loop/1.1 (+https://github.com/automagik-si/alexandria)"
 RECIPE_RE = re.compile(r"recipe:([a-z0-9_./-]+)", re.IGNORECASE)
 
 
@@ -37,6 +37,22 @@ def extract_recipe_id(row: dict[str, Any]) -> str:
     sys_key = str(row.get("system_key") or "")
     m = RECIPE_RE.search(sys_key)
     return m.group(1) if m else "unlinked-recipe"
+
+
+def row_matches_filter(row: dict[str, Any], recipe_id: str, model_filter: str) -> bool:
+    if not model_filter:
+        return True
+    needle = model_filter.lower()
+    recipe_obj = row.get("recipe") if isinstance(row.get("recipe"), dict) else {}
+    haystack = " ".join(
+        [
+            str(row.get("model") or ""),
+            str(recipe_obj.get("model") or ""),
+            str(recipe_obj.get("weights_repo") or ""),
+            recipe_id,
+        ]
+    ).lower()
+    return needle in haystack
 
 
 def fetch_leaderboard(url: str = DEFAULT_LEADERBOARD_URL) -> dict[str, Any]:
@@ -58,22 +74,23 @@ def build_engine_quality_ranking(
     partial_runs: list[dict[str, Any]] = []
 
     for row in rows:
-        model = str(row.get("model") or "")
-        if model_filter and model_filter.lower() not in model.lower():
+        recipe_id = extract_recipe_id(row)
+        if not row_matches_filter(row, recipe_id, model_filter):
             continue
 
-        recipe_id = extract_recipe_id(row)
+        recipe_obj = row.get("recipe") if isinstance(row.get("recipe"), dict) else {}
         econ_entry = econ_by_recipe.get(recipe_id)
 
+        model = str(recipe_obj.get("model") or row.get("model") or "")
         scenes_done = int(row.get("scenes_completed") or 0)
         scenes_total = int(row.get("scenes_total") or 5)
         score = float(row.get("avg_scene_score") or row.get("score") or 0.0)
 
-        engine = econ_entry.get("engine") if econ_entry else "unknown"
-        engine_version = econ_entry.get("engine_version") if econ_entry else None
-        gpu = econ_entry.get("gpu") if econ_entry else "unknown"
-        weights_quant = econ_entry.get("weights_quant") if econ_entry else "unknown"
-        kv_quant = econ_entry.get("kv_quant") if econ_entry else "unknown"
+        engine = str((econ_entry or {}).get("engine") or recipe_obj.get("engine") or "unknown")
+        engine_version = (econ_entry or {}).get("engine_version") or recipe_obj.get("engine_version")
+        gpu = str((econ_entry or {}).get("gpu") or recipe_obj.get("hardware_gpus") or "unknown")
+        weights_quant = str((econ_entry or {}).get("weights_quant") or recipe_obj.get("weights_quant") or "unknown")
+        kv_quant = str((econ_entry or {}).get("kv_quant") or recipe_obj.get("kv_quant") or "unknown")
 
         # Extract measured energy & throughput from gpu-economics.json when recipe matches
         wh_per_1m_out: float | None = None
@@ -98,6 +115,7 @@ def build_engine_quality_ranking(
                 "id": str(sc.get("id") or ""),
                 "label": str(sc.get("label") or ""),
                 "completed": bool(sc.get("completed")),
+                "passed": bool(sc.get("passed")),
                 "score": sc.get("score"),
                 "judge_score": sc.get("judge_score"),
                 "judge_model": sc.get("judge_model"),
@@ -112,6 +130,7 @@ def build_engine_quality_ranking(
 
         entry = {
             "model": model,
+            "endpoint_alias": str(row.get("model") or ""),
             "recipe_id": recipe_id,
             "engine": engine,
             "engine_version": engine_version,
@@ -144,15 +163,21 @@ def build_engine_quality_ranking(
         else:
             partial_runs.append(entry)
 
-    # Sort full runs strictly by quality score desc, then lower Wh/1M (higher efficiency) as tie-breaker
-    full_runs.sort(key=lambda x: (-float(x["score"]), float(x["wh_per_1m_out"] or 999999.0)))
+    # Sort full runs strictly by quality score desc, then Opus judge desc, then lower Wh/1M
+    full_runs.sort(
+        key=lambda x: (
+            -float(x["score"]),
+            -float(x["avg_judge_score"] or 0.0),
+            float(x["wh_per_1m_out"] or 999999.0),
+        )
+    )
     for idx, item in enumerate(full_runs, start=1):
         item["rank"] = idx
 
     partial_runs.sort(key=lambda x: (-int(x["scenes_completed"]), -float(x["score"])))
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "suite": "realism-mark-v2.0",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_leaderboard_url": DEFAULT_LEADERBOARD_URL,
@@ -196,20 +221,22 @@ def render_markdown(doc: dict[str, Any]) -> str:
             )
 
     if doc["in_progress_partial_runs"]:
-        lines.extend(["", "## In-Progress Partial Runs (Not Yet Ranked)", ""])
+        lines.extend(["", "## In-Progress Shootout Arms (Not Yet Ranked Until 5/5)", ""])
         for p in doc["in_progress_partial_runs"]:
+            judge_note = f", Opus judge `{p['avg_judge_score']}`" if p.get("avg_judge_score") is not None else ""
             lines.append(
-                f"- `{p['recipe_id']}` ({p['engine']}, `{p['kv_quant']}` KV): `{p['scenes_completed']}/{p['scenes_total']}` scenes, interim score `{p['score']}`"
+                f"- **`{p['recipe_id']}`** (`{p['engine']}`, `{p['kv_quant']}` KV, `{p['gpu']}`): "
+                f"`{p['scenes_completed']}/{p['scenes_total']}` scenes, interim score `{p['score']}`{judge_note}"
             )
 
     lines.extend(
         [
             "",
-            "## Next Engine Shootout Queue (Same `Qwen/Qwen4-35B-A3B` Weights, Different Inference Stacks)",
+            "## Active Multi-Engine Shootout Queue (Same `Qwen/Qwen4-35B-A3B` Weights, Different Inference Stacks)",
             "",
-            "1. **Strata `Q4_0` KV** (`strata-swarm-6x131k-pipedmtp`) — Baseline live above (`4,003` pts, `5/5`).",
-            "2. **SGLang `SM80` Pure `BF16` KV** (`cmp-170hx-64gb/sglang-sm80-bf16kv`, with `--reasoning-parser qwen4 --tool-call-parser qwen4`) — Tests whether zero KV quantization lifts craft/perf/gate scores over `Q4_0` KV.",
-            "3. **Strata Pure `FP16` KV** (`rtx-5090-32gb` / `2× 4060 Ti`) — Isolates KV precision vs engine kernel impact.",
+            "1. **Strata `Q4_0` KV** (`strata-swarm-6x131k-pipedmtp`) — Completed `5/5` baseline.",
+            "2. **SGLang `SM80` Pure `BF16` KV** (`cmp-170hx-64gb/sglang-sm80-bf16kv`) — Tests whether zero KV quantization lifts craft/perf/gate scores over `Q4_0` KV.",
+            "3. **Strata Pure `FP16` KV** (`cmp-170hx-64gb` / `rtx-5090-32gb`) — Isolates KV precision vs engine kernel impact.",
             "4. **SGLang `NVFP4` `FP8` KV** (`rtx-pro-6000-maxq-96gb` / `2× 4060 Ti`) — Tests FP8 KV quality fidelity at `14.5 Wh/1M`.",
             "5. **tqLLM 2.0.0** — Cross-engine quality receipt.",
             "",

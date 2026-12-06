@@ -24,6 +24,10 @@ python3 cognition/decide/router_proxy.py --port 4190 --upstream https://llm.auto
 ```
 See [`decide/thesis1-report.md`](decide/thesis1-report.md) for the full measured simulation breakdown.
 
+## 1b. Executable Sidecars & Voice Pipeline
+- **[`past/`](past/README.md):** Deterministic bilingual (`EN` + `PT-BR`) `< 1 ms` temporal anchor resolver ([`past/alex_date.py`](past/alex_date.py)) and memory admission / LGPD / tombstone contradiction guard ([`past/memory_guard.py`](past/memory_guard.py)).
+- **[`voice/`](voice/README.md):** Sub-500ms bilingual voice pipeline contract ([`voice/voice-pipeline-spec.json`](voice/voice-pipeline-spec.json)), abbreviation-safe streaming TTS sentence chunker, and end-to-end turn latency budget ([`voice/voice_budget.py`](voice/voice_budget.py)).
+
 ## 2. The "Understanding the Past" Micro-Model Lane
 
 All models below were live-audited between `2026-11-20` and `2026-12-05` with verified permissive open-source licenses (full metadata in [`../alex-catalog.json`](../alex-catalog.json)):

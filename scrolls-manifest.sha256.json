@@ -1,0 +1,216 @@
+{
+  "schema_version": "1.0",
+  "canonical_repo": "https://github.com/automagik-si/alexandria",
+  "license_code": "Apache-2.0",
+  "license_scrolls": "CC-BY-4.0",
+  "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
+  "file_count": 41,
+  "bundle_sha256": "55c541741b2ebdcd7a652a1dd4480697bffa47a90e9875a37979ad743df5c458",
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "path": "LICENSE-DATA",
+      "sha256": "d8a27feb98b8b60f6594619bba2084f16a67393b582e2b8108fc03dc218b4e26",
+      "bytes": 1118
+    },
+    {
+      "path": "MANIFESTO-LINK.md",
+      "sha256": "45d96b036c3ebf4ff6132f745f900d8bfdc7c6f020b40bd5adf4426b590a119e",
+      "bytes": 1619
+    },
+    {
+      "path": "README.md",
+      "sha256": "d7643c6963f9c9020284c54bcbbf894e1ea7b3cf62873f5e38688da9064eb5da",
+      "bytes": 29396
+    },
+    {
+      "path": "alex-catalog.json",
+      "sha256": "dad697c38d83f2721a1a183e8fe2fe67409c1e4725cfecd7a08ebb1950f271be",
+      "bytes": 46172
+    },
+    {
+      "path": "canaries.json",
+      "sha256": "8ef8da3de5789320717ea57e674c3beba5330cd5849f27b5d460a2fa9317f64f",
+      "bytes": 6955
+    },
+    {
+      "path": "cognition/decide/hysteresis.py",
+      "sha256": "33ae07c44065a1a561d8514ea7752c6b44bafc26064df18c5f8f5069e071f25f",
+      "bytes": 4395
+    },
+    {
+      "path": "cognition/decide/thesis1-report.md",
+      "sha256": "38c98c83716462a04ba370da6530413ffb1a4201d6dc9a1c1d4dce0f1d23ed69",
+      "bytes": 1637
+    },
+    {
+      "path": "cognition/past/alex_date.py",
+      "sha256": "ab8b3722e38cafc0d815149787c59d08fd63efd45cb7f0d839dfcdb8388a70b6",
+      "bytes": 8471
+    },
+    {
+      "path": "cognition/past/memory_guard.py",
+      "sha256": "774de015a6aa841211fca4eb6e09fc87f87b3115d4b6c9b7317e0313d470d33e",
+      "bytes": 7680
+    },
+    {
+      "path": "cognition/voice/voice-pipeline-spec.json",
+      "sha256": "3636693c56f2257f1397721700b14419fe75995198509562e07e9e88c0fe1319",
+      "bytes": 1539
+    },
+    {
+      "path": "commons/consent/README.md",
+      "sha256": "7d8784ca1b53cc233e1696679ab28823d1b4e85088cebd65e8aa0bd8281b88ec",
+      "bytes": 2058
+    },
+    {
+      "path": "commons/pii/brazil_validators.py",
+      "sha256": "58d743e11f5192f26e44c6f29933b82cb3d6b7362c4f712f707978b900f7d553",
+      "bytes": 5993
+    },
+    {
+      "path": "commons/profile/README.md",
+      "sha256": "d00d806addf5aabc250110730e03b77ec457149276abf6d60bf848c9a5449144",
+      "bytes": 2465
+    },
+    {
+      "path": "finops-playbook.json",
+      "sha256": "86690ace2ac5c519bf8eec99f1852028655d82a9a49d090756d795882bf0b4d3",
+      "bytes": 12696
+    },
+    {
+      "path": "gpu-economics.json",
+      "sha256": "a3f850d162a59f6bca1ab56591e9a0a935f65b599a1fb2c4cc44d59ec4a94bbe",
+      "bytes": 18531
+    },
+    {
+      "path": "intelligence-score/README.md",
+      "sha256": "03e04d7d2bd572f2357b0bb14450557f9acaa25ca80e37b135b9ffd7f1cd5ca4",
+      "bytes": 4095
+    },
+    {
+      "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
+      "sha256": "4283d5b36c2cf6eb5d23a9fed9e1fa656b01b51ccf5ef1144bcf29cdfdd4b9bd",
+      "bytes": 14729
+    },
+    {
+      "path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
+      "sha256": "3b0a6367acadb4fd8ca3c477cd505b14b85fd184cbed00ba8971043fd0775adc",
+      "bytes": 14247
+    },
+    {
+      "path": "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",
+      "sha256": "f6889701ae5bf1987348c9f01d4eb24db381a22cbd9cd449e92c08f5cc517cd5",
+      "bytes": 26593
+    },
+    {
+      "path": "intelligence-score/engine-quality-ranking.json",
+      "sha256": "f1db53bf28c1d015bd028cfe89bc35fe8b0a4bd775ac85fc7342cf6b93606d2c",
+      "bytes": 8287
+    },
+    {
+      "path": "jerry-pools.json",
+      "sha256": "d2a6e275b76cf679cc33780654accf6e855c826289d1462ddcf9d084699410da",
+      "bytes": 24214
+    },
+    {
+      "path": "llms.txt",
+      "sha256": "e0aa9294477e7c687e6a60e6d4725c78fefebd3302ae67c723e07b64e20973dd",
+      "bytes": 10195
+    },
+    {
+      "path": "recipes.json",
+      "sha256": "5ea198bedff1d2e5321846466912b3c2704855d0d6bd3b9db9637e02931063df",
+      "bytes": 48320
+    },
+    {
+      "path": "runtime/alex-agent/alex-agent-spec.json",
+      "sha256": "5a662d8155db47574ba879f21b88f6e27f1baf9faee00483d22a1a670287a352",
+      "bytes": 2421
+    },
+    {
+      "path": "runtime/edge-worker/worker.js",
+      "sha256": "f13449284346702da694f7f6a80f2cb95ebd295b5a382b4113f4301651192bfe",
+      "bytes": 7459
+    },
+    {
+      "path": "runtime/global-pops.json",
+      "sha256": "f6437d4a19005ece3eba62f58b039946f607fbbd38279ea4e81f10e905529b3d",
+      "bytes": 5939
+    },
+    {
+      "path": "runtime/network-resilience-spec.json",
+      "sha256": "a489f61b147ae427cf3b51f45b658cc75d17d5c053084bf4433f0055c213bd73",
+      "bytes": 6657
+    },
+    {
+      "path": "runtime/resilience.py",
+      "sha256": "1143ed766ee702de875b48fcf66964b73481f765cf214c5e091071c61eb854fe",
+      "bytes": 21988
+    },
+    {
+      "path": "scrolls.json",
+      "sha256": "c91bf3e11b7445a018e0c94c720ccc93353a6512372fce583c80cce8e9077912",
+      "bytes": 10465
+    },
+    {
+      "path": "scrolls/warnings/README.md",
+      "sha256": "ccca83062d4b4747d4162b4d16d71e5a48a73546d597dc8d3c95d4dba30a43c6",
+      "bytes": 7926
+    },
+    {
+      "path": "sustainability/carbon-policy.md",
+      "sha256": "b7b01d91df3281f5b3f6f2ab2e09348cb6953a96c2947cefa04735d49763a52a",
+      "bytes": 2195
+    },
+    {
+      "path": "sustainability/grid-factors.json",
+      "sha256": "40ed96ee9b8549583767af3a4e4af3df411e674678120d7dd1c7802ddf2c6b47",
+      "bytes": 1506
+    },
+    {
+      "path": "tools/alex-cli/README.md",
+      "sha256": "dcc2663a091b5257103fa58c4d1fc4aac59b2a791e397b59d63422bcd3c0720b",
+      "bytes": 3776
+    },
+    {
+      "path": "tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md",
+      "sha256": "ab0652d7b6d226cb3255269e43f056900a1c3fd5e6d83ba3f3a19bb7562c08dc",
+      "bytes": 10088
+    },
+    {
+      "path": "tools/finops/seed_traces_2026_12_05.jsonl",
+      "sha256": "9c2b9a8e564f4600a5145d3262af77227b27f15cf6a93b17e8deb1e2e2ef3ed1",
+      "bytes": 8017
+    },
+    {
+      "path": "web/brand/tokens.json",
+      "sha256": "a73a0280a15b401bf9c1d4d00b38d0c0c04a6a10c4228b22ed22cff23b8e367f",
+      "bytes": 1322
+    },
+    {
+      "path": "web/calculator/README.md",
+      "sha256": "6e506a2c5e25c3e53310bd28a41517c58feb2422c9f1d8aeec22c75016453ea8",
+      "bytes": 1236
+    },
+    {
+      "path": "web/model-cards/AlexModelCards.tsx",
+      "sha256": "4af18386b6d4c7ce030b0c8f68f0221b0eef07beec913e2f5a343734229f97ca",
+      "bytes": 11573
+    },
+    {
+      "path": "web/model-cards/model-cards.json",
+      "sha256": "72d2da244b441a2a92bc16da3fbb9cc07fbc9e09842832bb31f56252f0fe21d6",
+      "bytes": 67425
+    },
+    {
+      "path": "web/open-json/open.json",
+      "sha256": "042e84227e10ad6e9031323a1236ea5733f02f2fd9fab2a77f5ca1d2724d8e90",
+      "bytes": 15270
+    }
+  ]
+}

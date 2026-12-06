@@ -123,7 +123,7 @@ No hidden markups. No "enterprise quote" walls. Every public price in Alexandria
 | **`alex-vision`** | Native multimodal vision + HiCache | `209.86 Wh` | `$0.02896` | **`$0.1869`** | **`$0.0187`** | **`$1.3744`** | — |
 
 <details>
-<summary><strong>Expand full 24-model public roster (including "Understanding the Past" sidecars, OCR, STT & immutable embeddings)</strong></summary>
+<summary><strong>Expand full 25-model public roster (including "Understanding the Past" sidecars, OCR, STT, FinOps & immutable embeddings)</strong></summary>
 
 | Model ID | Stage | Underlying Open Weights | License | Wh / 1M | Input / 1M | Output / 1M |
 |---|---|---|---|---:|---:|---:|
@@ -216,7 +216,7 @@ uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tool
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
 ```
-Runs all `44` unit tests (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `commons/pii`, `intelligence-score`, `runtime`, `runtime/edge-worker`, `web/model-cards`), validates all `17` canonical JSON feeds and `29` scroll paths, checks Open Intelligence Model Cards freshness, LiteLLM + `/open.json` emission, FinOps RLVR traces, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
+Runs all `68` unit tests across `12` suites (`tools/alex-roster`, `tools/alex-cli`, `cognition/decide`, `cognition/past`, `cognition/voice`, `commons/pii`, `intelligence-score`, `runtime`, `runtime/edge-worker`, `runtime/alex-agent`, `web/model-cards`, `web/open-json`), validates all `23` canonical JSON feeds, `35` scroll paths, and relative Markdown links, verifies Open Intelligence Model Cards, `/open.json` transparency feed, and the SHA-256 anti-erasure manifest (`scrolls-manifest.sha256.json`), checks LiteLLM + `/open.json` emission and FinOps RLVR traces, and executes our fail-closed public privacy scanner (`scripts/privacy-check.py`).
 
 ---
 
@@ -268,13 +268,13 @@ All rows measured on realistic 4k coding prompts (`1,024` output tokens, `temper
 |---:|---|---|
 | **1** | **Alex Catalog & Fair Economics** | [`alex-catalog.json`](alex-catalog.json) · [`catalog/`](catalog/README.md) · [`tools/alex-roster/`](tools/alex-roster/ARCA-ROSTER-RUST-SPEC.md) |
 | **2** | **Scrolls (GPU Recipes & Negative Results)** | [`recipes.json`](recipes.json) · [`gpu-economics.json`](gpu-economics.json) · [`models/`](models/qwen4/README.md) · [`scrolls/warnings/`](scrolls/warnings/README.md) |
-| **3** | **Cognition & Understanding the Past** | [`cognition/`](cognition/README.md) · [`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py) |
+| **3** | **Cognition, Past & Voice** | [`cognition/`](cognition/README.md) · [`cognition/decide/hysteresis.py`](cognition/decide/hysteresis.py) · [`cognition/past/`](cognition/past/README.md) · [`cognition/voice/`](cognition/voice/README.md) |
 | **4** | **Commons, Consent, Profile & PII Scrubber** | [`commons/consent/`](commons/consent/README.md) · [`commons/profile/`](commons/profile/README.md) · [`commons/pii/brazil_validators.py`](commons/pii/brazil_validators.py) · [`commons/datasets/`](commons/datasets/README.md) |
 | **5** | **Intelligence Score & Speed Gate** | [`intelligence-score/`](intelligence-score/README.md) · [Realism Mark](https://realism.automagik.si) |
 | **6** | **Sustainability & 2× Carbon Ledger** | [`sustainability/carbon-policy.md`](sustainability/carbon-policy.md) · [`sustainability/grid-factors.json`](sustainability/grid-factors.json) · [`sustainability/receipts/`](sustainability/receipts/README.md) |
-| **7** | **Runtime, `alex` CLI, Pools & Canaries** | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/`](runtime/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) |
-| **8** | **Website Model Cards, Brand & GPU Calculator** | [`web/model-cards/`](web/model-cards/README.md) · [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/calculator/`](web/calculator/README.md) |
-| **9** | **Master Index, CI & Mirroring** | [`scrolls.json`](scrolls.json) · [`llms.txt`](llms.txt) · [`scripts/verify-all.py`](scripts/verify-all.py) · [`scripts/privacy-check.py`](scripts/privacy-check.py) · [`scripts/mirror-release.sh`](scripts/mirror-release.sh) |
+| **7** | **Runtime, Alex Agent, `alex` CLI & Pools** | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/`](runtime/README.md) · [`runtime/alex-agent/`](runtime/alex-agent/README.md) · [`jerry-pools.json`](jerry-pools.json) · [`canaries.json`](canaries.json) · [`tools/worker-images/`](tools/worker-images/README.md) · [`tools/vllm-scope/`](tools/vllm-scope/README.md) |
+| **8** | **Website Model Cards, `/open.json`, Brand & GPU Calculator** | [`web/model-cards/`](web/model-cards/README.md) · [`web/open-json/`](web/open-json/README.md) · [`web/brand/tokens.json`](web/brand/tokens.json) · [`web/calculator/`](web/calculator/README.md) |
+| **9** | **Master Index, Anti-Erasure Manifest & CI** | [`scrolls.json`](scrolls.json) · [`scrolls-manifest.sha256.json`](scrolls-manifest.sha256.json) · [`llms.txt`](llms.txt) · [`scripts/verify-all.py`](scripts/verify-all.py) · [`scripts/privacy-check.py`](scripts/privacy-check.py) · [`scripts/mirror-release.sh`](scripts/mirror-release.sh) |
 
 ---
 

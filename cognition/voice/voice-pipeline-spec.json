@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-05",
+  "name": "alexandria-sub-500ms-voice-pipeline",
+  "languages": ["pt-BR", "en"],
+  "transport": {
+    "preferred": "WebRTC / persistent HTTP/2+3 keep-alive via nearest regional GPU PoP (runtime/global-pops.json)",
+    "priority_lane": "realtime_voice",
+    "shed_under_pressure": false,
+    "max_queue_wait_ms": 120
+  },
+  "stages": {
+    "turn_detection": {
+      "role": "alex-turn",
+      "model": "pipecat-ai/smart-turn-v3",
+      "license": "bsd-2-clause",
+      "target_latency_ms": 12,
+      "device": "cpu"
+    },
+    "speech_to_text": {
+      "role": "alex-stt",
+      "model": "ai-sage/GigaAM-Multilingual-v2",
+      "license": "mit",
+      "streaming_chunk_ms": 160,
+      "target_finalization_ms": 80
+    },
+    "llm_voice_brain": {
+      "role": "alex-voice",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "license": "apache-2.0",
+      "enable_thinking": false,
+      "target_ttft_ms": 110,
+      "target_decode_tps": 140.0,
+      "first_clause_tokens_target": 12
+    },
+    "text_to_speech_public_track": {
+      "status": "open_weights_public_track",
+      "models": ["Qwen/Qwen3-TTS-12Hz-1.7B-Base", "cloud0day3/spero-1"],
+      "license": "apache-2.0",
+      "target_first_audio_ms": 95,
+      "internal_demo_exclusion_note": "fishaudio/drama-3 is internal-demo-only (non-commercial license) and hard-blocked from public billing."
+    }
+  },
+  "latency_targets_ms": {
+    "local_regional_pop_warm_h2_total_ms": 480,
+    "cross_ocean_cold_tls_warning_ms": 850
+  }
+}
