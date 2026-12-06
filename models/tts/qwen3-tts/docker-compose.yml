@@ -20,6 +20,8 @@ services:
       TTS_PORT: "8100"
       QWEN3_ATTN_IMPL: "${QWEN3_ATTN_IMPL:-sdpa}"
       ALEX_VOICES_FILE: "${ALEX_VOICES_FILE:-/voices/voices.json}"
+      QWEN3_TTS_DEFAULT_REF_AUDIO: "${QWEN3_TTS_DEFAULT_REF_AUDIO:-}"
+      QWEN3_TTS_DEFAULT_REF_TEXT: "${QWEN3_TTS_DEFAULT_REF_TEXT:-}"
       HF_HOME: "/cache/huggingface"
       HF_TOKEN: "${HF_TOKEN:-}"
     volumes:

@@ -25,6 +25,7 @@
     "endpoints": {
       "speech": "POST /v1/audio/speech",
       "models": "GET /v1/models",
+      "model_detail": "GET /v1/models/{model}",
       "health": "GET /health",
       "metrics": "GET /metrics"
     },

@@ -2,7 +2,8 @@
 # INTERNAL-DEMO-ONLY Serving Image for FishAudio Drama 3 (fishaudio/drama-3 & drama-3-int4)
 # LICENSE NOTICE: Fish Audio Community License Agreement v1.0 (Section III(c)) forbids Hosted Services.
 # NEVER deploy this image behind public billing or third-party hosted APIs.
-FROM pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime AS sglang-omni-engine
+# Uses CUDA 12.8 -devel (Blackwell SM120 / Ada SM89 / Ampere SM80 + nvcc/headers for SGLang-Omni kernels)
+FROM pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel AS sglang-omni-engine
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

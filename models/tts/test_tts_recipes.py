@@ -16,13 +16,17 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import socket
 import struct
 import subprocess
 import sys
 import threading
+import time
+import types
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 TTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TTS_DIR.parents[1]
@@ -387,6 +391,257 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         self.assertIn("R$ 10,50", joined_pt)
         self.assertIn("PIX", joined_pt)
         self.assertIn("CPF", joined_pt)
+
+    def test_dockerfiles_use_cuda128_devel_for_blackwell_and_safe_flash_attn_defaults(self) -> None:
+        for rel in ("qwen3-tts/Dockerfile", "fishaudio-drama3/Dockerfile"):
+            text = (TTS_DIR / rel).read_text(encoding="utf-8")
+            self.assertIn("cuda12.8", text, f"{rel} must target CUDA 12.8+ for Blackwell SM120")
+            self.assertIn("-devel", text, f"{rel} must use -devel image with nvcc/headers")
+            self.assertNotIn("cuda12.4", text)
+
+        env_text = (TTS_DIR / "qwen3-tts/.env.qwen3-tts-1.7b-pt-en.example").read_text(encoding="utf-8")
+        self.assertIn("INSTALL_FLASH_ATTN=0", env_text)
+        self.assertIn("QWEN3_ATTN_IMPL=sdpa", env_text)
+        self.assertIn("QWEN3_TTS_DEFAULT_REF_AUDIO=", env_text)
+        self.assertIn("QWEN3_TTS_DEFAULT_REF_TEXT=", env_text)
+
+    def test_qwen3_base_checkpoint_never_calls_custom_voice_and_fails_cleanly_without_voices(self) -> None:
+        clone_calls: list[dict[str, Any]] = []
+
+        class FakeBaseQwen3Model:
+            config = types.SimpleNamespace(tts_model_type="base")
+
+            def get_supported_speakers(self) -> list[str]:
+                return []
+
+            def generate_custom_voice(self, **kwargs: Any) -> Any:
+                raise AssertionError("generate_custom_voice must NEVER be called on a -Base checkpoint")
+
+            def generate_voice_clone(self, **kwargs: Any) -> tuple[list[list[float]], int]:
+                clone_calls.append(kwargs)
+                return ([[0.0, 0.1, -0.1, 0.0] * 240], 24000)
+
+        backend = pub_srv.Qwen3TTSBackend(model_path="Qwen/Qwen3-TTS-12Hz-1.7B-Base")
+        backend._model = FakeBaseQwen3Model()
+        service = pub_srv.PublicTTSService(model_id="alex-tts-qwen3", backend=backend, voice_profiles={})
+        server = pub_srv.create_stdlib_server(service, host="127.0.0.1", port=0)
+        _, port = server.server_address[:2]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            body = json.dumps(
+                {"model": "alex-tts-qwen3", "input": "Teste sem voices.json", "voice": "alex-ptbr-default"}
+            ).encode("utf-8")
+
+            # 1) Without voices.json or QWEN3_TTS_DEFAULT_REF_AUDIO -> clean HTTP 400 JSON (no KeyError!)
+            with mock.patch.dict(os.environ, {"QWEN3_TTS_DEFAULT_REF_AUDIO": "", "QWEN3_TTS_DEFAULT_REF_TEXT": ""}):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("POST", "/v1/audio/speech", body=body, headers={"Content-Type": "application/json"})
+                    resp = conn.getresponse()
+                    err_doc = json.loads(resp.read().decode("utf-8"))
+                finally:
+                    conn.close()
+                self.assertEqual(resp.status, 400)
+                msg = err_doc["error"]["message"]
+                self.assertIn("voices.json", msg)
+                self.assertIn("QWEN3_TTS_DEFAULT_REF_AUDIO", msg)
+
+            # 2) With QWEN3_TTS_DEFAULT_REF_AUDIO + TEXT -> cleanly routes to generate_voice_clone
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "QWEN3_TTS_DEFAULT_REF_AUDIO": "/voices/default.wav",
+                    "QWEN3_TTS_DEFAULT_REF_TEXT": "Olá, esta é a voz de referência.",
+                },
+            ):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("POST", "/v1/audio/speech", body=body, headers={"Content-Type": "application/json"})
+                    resp = conn.getresponse()
+                    audio_bytes = resp.read()
+                finally:
+                    conn.close()
+                self.assertEqual(resp.status, 200)
+                self.assertGreater(len(audio_bytes), 0)
+                self.assertEqual(len(clone_calls), 1)
+                self.assertEqual(clone_calls[0]["ref_audio"], "/voices/default.wav")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_get_single_model_endpoint_200_and_404_on_both_servers(self) -> None:
+        pub_service = pub_srv.PublicTTSService(model_id="alex-tts-qwen3", backend=pub_srv.MockTTSBackend())
+        pub_server = pub_srv.create_stdlib_server(pub_service, host="127.0.0.1", port=0)
+        _, pub_port = pub_server.server_address[:2]
+        threading.Thread(target=pub_server.serve_forever, daemon=True).start()
+
+        fish_env = {"ALEX_INTERNAL_DEMO_ONLY": "1", "ALEX_PUBLIC_BILLING": "0"}
+        fish_service = fish_srv.InternalFishTTSService(backend=fish_srv.MockFishBackend(), env=fish_env)
+        fish_server = fish_srv.create_stdlib_server(fish_service, host="127.0.0.1", port=0)
+        _, fish_port = fish_server.server_address[:2]
+        threading.Thread(target=fish_server.serve_forever, daemon=True).start()
+
+        try:
+            for port, ok_paths, expected_scope in (
+                (
+                    pub_port,
+                    ("/v1/models/alex-tts-qwen3", "/v1/models/Qwen%2FQwen3-TTS-12Hz-1.7B-Base"),
+                    pub_srv.LICENSE_SCOPE_PUBLIC,
+                ),
+                (
+                    fish_port,
+                    ("/v1/models/alex-tts-fish-demo", "/v1/models/fishaudio%2Fdrama-3-int4"),
+                    fish_srv.LICENSE_SCOPE_INTERNAL,
+                ),
+            ):
+                for path in ok_paths:
+                    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                    try:
+                        conn.request("GET", path)
+                        resp = conn.getresponse()
+                        doc = json.loads(resp.read().decode("utf-8"))
+                    finally:
+                        conn.close()
+                    self.assertEqual(resp.status, 200, f"Expected 200 for {path}")
+                    self.assertEqual(doc["object"], "model")
+                    self.assertEqual(resp.getheader("X-Alex-License-Scope"), expected_scope)
+
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("GET", "/v1/models/does-not-exist-999")
+                    resp = conn.getresponse()
+                    err = json.loads(resp.read().decode("utf-8"))
+                finally:
+                    conn.close()
+                self.assertEqual(resp.status, 404)
+                self.assertIn("error", err)
+                self.assertEqual(resp.getheader("X-Alex-License-Scope"), expected_scope)
+        finally:
+            pub_server.shutdown()
+            pub_server.server_close()
+            fish_server.shutdown()
+            fish_server.server_close()
+
+    def test_transcode_pcm_stream_terminates_ffmpeg_before_joining_writer_on_barge_in(self) -> None:
+        terminated = threading.Event()
+        events: list[str] = []
+
+        class BlockingStdin:
+            def write(self, data: bytes) -> int:
+                # Simulates a full OS pipe that blocks until ffmpeg is terminated!
+                terminated.wait(timeout=3.0)
+                raise BrokenPipeError("ffmpeg terminated")
+
+            def flush(self) -> None:
+                return None
+
+            def close(self) -> None:
+                events.append("stdin_closed")
+
+        class FakeStdout:
+            def __init__(self) -> None:
+                self._sent = False
+
+            def read(self, n: int) -> bytes:
+                if not self._sent:
+                    self._sent = True
+                    return b"OggS-fake-opus-frame"
+                return b""
+
+            def close(self) -> None:
+                return None
+
+        class FakeStderr:
+            def close(self) -> None:
+                return None
+
+        class FakePopen:
+            def __init__(self, *args: Any, **kwargs: Any) -> None:
+                self.stdin = BlockingStdin()
+                self.stdout = FakeStdout()
+                self.stderr = FakeStderr()
+                self._rc: int | None = None
+
+            def poll(self) -> int | None:
+                return self._rc
+
+            def terminate(self) -> None:
+                events.append("proc_terminated")
+                self._rc = -15
+                terminated.set()
+
+            def kill(self) -> None:
+                self.terminate()
+
+            def wait(self, timeout: float | None = None) -> int:
+                return self._rc or 0
+
+        def infinite_pcm() -> Any:
+            while True:
+                yield b"\x00\x00" * 480
+
+        with mock.patch("shutil.which", return_value="/usr/bin/ffmpeg"), mock.patch(
+            "subprocess.Popen", side_effect=FakePopen
+        ):
+            gen = pub_srv.transcode_pcm_stream(infinite_pcm(), sample_rate=24000, target_format="opus")
+            first = next(gen)
+            self.assertEqual(first, b"OggS-fake-opus-frame")
+            t0 = time.perf_counter()
+            gen.close()
+            close_elapsed_s = time.perf_counter() - t0
+
+        self.assertIn("proc_terminated", events)
+        # Must unblock immediately rather than stalling for writer_thread.join(timeout=2.0)
+        self.assertLess(close_elapsed_s, 0.5)
+
+    def test_tts_bench_normalizes_v1_base_url_and_marks_failed_probes_honestly(self) -> None:
+        for raw in (
+            "http://127.0.0.1:8100",
+            "http://127.0.0.1:8100/",
+            "http://127.0.0.1:8100/v1",
+            "http://127.0.0.1:8100/v1/",
+        ):
+            self.assertEqual(tts_bench.normalize_base_url(raw), "http://127.0.0.1:8100")
+
+        # Live test against local mock server using a `/v1/` suffixed base URL (must NOT hit /v1/v1/...)
+        svc = pub_srv.PublicTTSService(
+            model_id="alex-tts-qwen3",
+            backend=pub_srv.MockTTSBackend(chunk_ms=60, chunk_delay_ms=1.0, ttfa_delay_ms=2.0),
+        )
+        srv = pub_srv.create_stdlib_server(svc, host="127.0.0.1", port=0)
+        base_url, _ = _start_server_thread(srv)
+        try:
+            url_with_v1 = f"{base_url}/v1/"
+            readiness = tts_bench.probe_readiness(url_with_v1)
+            self.assertTrue(readiness["ready"])
+            sample = tts_bench.measure_single_stream(
+                url_with_v1,
+                model="alex-tts-qwen3",
+                voice="alex-ptbr-default",
+                prompt=tts_bench.BILINGUAL_CORPUS[0],
+            )
+            self.assertTrue(sample.ok)
+            self.assertEqual(sample.status_code, 200)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+        # Failed / unreachable probe MUST NEVER claim measured_live_endpoint
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            closed_port = s.getsockname()[1]
+
+        failed_receipt = tts_bench.run_benchmark(
+            base_url=f"http://127.0.0.1:{closed_port}/v1",
+            model="alex-tts-qwen3",
+            language="en",
+            concurrencies=[1],
+            barge_in_runs=1,
+        )
+        self.assertFalse(failed_receipt["readiness"]["ready"])
+        self.assertEqual(failed_receipt["honesty_status"], "live_probe_failed")
+        self.assertNotEqual(failed_receipt["honesty_status"], "measured_live_endpoint")
 
 
 if __name__ == "__main__":

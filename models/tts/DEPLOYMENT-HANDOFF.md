@@ -20,17 +20,19 @@
 
 ### Track A — Public Apache-2.0 (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, PT-BR + EN)
 
-Target GPU: `RTX 5090 32GB` (preferred for sub-100ms streaming) or `RTX 4060 Ti 16GB` / `RTX PRO 6000 96GB` / `A100 80GB`.
+Target GPU: `RTX 5090 32GB` (SM120 Blackwell; Dockerfile uses `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel` with safe default `INSTALL_FLASH_ATTN=0` + `QWEN3_ATTN_IMPL=sdpa`) or `RTX 4060 Ti 16GB` / `RTX PRO 6000 96GB` / `A100 80GB`.
 
 ```bash
 cd models/tts/qwen3-tts
 cp .env.qwen3-tts-1.7b-pt-en.example .env
-# Edit .env if mounting a local HF cache or consented voice reference directory
+# REQUIRED for -Base checkpoint: mount consented ./voices/voices.json (ALEX_VOICES_FILE)
+# OR set QWEN3_TTS_DEFAULT_REF_AUDIO and QWEN3_TTS_DEFAULT_REF_TEXT in .env.
 docker compose up -d --build qwen3-tts
 
-# Wait for readiness:
+# Wait for readiness (including single-model prewarm lookup):
 curl -fsS http://127.0.0.1:8100/health
 curl -fsS http://127.0.0.1:8100/v1/models
+curl -fsS http://127.0.0.1:8100/v1/models/alex-tts-qwen3
 ```
 
 ### Track B — Public Apache-2.0 (`cloud0day3/spero-1`, English `#1` Design Arena)

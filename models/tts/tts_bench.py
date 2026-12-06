@@ -160,8 +160,19 @@ def summarize_samples(samples: list[StreamSample], wall_seconds: float) -> dict[
     }
 
 
+def normalize_base_url(base_url: str) -> str:
+    """Normalize a TTS base URL so both `http://host:8100` and `http://host:8100/v1/`
+    resolve `/health`, `/v1/models`, and `/v1/audio/speech` cleanly with zero `/v1/v1` doubling.
+    """
+    cleaned = base_url.strip().rstrip("/")
+    if cleaned.endswith("/v1"):
+        cleaned = cleaned[:-3].rstrip("/")
+    return cleaned
+
+
 def _open_connection(base_url: str, timeout_s: float) -> tuple[http.client.HTTPConnection, str]:
-    parsed = urlparse(base_url)
+    normalized = normalize_base_url(base_url)
+    parsed = urlparse(normalized)
     host = parsed.hostname or "127.0.0.1"
     if parsed.scheme == "https":
         port = parsed.port or 443
@@ -498,16 +509,16 @@ def run_benchmark(
 ) -> dict[str, Any]:
     prompts = select_corpus(language)
     levels = concurrencies or [1]
-    readiness = probe_readiness(base_url, api_key=api_key)
+    normalized_url = normalize_base_url(base_url)
+    readiness = probe_readiness(normalized_url, api_key=api_key)
     health_body = (readiness.get("health") or {}).get("body") or {}
     backend_name = health_body.get("backend", "unknown")
-    honesty_status = "mock_local_smoke" if backend_name == "mock" else "measured_live_endpoint"
 
     concurrency_results: list[dict[str, Any]] = []
     for c in levels:
         concurrency_results.append(
             run_concurrency_level(
-                base_url,
+                normalized_url,
                 model=model,
                 voice=voice,
                 prompts=prompts,
@@ -518,9 +529,17 @@ def run_benchmark(
             )
         )
 
+    total_ok = sum(r["requests_ok"] for r in concurrency_results)
+    if not readiness.get("ready") or total_ok < 1:
+        honesty_status = "live_probe_failed"
+    elif backend_name == "mock":
+        honesty_status = "mock_local_smoke"
+    else:
+        honesty_status = "measured_live_endpoint"
+
     barge_in_samples = [
         measure_barge_in_cancel(
-            base_url,
+            normalized_url,
             model=model,
             voice=voice,
             prompt=prompts[i % len(prompts)],

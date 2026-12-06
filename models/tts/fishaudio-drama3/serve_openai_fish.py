@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Iterator, Mapping
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 DEFAULT_SAMPLE_RATE = 24000
 SUPPORTED_RESPONSE_FORMATS = ("pcm", "wav", "opus", "mp3")
@@ -357,23 +357,30 @@ class InternalFishTTSService:
             "internal_demo_only": True,
         }
 
+    def model_object(self, model_name: str | None = None) -> dict[str, Any]:
+        return {
+            "id": model_name or self.model_id,
+            "object": "model",
+            "owned_by": "alexandria-internal-demo-only",
+            "hf_repo": self.hf_repo,
+            "license": LICENSE_NAME_FISHAUDIO,
+            "license_scope": LICENSE_SCOPE_INTERNAL,
+            "public_commercial_eligible": False,
+            "hosted_service_allowed": False,
+        }
+
     def models_payload(self) -> dict[str, Any]:
         enforce_internal_demo_license_guard(self.env)
         return {
             "object": "list",
-            "data": [
-                {
-                    "id": self.model_id,
-                    "object": "model",
-                    "owned_by": "alexandria-internal-demo-only",
-                    "hf_repo": self.hf_repo,
-                    "license": LICENSE_NAME_FISHAUDIO,
-                    "license_scope": LICENSE_SCOPE_INTERNAL,
-                    "public_commercial_eligible": False,
-                    "hosted_service_allowed": False,
-                }
-            ],
+            "data": [self.model_object()],
         }
+
+    def get_model_payload(self, model_name: str) -> dict[str, Any] | None:
+        enforce_internal_demo_license_guard(self.env)
+        if model_name in ALLOWED_INTERNAL_MODEL_IDS or model_name in (self.model_id, self.hf_repo):
+            return self.model_object(model_name)
+        return None
 
 
 def create_stdlib_server(
@@ -406,6 +413,17 @@ def create_stdlib_server(
                 return
             if parsed.path == "/v1/models":
                 self._send_json(HTTPStatus.OK, service.models_payload())
+                return
+            if parsed.path.startswith("/v1/models/"):
+                model_name = unquote(parsed.path[len("/v1/models/") :]).strip("/")
+                found = service.get_model_payload(model_name)
+                if found is None:
+                    self._send_json(
+                        HTTPStatus.NOT_FOUND,
+                        {"error": {"message": f"Model {model_name!r} not found"}},
+                    )
+                    return
+                self._send_json(HTTPStatus.OK, found)
                 return
             if parsed.path == "/metrics":
                 qs = parse_qs(parsed.query)

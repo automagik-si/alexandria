@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1.7
 # Apache-2.0 Public Commercial TTS Serving Image
 # Supports both Qwen/Qwen3-TTS-12Hz-1.7B-Base (PT-BR + EN) and cloud0day3/spero-1 (EN)
-FROM pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime
+# Uses CUDA 12.8 -devel (Blackwell SM120 / Ada SM89 / Ampere SM80 + nvcc for optional flash-attn)
+FROM pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel
 
 ARG INSTALL_SPERO=0
 ARG INSTALL_FLASH_ATTN=0
@@ -17,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       git \
       libsndfile1 \
       curl \
+      ninja-build \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

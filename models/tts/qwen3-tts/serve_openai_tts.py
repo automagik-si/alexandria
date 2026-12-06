@@ -32,7 +32,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Iterator
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 DEFAULT_SAMPLE_RATE = 24000
 SUPPORTED_RESPONSE_FORMATS = ("pcm", "wav", "opus", "mp3")
@@ -334,10 +334,12 @@ def transcode_pcm_stream(
     def _writer() -> None:
         try:
             for chunk in pcm_chunks:
+                if proc.poll() is not None:
+                    break
                 if chunk:
                     proc.stdin.write(chunk)
                     proc.stdin.flush()
-        except BrokenPipeError:
+        except (BrokenPipeError, ValueError, OSError):
             pass
         finally:
             try:
@@ -354,10 +356,22 @@ def transcode_pcm_stream(
                 break
             yield buf
     finally:
-        writer_thread.join(timeout=2.0)
+        # Terminate/kill ffmpeg FIRST and close pipes BEFORE joining writer_thread so
+        # mid-stream barge-in cancellation unblocks stdin immediately without a 2s stall.
         if proc.poll() is None:
             proc.terminate()
-        proc.wait(timeout=5.0)
+            try:
+                proc.wait(timeout=0.5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=1.0)
+        for pipe in (proc.stdout, proc.stdin, proc.stderr):
+            if pipe is not None:
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+        writer_thread.join(timeout=2.0)
 
 
 class MetricsCollector:
@@ -466,6 +480,14 @@ class BaseTTSBackend:
     sample_rate: int = DEFAULT_SAMPLE_RATE
 
     def warmup(self) -> None:
+        return None
+
+    def validate_request(
+        self,
+        req: SpeechRequest,
+        *,
+        voice_profile: VoiceProfile | None,
+    ) -> None:
         return None
 
     def stream_pcm16(
@@ -603,6 +625,57 @@ class Qwen3TTSBackend(BaseTTSBackend):
         self._prompt_cache[cache_key] = prompt
         return prompt
 
+    def _supported_speakers(self, model: Any | None = None) -> list[str]:
+        m = model if model is not None else self._model
+        if m is None:
+            return []
+        getter = getattr(m, "get_supported_speakers", None)
+        if callable(getter):
+            try:
+                speakers = getter()
+                if speakers:
+                    return [str(s) for s in speakers]
+            except Exception:
+                return []
+        return []
+
+    def _is_base_variant(self, model: Any | None = None) -> bool:
+        m = model if model is not None else self._model
+        if m is not None:
+            inner = getattr(m, "model", m)
+            cfg = getattr(inner, "config", None) or getattr(m, "config", None)
+            tts_type = getattr(cfg, "tts_model_type", None)
+            if isinstance(tts_type, str):
+                return tts_type.strip().lower() == "base"
+            if not self._supported_speakers(m):
+                return True
+        low_path = self.model_path.lower()
+        return low_path.endswith("-base") or "/base" in low_path or "1.7b-base" in low_path or "0.6b-base" in low_path
+
+    @staticmethod
+    def _default_ref_from_env() -> tuple[str, str]:
+        ref_audio = os.environ.get("QWEN3_TTS_DEFAULT_REF_AUDIO", "").strip()
+        ref_text = os.environ.get("QWEN3_TTS_DEFAULT_REF_TEXT", "").strip()
+        return ref_audio, ref_text
+
+    def validate_request(
+        self,
+        req: SpeechRequest,
+        *,
+        voice_profile: VoiceProfile | None,
+    ) -> None:
+        if voice_profile is not None and voice_profile.reference_wav_path and voice_profile.reference_transcript:
+            return
+        if self._is_base_variant():
+            ref_audio, ref_text = self._default_ref_from_env()
+            if not ref_audio or not ref_text:
+                raise SpeechRequestError(
+                    "Qwen3-TTS Base checkpoint requires a consented voice reference clip. "
+                    f"Voice {req.voice!r} was not found in voices.json (ALEX_VOICES_FILE), and "
+                    "QWEN3_TTS_DEFAULT_REF_AUDIO / QWEN3_TTS_DEFAULT_REF_TEXT are not configured.",
+                    status_code=400,
+                )
+
     def stream_pcm16(
         self,
         req: SpeechRequest,
@@ -611,6 +684,7 @@ class Qwen3TTSBackend(BaseTTSBackend):
         cancel_event: threading.Event,
     ) -> Iterator[bytes]:
         model = self._ensure_loaded()
+        self.validate_request(req, voice_profile=voice_profile)
         language = self._resolve_language(req.language)
         clone_prompt = self._get_or_build_clone_prompt(model, voice_profile) if voice_profile else None
 
@@ -633,7 +707,7 @@ class Qwen3TTSBackend(BaseTTSBackend):
                 language=language,
                 voice_clone_prompt=clone_prompt,
             )
-        elif hasattr(model, "generate_custom_voice"):
+        elif not self._is_base_variant(model) and self._supported_speakers(model):
             wavs, sr = model.generate_custom_voice(
                 text=req.input_text,
                 language=language,
@@ -641,11 +715,18 @@ class Qwen3TTSBackend(BaseTTSBackend):
                 instruct=req.instructions or "",
             )
         else:
+            ref_audio, ref_text = self._default_ref_from_env()
+            if not ref_audio or not ref_text:
+                raise SpeechRequestError(
+                    "Qwen3-TTS Base checkpoint requires a consented voice reference clip in voices.json "
+                    "(ALEX_VOICES_FILE) or both QWEN3_TTS_DEFAULT_REF_AUDIO and QWEN3_TTS_DEFAULT_REF_TEXT.",
+                    status_code=400,
+                )
             wavs, sr = model.generate_voice_clone(
                 text=req.input_text,
                 language=language,
-                ref_audio=os.environ["QWEN3_TTS_DEFAULT_REF_AUDIO"],
-                ref_text=os.environ["QWEN3_TTS_DEFAULT_REF_TEXT"],
+                ref_audio=ref_audio,
+                ref_text=ref_text,
             )
 
         self.sample_rate = int(sr)
@@ -752,22 +833,34 @@ class PublicTTSService:
             "Cache-Control": "no-store",
         }
 
+    def model_object(self) -> dict[str, Any]:
+        return {
+            "id": self.model_id,
+            "object": "model",
+            "owned_by": "alexandria-open-intelligence",
+            "hf_repo": self.model_meta["hf_repo"],
+            "license": self.model_meta["license"],
+            "license_scope": LICENSE_SCOPE_PUBLIC,
+            "public_commercial_eligible": True,
+            "sample_rate_hz": self.backend.sample_rate,
+        }
+
     def models_payload(self) -> dict[str, Any]:
         return {
             "object": "list",
-            "data": [
-                {
-                    "id": self.model_id,
-                    "object": "model",
-                    "owned_by": "alexandria-open-intelligence",
-                    "hf_repo": self.model_meta["hf_repo"],
-                    "license": self.model_meta["license"],
-                    "license_scope": LICENSE_SCOPE_PUBLIC,
-                    "public_commercial_eligible": True,
-                    "sample_rate_hz": self.backend.sample_rate,
-                }
-            ],
+            "data": [self.model_object()],
         }
+
+    def get_model_payload(self, model_name: str) -> dict[str, Any] | None:
+        if model_name in self.allowed_models():
+            obj = self.model_object()
+            obj["id"] = model_name
+            return obj
+        return None
+
+    def validate_backend_request(self, req: SpeechRequest) -> None:
+        vp = self.voice_profiles.get(req.reference_audio_id or req.voice)
+        self.backend.validate_request(req, voice_profile=vp)
 
     def health_payload(self) -> dict[str, Any]:
         return {
@@ -855,6 +948,17 @@ def create_stdlib_server(service: PublicTTSService, host: str = "127.0.0.1", por
             if parsed.path == "/v1/models":
                 self._send_json(HTTPStatus.OK, service.models_payload())
                 return
+            if parsed.path.startswith("/v1/models/"):
+                model_name = unquote(parsed.path[len("/v1/models/") :]).strip("/")
+                found = service.get_model_payload(model_name)
+                if found is None:
+                    self._send_json(
+                        HTTPStatus.NOT_FOUND,
+                        {"error": {"message": f"Model {model_name!r} not found"}},
+                    )
+                    return
+                self._send_json(HTTPStatus.OK, found)
+                return
             if parsed.path == "/metrics":
                 qs = parse_qs(parsed.query)
                 if qs.get("format", [""])[0] == "json":
@@ -884,6 +988,7 @@ def create_stdlib_server(service: PublicTTSService, host: str = "127.0.0.1", por
                     default_voice=service.model_meta["default_voice"],
                     allowed_models=service.allowed_models(),
                 )
+                service.validate_backend_request(req)
             except json.JSONDecodeError:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": {"message": "Invalid JSON body"}})
                 return
@@ -938,6 +1043,18 @@ def create_fastapi_app(service: PublicTTSService) -> Any:
             headers={"X-Alex-License-Scope": LICENSE_SCOPE_PUBLIC, "X-Alex-Commercial-Allowed": "true"},
         )
 
+    @app.get("/v1/models/{model_name:path}")
+    async def get_model(model_name: str) -> JSONResponse:
+        found = service.get_model_payload(unquote(model_name).strip("/"))
+        headers = {"X-Alex-License-Scope": LICENSE_SCOPE_PUBLIC, "X-Alex-Commercial-Allowed": "true"}
+        if found is None:
+            return JSONResponse(
+                {"error": {"message": f"Model {model_name!r} not found"}},
+                status_code=404,
+                headers=headers,
+            )
+        return JSONResponse(found, headers=headers)
+
     @app.get("/metrics")
     async def metrics(format: str = "prometheus") -> Any:
         if format == "json":
@@ -954,6 +1071,7 @@ def create_fastapi_app(service: PublicTTSService) -> Any:
                 default_voice=service.model_meta["default_voice"],
                 allowed_models=service.allowed_models(),
             )
+            service.validate_backend_request(req)
         except SpeechRequestError as exc:
             return JSONResponse({"error": {"message": str(exc)}}, status_code=exc.status_code)
         except Exception:

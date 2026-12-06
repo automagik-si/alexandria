@@ -70,7 +70,7 @@ Every TTS server in `models/tts/` speaks the exact same OpenAI-compatible stream
   ```
   - Supported `response_format`: `pcm` (`pcm_s16le`, mono, `24000 Hz`, lowest TTFA — recommended for Pipecat/WebRTC), `wav` (streaming RIFF/WAV header + PCM chunks), `opus`, `mp3`.
   - Streams chunked binary audio immediately as frames decode; client disconnect cancels synthesis immediately (barge-in safe).
-- `GET /v1/models` — OpenAI model list with license scope metadata.
+- `GET /v1/models` and `GET /v1/models/{model}` — OpenAI model list & single-model lookup (prewarm/readiness compatible) with license scope metadata.
 - `GET /health` — readiness & backend status JSON.
 - `GET /metrics` — Prometheus text + JSON TTFA/RTF/request counters.
 
@@ -80,11 +80,15 @@ Every TTS server in `models/tts/` speaks the exact same OpenAI-compatible stream
 
 ### A. Public Commercial Apache-2.0 Stack (`qwen3-tts` + `spero-1`)
 
+> **Voice Reference Requirement (`-Base` checkpoint):** `Qwen/Qwen3-TTS-12Hz-1.7B-Base` is a voice-cloning Base model (it has no built-in CustomVoice speakers). Either register consented voice profiles in `/voices/voices.json` (`ALEX_VOICES_FILE`) OR set `QWEN3_TTS_DEFAULT_REF_AUDIO` and `QWEN3_TTS_DEFAULT_REF_TEXT` in `.env`. Without either, the server returns a clean HTTP `400` JSON error explaining how to configure them.
+> **CUDA / Blackwell Note:** Dockerfiles build on `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel` (SM120 Blackwell / SM89 Ada / SM80 Ampere + `nvcc`). Defaults use portable `QWEN3_ATTN_IMPL=sdpa` and `INSTALL_FLASH_ATTN=0`; set `INSTALL_FLASH_ATTN=1` + `QWEN3_ATTN_IMPL=flash_attention_2` optionally when building for a matching GPU arch.
+
 ```bash
 cd models/tts/qwen3-tts
 
 # Profile 1: Bilingual PT-BR + EN on Qwen3-TTS-12Hz-1.7B-Base (Apache-2.0)
 cp .env.qwen3-tts-1.7b-pt-en.example .env
+# Populate ./voices/voices.json OR set QWEN3_TTS_DEFAULT_REF_AUDIO & QWEN3_TTS_DEFAULT_REF_TEXT in .env
 docker compose up -d --build qwen3-tts
 
 # Profile 2: Design Arena #1 English on cloud0day3/spero-1 (Apache-2.0)
