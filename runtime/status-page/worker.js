@@ -377,7 +377,10 @@ export async function runScheduledProbes(env, { fetchFn = fetch, services = DEFA
       const latencyMs = Date.now() - t0;
       if (resp.status === 200) {
         const doc = await resp.json();
-        const ids = new Set((doc?.models || []).map((m) => String(m.id)));
+        const list = Array.isArray(doc?.models)
+          ? doc.models
+          : (Array.isArray(doc?.alexandria?.models) ? doc.alexandria.models : []);
+        const ids = new Set(list.map((m) => String(m.id)));
         cachedOpenJson = { checked: true, ok: true, status: 200, latencyMs, models: ids };
       } else {
         cachedOpenJson = { checked: true, ok: false, status: resp.status, latencyMs, models: new Set(), error: `HTTP ${resp.status}` };
