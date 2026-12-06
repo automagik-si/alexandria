@@ -17,11 +17,12 @@ Machine-readable source of truth: [`cekura-suite-matrix.json`](cekura-suite-matr
 
 ## Hard Policy & Honesty Guarantees
 
-1. **Strict Honesty Charter (`cekura_alex_receipt_v1`)**: Every run emits a canonical SHA-256 receipt tagging `mode` as either `local_smoke_synthetic` (offline/mock contract verification — never a leaderboard claim) or `live_verified` (actual reachable endpoint probe with SHA-256 response digests).
-2. **`enable_thinking=false` & Zero-`(Max)` Effort**: Enforced fail-closed on `alex-voice`. Any attempt to pass `--enable-thinking`, `--effort max`, `(max)`, `xhigh`, or leak `reasoning_content` / `<think>` tokens fails closed.
-3. **License Hard-Gate**:
-   - **Public track (`--tts-track public_apache2`)**: `Qwen/Qwen3-TTS-12Hz-1.7B-Base` and `cloud0day3/spero-1` (`Apache-2.0`) — eligible for public billing and public Cekura leaderboard submissions.
-   - **Internal demo only (`--tts-track internal_demo_nc`)**: `fishaudio/drama-3` (`fish-audio-research-license`) — hard-blocked from `public_apache2`, tagged `public_track=false`, `public_billing_allowed=false`, `public_leaderboard_allowed=false`.
+1. **Strict Honesty Charter (`cekura_alex_receipt_v1`)**: Every run emits a canonical SHA-256 receipt tagging `mode` as `local_smoke_synthetic` (offline/mock contract verification — never a leaderboard claim), `live_verified` (at least one live endpoint probe verified with SHA-256 response digests), or `live_probe_failed` (when `--mode live` was requested but zero live probes passed — `validate_receipt` rejects any forged `live_verified` receipt without live proof).
+2. **`enable_thinking=false` (`reasoning_effort="off"`) & Zero-`(Max)` Effort**: Enforced fail-closed on `alex-voice` (sending `chat_template_kwargs={"enable_thinking": false, "reasoning_effort": "off"}` for raw SGLang Qwen4 Jinja compatibility). Any attempt to pass `--enable-thinking`, `--effort max`, `(max)`, `xhigh`, or leak `reasoning_content` / `<think>` tokens fails closed.
+3. **Fail-Closed License Hard-Gate**:
+   - **Public track (`--tts-track public_apache2`)**: ONLY explicitly allowlisted permissive models (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, `cloud0day3/spero-1`, `Apache-2.0`) are eligible for public billing and public Cekura leaderboard submissions.
+   - **Internal demo / unverified models**: All `fishaudio/*` repos (`fishaudio/drama-3`, `fishaudio/drama-3-int4`, `fishaudio/s2-pro`, `fishaudio/openaudio-s1-mini`, `fishaudio/fish-speech-1.5`) and ANY unlisted/unknown model fail closed (`public_track=false`, `public_billing_allowed=false`, `public_leaderboard_allowed=false`) and are rejected on `public_apache2`.
+   - Default local TTS base URL is `http://127.0.0.1:8100/v1` (aligned with the Alex TTS serving contract).
 
 ## Quick Start — Local Smoke & Config Generation
 

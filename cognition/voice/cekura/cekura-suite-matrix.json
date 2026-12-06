@@ -12,7 +12,8 @@
     "receipt_schema": "cekura_alex_receipt_v1",
     "allowed_run_modes": [
       "local_smoke_synthetic",
-      "live_verified"
+      "live_verified",
+      "live_probe_failed"
     ],
     "alex_voice_enable_thinking": false,
     "effort_policy": "zero_max_effort",
@@ -163,6 +164,7 @@
           "prewarm_path": "/v1/models/{model}",
           "method": "POST",
           "path": "/v1/audio/speech",
+          "default_local_base_url": "http://127.0.0.1:8100/v1",
           "request_fields": [
             "model",
             "voice",
@@ -340,7 +342,8 @@
           "path": "/v1/chat/completions",
           "stream": true,
           "chat_template_kwargs": {
-            "enable_thinking": false
+            "enable_thinking": false,
+            "reasoning_effort": "off"
           },
           "sentence_chunker": "cognition/voice/voice_budget.py:SentenceStreamChunker",
           "target_ttft_ms": 110,
@@ -536,7 +539,8 @@
           "llm_base_url_default": "https://llm.automagik.si/v1",
           "llm_model": "alex-voice",
           "chat_template_kwargs": {
-            "enable_thinking": false
+            "enable_thinking": false,
+            "reasoning_effort": "off"
           },
           "turn_analyzer": "pipecat-ai/smart-turn-v3",
           "stt_endpoint": "/v1/audio/transcriptions",
