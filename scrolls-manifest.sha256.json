@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 43,
-  "bundle_sha256": "f2e50cd4e24bf80862d0ae31dc1483324bf4389f5defefa196dd973a0110125e",
+  "bundle_sha256": "9d08ce05e9d4611eb29a8dbb96ba54404f59a006d875832c651a1ca150ee0f18",
   "files": [
     {
       "path": "LICENSE",
@@ -169,8 +169,8 @@
     },
     {
       "path": "scrolls/warnings/README.md",
-      "sha256": "ccca83062d4b4747d4162b4d16d71e5a48a73546d597dc8d3c95d4dba30a43c6",
-      "bytes": 7926
+      "sha256": "57e3baf632fd888c0d51d287b873c498932c081bd13387991faa1f732a9e4082",
+      "bytes": 8338
     },
     {
       "path": "sustainability/carbon-policy.md",
