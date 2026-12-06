@@ -117,7 +117,7 @@
     },
     "realism_mark_v2_engine_ranking": {
       "receipt_path": "intelligence-score/ENGINE-QUALITY-RANKING.md",
-      "full_5_of_5_runs_ranked": 2,
+      "full_5_of_5_runs_ranked": 4,
       "top_ranked_recipe": "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
       "top_ranked_score": 4586.0,
       "top_ranked_opus_judge": 30.4

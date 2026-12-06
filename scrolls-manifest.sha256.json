@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 43,
-  "bundle_sha256": "9d08ce05e9d4611eb29a8dbb96ba54404f59a006d875832c651a1ca150ee0f18",
+  "bundle_sha256": "82d5e9b38fe2e1a304ceab042b708b6af03bb16699c6835f14432e483d14eefa",
   "files": [
     {
       "path": "LICENSE",
@@ -119,8 +119,8 @@
     },
     {
       "path": "intelligence-score/engine-quality-ranking.json",
-      "sha256": "1b97c63156add0fc49dadaa1f87e408fccf02c7220fde6d390a0e629991f0c52",
-      "bytes": 9310
+      "sha256": "669baf9c81c4cbb095bc30bbe0f55358f59ca81c142b4587507d0a7eedc73b84",
+      "bytes": 11580
     },
     {
       "path": "jerry-pools.json",
@@ -169,8 +169,8 @@
     },
     {
       "path": "scrolls/warnings/README.md",
-      "sha256": "57e3baf632fd888c0d51d287b873c498932c081bd13387991faa1f732a9e4082",
-      "bytes": 8338
+      "sha256": "4794d4ccac77e08e25101141bd7316daeaa4a6d2698a7f12923c9670354af352",
+      "bytes": 9966
     },
     {
       "path": "sustainability/carbon-policy.md",
@@ -219,7 +219,7 @@
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "14bf3c87ab66326d9cc3742ae425ff5524911f6172aba0389c873a287ec16a5c",
+      "sha256": "9531a43e59c020792b01b789b19c2f530744e7216c5a9b4b263e0f9e8ae69b2c",
       "bytes": 18160
     }
   ]

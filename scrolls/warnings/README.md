@@ -56,3 +56,12 @@ Every entry below was observed firsthand during live Alexandria hardware and rou
 - **Guardrail:**
   1. Pass `--tokenizer-path /path/to/tokenizer.json` (exact file) + `--tokenizer-cache-enable-l0` to `sgl-router --policy cache_aware` for Qwen4-family models.
   2. Pair with `--enable-cache-report` on every SGLang worker and enforce `prefix_cache_hit_below_pct: 70.0` in [`runtime/network-resilience-spec.json`](../../runtime/network-resilience-spec.json) / [`runtime/resilience.py`](../../runtime/resilience.py) so a blind router immediately trips canary rollback before reaching 100% traffic.
+
+---
+
+### `scroll:warnings/proxy-vision-dismissal@1` — Text-Only Coding Agents Overrule Accurate Sidecar Vision Critics (*Proxy-Vision Dismissal*)
+- **Observed (`2026-12-06`, Realism Mark v2.0 Wave 2A):** Pairing a text-only coding model (`Qwen4-35B-A3B` on SGLang SM80) with an external `alex-vision` sidecar tool produced a dramatic **`+15.0 pt` (`+76.9%`)** jump on `r-rain-window` (`19.5 → 34.5/100`, `66.7 FPS` real-time) when targeted visual questions flagged `"vertical bars"` on headlights and the coder repaired the bokeh shader. However, on `r-glass-counter` (`24.5 → 21.5/100`), the exact same `alex-vision` sidecar **correctly diagnosed** a `300×150` default-canvas scaling bug (`"blocky pixelation/aliasing"`), yet the text-only coding agent dismissed the vision sidecar's report as `"unreliable"` because it trusted its own `numpy` pixel-variance heuristics instead.
+- **Root Cause:** Text-only agents exhibit an epistemic bias against text summaries returned by an external vision proxy whenever those summaries conflict with programmatic metrics the agent computed itself.
+- **Guardrail:**
+  1. When visual verification gates ship-critical output (UI layouts, WebGL scenes, charts, OCR tables), route directly to **inline native vision** (`alex-vision`, Thesis 1 vision upgrade) so the coding model inspects pixels directly rather than second-guessing a proxy summary.
+  2. When a sidecar vision critic must be used, pair its critique with deterministic structural assertions (e.g., verifying `canvas.width >= 1280` / DOM bounding boxes) so the coding agent cannot wave away concrete pixel-level defects.

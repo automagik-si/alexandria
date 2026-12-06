@@ -1,12 +1,12 @@
 {
   "schema_version": "1.1",
   "suite": "realism-mark-v2.0",
-  "updated_at_utc": "2026-12-06T03:29:24.358986+00:00",
+  "updated_at_utc": "2026-12-06T05:44:55.669688+00:00",
   "source_leaderboard_url": "https://realism.automagik.si/api/v1/leaderboard?suite=2.0",
   "model_filter": "qwen",
   "knowledge_loop_goal": "Rank every full 5/5 Qwen inference-engine run by Realism Mark v2.0 quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
-  "full_runs_count": 2,
-  "partial_runs_count": 2,
+  "full_runs_count": 4,
+  "partial_runs_count": 1,
   "ranked_full_runs": [
     {
       "model": "Qwen/Qwen4-35B-A3B",
@@ -173,9 +173,7 @@
         }
       ],
       "rank": 2
-    }
-  ],
-  "in_progress_partial_runs": [
+    },
     {
       "model": "Qwen/Qwen4-35B-A3B",
       "endpoint_alias": "Qwen/Qwen4-35B-A3B",
@@ -187,17 +185,17 @@
       "kv_quant": "q4_0",
       "harness": "omp",
       "effort": "high",
-      "scenes_completed": 3,
-      "scenes_passed": 2,
+      "scenes_completed": 5,
+      "scenes_passed": 4,
       "scenes_total": 5,
-      "full_suite": false,
-      "score": 1676.0,
-      "avg_scene_score": 2793.0,
-      "avg_judge_score": 25.2,
+      "full_suite": true,
+      "score": 3270.0,
+      "avg_scene_score": 3270.0,
+      "avg_judge_score": 25.7,
       "score_breakdown": {
-        "gate": 800,
-        "perf": 600,
-        "orch": 240,
+        "gate": 1600,
+        "perf": 1140,
+        "orch": 480,
         "human": 0,
         "craft": 0,
         "turing": 0
@@ -239,24 +237,25 @@
         {
           "id": "dusk-regatta",
           "label": "C1",
-          "completed": false,
-          "passed": false,
-          "score": 0,
-          "judge_score": null,
-          "judge_model": null,
+          "completed": true,
+          "passed": true,
+          "score": 3800,
+          "judge_score": 27,
+          "judge_model": "opus",
           "failure_reason": null
         },
         {
           "id": "last-call",
           "label": "C2",
-          "completed": false,
-          "passed": false,
-          "score": 0,
-          "judge_score": null,
-          "judge_model": null,
+          "completed": true,
+          "passed": true,
+          "score": 4174,
+          "judge_score": 26,
+          "judge_model": "opus",
           "failure_reason": null
         }
-      ]
+      ],
+      "rank": 3
     },
     {
       "model": "Qwen/Qwen4-35B-A3B",
@@ -269,24 +268,24 @@
       "kv_quant": "fp16",
       "harness": "omp",
       "effort": "high",
-      "scenes_completed": 2,
-      "scenes_passed": 2,
+      "scenes_completed": 5,
+      "scenes_passed": 4,
       "scenes_total": 5,
-      "full_suite": false,
-      "score": 1340.0,
-      "avg_scene_score": 3350.0,
-      "avg_judge_score": 23.3,
+      "full_suite": true,
+      "score": 2920.0,
+      "avg_scene_score": 2920.0,
+      "avg_judge_score": 27.4,
       "score_breakdown": {
-        "gate": 800,
-        "perf": 300,
-        "orch": 240,
+        "gate": 1600,
+        "perf": 840,
+        "orch": 480,
         "human": 0,
         "craft": 0,
         "turing": 0
       },
       "peak_decode_tps": 241.7,
       "wh_per_1m_out": 209.86,
-      "score_per_wh_1m": 6.39,
+      "score_per_wh_1m": 13.91,
       "scenes": [
         {
           "id": "r-rain-window",
@@ -305,6 +304,91 @@
           "passed": true,
           "score": 4100,
           "judge_score": 18,
+          "judge_model": "opus",
+          "failure_reason": null
+        },
+        {
+          "id": "r-wet-lot",
+          "label": "R3",
+          "completed": true,
+          "passed": true,
+          "score": 4100,
+          "judge_score": 30,
+          "judge_model": "opus",
+          "failure_reason": null
+        },
+        {
+          "id": "dusk-regatta",
+          "label": "C1",
+          "completed": true,
+          "passed": false,
+          "score": 0,
+          "judge_score": 31.5,
+          "judge_model": "opus",
+          "failure_reason": "disallowed network request"
+        },
+        {
+          "id": "last-call",
+          "label": "C2",
+          "completed": true,
+          "passed": true,
+          "score": 3800,
+          "judge_score": 29,
+          "judge_model": "opus",
+          "failure_reason": null
+        }
+      ],
+      "rank": 4
+    }
+  ],
+  "in_progress_partial_runs": [
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "endpoint_alias": "Qwen/Qwen4-35B-A3B",
+      "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv-vision-loop",
+      "engine": "SGLang",
+      "engine_version": "1.0 + PR #55182 + SM80/SM89 patches",
+      "gpu": "1× NVIDIA CMP 170HX 64GB HBM2e",
+      "weights_quant": "NVFP4 via Marlin W4A16 on SM80 + bit-exact FP8 PLE patch",
+      "kv_quant": "bf16",
+      "harness": "omp",
+      "effort": "high",
+      "scenes_completed": 2,
+      "scenes_passed": 2,
+      "scenes_total": 5,
+      "full_suite": false,
+      "score": 1641.0,
+      "avg_scene_score": 4102.0,
+      "avg_judge_score": 28.0,
+      "score_breakdown": {
+        "gate": 800,
+        "perf": 600,
+        "orch": 240,
+        "human": 0,
+        "craft": 0,
+        "turing": 0
+      },
+      "peak_decode_tps": null,
+      "wh_per_1m_out": null,
+      "score_per_wh_1m": null,
+      "scenes": [
+        {
+          "id": "r-rain-window",
+          "label": "R1",
+          "completed": true,
+          "passed": true,
+          "score": 4100,
+          "judge_score": 34.5,
+          "judge_model": "opus",
+          "failure_reason": null
+        },
+        {
+          "id": "r-glass-counter",
+          "label": "R2",
+          "completed": true,
+          "passed": true,
+          "score": 4104,
+          "judge_score": 21.5,
           "judge_model": "opus",
           "failure_reason": null
         },
