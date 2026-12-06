@@ -2,7 +2,9 @@
   "schema_version": "1.1",
   "updated_at": "2026-12-06",
   "bot_id": "status-doctor",
-  "display_name": "Status Doctor",
+  "internal_name": "Status Doctor",
+  "display_name": "Doctor",
+  "public_cta": "Ask Doctor",
   "cx_role_spec": "runtime/automagik-cx-role-spec.json",
   "public_rating": {
     "style": "uber_driver_0_to_5",

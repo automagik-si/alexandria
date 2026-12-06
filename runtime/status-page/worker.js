@@ -298,7 +298,7 @@ function reconcileAutoIncident(state, serviceId, nowIso, { consecutiveThreshold 
   if (confirmedDown) {
     if (!openAuto) {
       const msg = svHasOpinion
-        ? `Confirmed from two independent locations (Cloudflare Edge + isolated Status Doctor): ${label} is not responding and we're looking into it now.`
+        ? `Confirmed from two independent checks: ${label} is not responding and we're looking into it now.`
         : `We noticed ${label} stopped responding across multiple checks and we're looking into it now.`;
       state.incidents.unshift({
         id: autoId,
@@ -437,7 +437,7 @@ export function upsertNotice(state, payload, nowIso) {
   const text = String(payload.message || payload.text || "").trim().slice(0, 400);
   if (!text) throw new Error("Notice message is required");
   const tone = ["info", "warn", "good"].includes(payload.tone) ? payload.tone : "info";
-  const author = String(payload.author || "Status Doctor").trim().slice(0, 60);
+  const author = String(payload.author || "Doctor").trim().slice(0, 60);
   const pinned = payload.pinned !== false;
 
   const list = Array.isArray(state.notices) ? state.notices : [];
@@ -800,7 +800,7 @@ export function renderStatusHtml(snapshot) {
   const doctorDrawerBody = snapshot.doctor_embed_url
     ? `<div class="chat-host" id="chat-host" data-embed-url="${escapeHtml(snapshot.doctor_embed_url)}">
         <div class="chat-fallback" id="chat-fallback" hidden>
-          <img src="/assets/triskle-doctor.webp" width="64" height="64" alt="Automagik Status Doctor"/>
+          <img src="/assets/triskle-doctor.webp" width="64" height="64" alt="Automagik Doctor"/>
           <h3>Live chat is momentarily busy</h3>
           <p>${escapeHtml(deterministicSummary)}</p>
         </div>
@@ -810,7 +810,7 @@ export function renderStatusHtml(snapshot) {
           <div class="chat-msg chat-msg-bot">
             <p>${escapeHtml(deterministicSummary)}</p>
             <div class="chat-foot">
-              <span class="chat-meta">${snapshot.doctor_agent_live ? "Status Doctor · Live" : "Live status check"}</span>
+              <span class="chat-meta">${snapshot.doctor_agent_live ? "Doctor · Live" : "Live status check"}</span>
               <div class="chat-fb" data-turn-id="">
                 <span class="fb-label">Was this helpful?</span>
                 <button class="fb-btn" type="button" data-vote="up" aria-label="Yes, helpful">${thumbUpSvg}</button>
@@ -1110,7 +1110,7 @@ export function renderStatusHtml(snapshot) {
     </footer>
   </main>
 
-  <div class="fab-wrap" aria-label="Status Doctor Chat">
+  <div class="fab-wrap" aria-label="Doctor Chat">
     <aside class="p-toast" id="privacy-toast" role="status" aria-label="Privacy and AI notice">
       <div class="p-toast-head">
         <span class="p-toast-title"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Privacy &amp; AI</span>
@@ -1122,13 +1122,13 @@ export function renderStatusHtml(snapshot) {
         <button class="p-toast-ok" id="privacy-ok" type="button">Got it</button>
       </div>
     </aside>
-    <section class="chat-drawer" id="chat-drawer" hidden aria-label="Automagik Status Doctor Chat">
+    <section class="chat-drawer" id="chat-drawer" hidden aria-label="Automagik Doctor Chat">
       <div class="chat-head">
         <div class="chat-head-id">
           <img src="/assets/triskle-doctor.webp" width="34" height="34" alt=""/>
           <div>
             <div class="chat-name-row">
-              <strong>Status Doctor</strong>
+              <strong>Doctor</strong>
               <span class="rating-pill" id="doctor-rating-pill" title="Autonomous support rating (0.0–5.0 from visitor helpfulness votes)">
                 <span class="rating-star" aria-hidden="true">★</span>
                 <span id="doctor-rating-text">${escapeHtml(ratingHeaderText)}</span>
@@ -1143,7 +1143,7 @@ export function renderStatusHtml(snapshot) {
     </section>
     <button class="fab" id="fab-doctor" type="button" aria-expanded="false" aria-controls="chat-drawer">
       <img src="/assets/triskle-doctor.webp" width="40" height="40" alt=""/>
-      <span>Ask Status Doctor</span>
+      <span>Ask Doctor</span>
       <span class="fab-rating" id="fab-rating"${ratingFabText ? "" : " hidden"}>${escapeHtml(ratingFabText)}</span>
       <span class="fab-dot ${snapshot.doctor_agent_live ? "" : "pending"}" aria-hidden="true"></span>
     </button>
@@ -1185,7 +1185,7 @@ export function renderStatusHtml(snapshot) {
       const frame = document.createElement("iframe");
       frame.className = "chat-frame";
       frame.src = src;
-      frame.title = "Automagik Status Doctor Chat";
+      frame.title = "Automagik Doctor Chat";
       frame.allow = "microphone";
       let loaded = false;
       const timer = setTimeout(() => {
@@ -1364,7 +1364,7 @@ export function renderStatusHtml(snapshot) {
         const data = await res.json();
         if (pending) pending.remove();
         if (res.ok && data.reply) {
-          const label = data.source === "isolated_status_doctor" ? "Status Doctor · Live" : "Live status check";
+          const label = data.source === "isolated_status_doctor" ? "Doctor · Live" : "Live status check";
           appendBubble("bot", data.reply, label, data.turn_id || ("turn-" + Date.now()));
           if (data.doctor_rating) updateRatingUi(data.doctor_rating);
           chatHistory.push({ role: "user", content: msg });
@@ -1700,7 +1700,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
       return new Response(JSON.stringify({
         ok: true,
         report_id: report.id,
-        message: "Got it! Status Doctor logged your report and alerted the team.",
+        message: "Got it! Doctor logged your report and alerted the team.",
       }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
     } catch (err) {
       return new Response(JSON.stringify({ error: String(err?.message || "Invalid report") }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
