@@ -55,6 +55,14 @@
               "pt_br_pct": 100.0
             },
             {
+              "quant": "FP8",
+              "kv_quant": "bf16",
+              "thinking": true,
+              "expression_score": 91.5,
+              "forbid_pct": 1.7,
+              "leak_pct": 1.9
+            },
+            {
               "quant": "NVFP4",
               "kv_quant": "bf16",
               "thinking": true,
@@ -114,11 +122,32 @@
           { "model": "Qwen3.8-27B", "provider": "Alibaba / Qwen", "intelligence_index": 20.0, "blended_usd_per_1m": null, "verification_status": "external_aa_unverified_by_alexandria" }
         ],
         "open_aa_mirror": {
-          "status": "in_progress_quantization_curve",
-          "quant_curve_planned_feed": "intelligence-score/quant_benchmarks.json",
+          "status": "live_quantization_curve",
+          "quant_curve_feed": "intelligence-score/quant_benchmarks.json",
           "completed_receipts": [
             {
-              "benchmark": "AIME 2025",
+              "benchmark": "AIME 2025 (32K)",
+              "quant": "FP8 + BF16 KV & UD-IQ4_XS + FP16 KV (tied)",
+              "score_pct": 83.3,
+              "solved": 25,
+              "total": 30
+            },
+            {
+              "benchmark": "IFBench (300/300)",
+              "quant": "NVFP4 + BF16 KV (t=0.0 #1; UD-IQ4_XS FP16 KV 43.0%; Q4_0 KV 38.0% = -5.3pp)",
+              "score_pct": 43.3,
+              "loose_pct": 51.7,
+              "total": 300
+            },
+            {
+              "benchmark": "GPQA-Diamond (16K, creator card 86.9%)",
+              "quant": "NVFP4 + BF16 KV (198/198; 32K retries + FP8 32K 76/88=86.4% in progress)",
+              "score_pct": 77.8,
+              "non_truncated_pct": 92.2,
+              "total": 198
+            },
+            {
+              "benchmark": "AIME 2025 (16K baseline)",
               "quant": "UD-IQ4_XS (4-bit)",
               "gpu_ref": "1× NVIDIA GeForce RTX 5090 32GB",
               "score_pct": 73.3,
@@ -129,9 +158,8 @@
             }
           ],
           "in_progress_suites": [
-            "IFBench (300 strict AI2 instruction-following prompts across 4-bit, FP8, BF16)",
-            "GPQA-Diamond (198 graduate science questions across 4-bit, FP8, BF16)",
-            "AIME 2025 FP8 Native BF16 Vision & BF16 TP=2 runs on 2× NVIDIA RTX PRO 6000 96GB"
+            "GPQA-Diamond 32K FP8 (live 76/88 = 86.4% raw / 89.4% non-truncated) & 4-bit 32K retries",
+            "BF16 TP=2 & Wave 2 Creator Card suites routed through https://llm.automagik.si/v1 (alex-bench-*)"
           ]
         }
       }

@@ -39,6 +39,7 @@ CANONICAL_JSON_FILES = [
     "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
     "intelligence-score/engine-quality-ranking.json",
     "intelligence-score/pillar-receipts.json",
+    "intelligence-score/quant_benchmarks.json",
     "intelligence-score/frontier-landscape.json",
     "intelligence-score/open-benchmarks-platform-spec.json",
     "intelligence-score/alex-bench.json",
@@ -209,6 +210,15 @@ def main() -> int:
             "tools/finops/validate_trace.py",
             "tools/finops/seed_traces_2026_12_05.jsonl",
             "tools/finops/seed_traces_2026_12_06.jsonl",
+        ],
+    )
+    run_step(
+        "Validate benchmark quantization receipts (bench_receipt_v1 anti-contamination & honesty gate)",
+        [
+            sys.executable,
+            "intelligence-score/benchmark_trace_contract.py",
+            "validate",
+            "intelligence-score/quant_benchmarks.json",
         ],
     )
     run_step("Fail-closed public privacy check", [sys.executable, "scripts/privacy-check.py"])

@@ -34,6 +34,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_UNFOLD_RESULTS_URL = "https://raw.githubusercontent.com/weunfold/unfold-bench/main/data/results.json"
 DEFAULT_PILLAR_RECEIPTS = REPO_ROOT / "intelligence-score" / "pillar-receipts.json"
 DEFAULT_FRONTIER_LANDSCAPE = REPO_ROOT / "intelligence-score" / "frontier-landscape.json"
+DEFAULT_QUANT_BENCHMARKS = REPO_ROOT / "intelligence-score" / "quant_benchmarks.json"
 DEFAULT_OUT_JSON = REPO_ROOT / "intelligence-score" / "alex-bench.json"
 DEFAULT_OUT_MD = REPO_ROOT / "intelligence-score" / "ALEX-BENCH.md"
 USER_AGENT = "alexandria-alex-bench/2.0 (+https://github.com/automagik-si/alexandria)"
@@ -176,6 +177,7 @@ def build_alex_bench(
     unfold_data: dict[str, Any] | None = None,
     pillar_receipts: dict[str, Any] | None = None,
     frontier_landscape: dict[str, Any] | None = None,
+    quant_benchmarks: dict[str, Any] | None = None,
     aa_snapshots: dict[str, dict[str, Any]] | None = None,
     unfold_alex_scores: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -361,6 +363,7 @@ def build_alex_bench(
         },
         "models": models_entries,
         "frontier_landscape": frontier_landscape,
+        "quant_benchmarks": quant_benchmarks,
         "in_progress_experiments": [_format_stack(p) for p in partial_runs],
     }
 
@@ -439,6 +442,20 @@ def render_markdown(doc: dict[str, Any]) -> str:
                 f"| {name_str} | {row['provider']} | {open_str} | **{row['aa_intelligence_index_v5_0_2']}** | {io_str} | {bl_str} | {ver_str} |"
             )
 
+    qb = doc.get("quant_benchmarks")
+    if qb and (qb.get("models") or {}):
+        lines.extend(
+            [
+                "",
+                "## Open AA-Mirror Quantization Fidelity Curve (`quant_benchmarks.json`)",
+                "",
+                "- **Trace & Anti-Contamination Policy:** Future benchmark runs route via `https://llm.automagik.si/v1` (`alex-bench-*`) with 100% raw JSONLs archived on sovereign storage; public receipts publish aggregated metrics and SHA-256 hashes only (zero verbatim GPQA/IFBench/AIME prompts in git).",
+            ]
+        )
+        for qmodel, qdoc in qb["models"].items():
+            for finding in qdoc.get("key_findings") or []:
+                lines.append(f"- {finding}")
+
     unfold_up = doc["pillars"]["unfold_bench"]["upstream_summary"]
     for m in doc["models"]:
         cref = m.get("official_model_card_reference")
@@ -499,6 +516,7 @@ def main() -> int:
     ap.add_argument("--ranking-file", type=Path, default=REPO_ROOT / "intelligence-score" / "engine-quality-ranking.json")
     ap.add_argument("--receipts-file", type=Path, default=DEFAULT_PILLAR_RECEIPTS)
     ap.add_argument("--frontier-file", type=Path, default=DEFAULT_FRONTIER_LANDSCAPE)
+    ap.add_argument("--quant-file", type=Path, default=DEFAULT_QUANT_BENCHMARKS)
     ap.add_argument("--unfold-url", default=DEFAULT_UNFOLD_RESULTS_URL)
     ap.add_argument("--unfold-file", type=Path, default=None, help="Optional offline unfold-bench results.json")
     ap.add_argument("--skip-unfold-fetch", action="store_true")
@@ -510,6 +528,7 @@ def main() -> int:
     ranking = json.loads(args.ranking_file.read_text(encoding="utf-8"))
     receipts = json.loads(args.receipts_file.read_text(encoding="utf-8")) if args.receipts_file.is_file() else None
     frontier = json.loads(args.frontier_file.read_text(encoding="utf-8")) if args.frontier_file.is_file() else None
+    quant_bench = json.loads(args.quant_file.read_text(encoding="utf-8")) if args.quant_file.is_file() else None
     unfold: dict[str, Any] | None = None
     if args.unfold_file:
         unfold = json.loads(args.unfold_file.read_text(encoding="utf-8"))
@@ -521,6 +540,7 @@ def main() -> int:
         unfold_data=unfold,
         pillar_receipts=receipts,
         frontier_landscape=frontier,
+        quant_benchmarks=quant_bench,
     )
     args.out_json.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     args.out_md.write_text(render_markdown(doc), encoding="utf-8")
