@@ -164,6 +164,7 @@ class AlexCliTests(unittest.TestCase):
             yml = plan.omp_models_file.read_text(encoding="utf-8")
             self.assertIn("baseUrl: https://llm.automagik.si/v1", yml)
             self.assertIn("apiKey: AUTOMAGIK_LLM_API_KEY", yml)
+            self.assertIn("requiresReasoningContentForToolCalls: true", yml)
             self.assertIn("- id: alex-free", yml)
             # Raw secret must NEVER be written into models.yml
             self.assertNotIn("test-omp-token-9999", yml)

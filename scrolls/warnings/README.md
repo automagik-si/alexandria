@@ -76,3 +76,15 @@ Every entry below was observed firsthand during live Alexandria hardware and rou
 - **Guardrail:**
   1. Enforce **`10 s` `: ping` SSE keepalives** and **schema-valid tool-call delta buffering + `bad_tool_call` contract-violation circuit-breaking** ([`runtime/network-resilience-spec.json`](../../runtime/network-resilience-spec.json)) so degenerate tool loops terminate immediately instead of burning 100 s into a Cloudflare `524`.
   2. Transcode `image/webp` → `image/png` at the gateway (or set `OMP_NO_WEBP=1` in harnesses) before forwarding images to `stb_image`-backed vision workers.
+
+---
+
+### `scroll:warnings/omp-remote-reasoning-replay-lobotomy@1` — `omp` Silently Drops `reasoning_content` on Non-Loopback HTTPS Gateways (46× Reasoning Drop + Prefix-Cache Invalidation!)
+- **Observed (`2026-12-06`, Root-Caused in `@oh-my-pi/pi-catalog/src/compat/resolve.ts`):** Comparing our Wave 1 Realism Mark v2.0 traces revealed why a local loopback (`127.0.0.1`) rig scored `30.40/100` (`5/5 PASS`) while identical `Qwen4-35B-A3B` weights behind our remote HTTPS gateway (`https://llm.automagik.si/v1`) scored `24.80–27.40/100`:
+  - `omp` enables `replayReasoningContent` automatically **only** when `isLocalOpenAICompatBackend === true` (`localhost` / `127.0.0.1`).
+  - On loopback, the agent replayed reasoning across **`433/433` turns (`100%` thinking, `1.07M` reasoning chars)** in `r-rain-window`.
+  - Over remote HTTPS (`https://llm.automagik.si/v1`), `omp` silently stripped `reasoning_content` from assistant history on every turn! Qwen4's chat template then rendered empty `<think></think>` blocks on prior turns, collapsing thinking to **`3.8%–17.3%` of turns** (`6/134`, `11/289`, `31/179` — **`46×` less reasoning!**) **and mutating prior prompt tokens on every turn, invalidating Radix/KV prefix cache hits!**
+- **Verified Fix:** Explicitly set **`requiresReasoningContentForToolCalls: true`** inside `compat:` on every OpenAI-compatible `omp` provider/model config talking to a remote gateway.
+- **Guardrail:**
+  1. Enforced permanently in [`tools/alex-cli/alex_cli/harnesses.py`](../../tools/alex-cli/alex_cli/harnesses.py) (verified by unit test in [`tools/alex-cli/test_alex_cli.py`](../../tools/alex-cli/test_alex_cli.py)) and across all `models/*/client-profiles/omp/models*.yml` templates.
+  2. Never compare loopback vs remote HTTPS agent runs without auditing prior-turn `reasoning_content` replay rates first!

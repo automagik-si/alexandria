@@ -109,6 +109,7 @@ def render_omp_models_yaml(api_base: str = DEFAULT_API_BASE) -> str:
         "    apiKey: AUTOMAGIK_LLM_API_KEY",
         "    compat:",
         "      reasoningContentField: reasoning_content",
+        "      requiresReasoningContentForToolCalls: true",
         "      thinkingFormat: openai",
         "      supportsReasoningEffort: true",
         "      reasoningEffortMap:",

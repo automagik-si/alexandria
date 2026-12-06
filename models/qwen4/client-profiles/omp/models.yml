@@ -16,6 +16,7 @@ providers:
     auth: none
     compat:
       reasoningContentField: reasoning_content
+      requiresReasoningContentForToolCalls: true  # Required whenever baseUrl is non-loopback so omp replays reasoning_content & preserves Radix prefix cache
       thinkingFormat: openai
       supportsReasoningEffort: true
       reasoningEffortMap:

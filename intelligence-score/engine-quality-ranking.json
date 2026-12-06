@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
   "suite": "realism-mark-v2.0",
-  "updated_at_utc": "2026-12-06T05:44:55.669688+00:00",
+  "updated_at_utc": "2026-12-06T07:32:18.543482+00:00",
   "source_leaderboard_url": "https://realism.automagik.si/api/v1/leaderboard?suite=2.0",
   "model_filter": "qwen",
   "knowledge_loop_goal": "Rank every full 5/5 Qwen inference-engine run by Realism Mark v2.0 quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",

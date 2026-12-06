@@ -15,6 +15,8 @@ providers:
         contextWindow: 262144  # Set to 262144 when running the 262k profile
         maxTokens: 65536
         compat:
+          reasoningContentField: reasoning_content
+          requiresReasoningContentForToolCalls: true
           maxTokensField: max_tokens
           supportsStore: false
           supportsDeveloperRole: false

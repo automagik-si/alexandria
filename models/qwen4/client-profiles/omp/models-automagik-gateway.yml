@@ -12,6 +12,7 @@ providers:
     apiKey: AUTOMAGIK_LLM_API_KEY
     compat:
       reasoningContentField: reasoning_content
+      requiresReasoningContentForToolCalls: true  # Required for non-loopback HTTPS gateways so omp replays prior-turn reasoning_content & preserves Radix prefix cache
       thinkingFormat: openai
       supportsReasoningEffort: true
       reasoningEffortMap:
