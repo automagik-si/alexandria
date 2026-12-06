@@ -17,16 +17,77 @@ QUANT_BENCH_PATH = Path(__file__).resolve().parent / "quant_benchmarks.json"
 
 
 class BenchmarkTraceContractTests(unittest.TestCase):
-    def test_committed_quant_benchmarks_passes_contract(self) -> None:
+    def test_committed_quant_benchmarks_passes_contract_and_carries_sha256_digests(self) -> None:
         doc = json.loads(QUANT_BENCH_PATH.read_text(encoding="utf-8"))
         self.assertEqual(btc.validate_quant_benchmarks(doc), [])
+        self.assertEqual(doc["sovereign_archive_receipt"]["archived_jsonl_files"], 32)
+        self.assertEqual(doc["sovereign_archive_receipt"]["archived_requests"], 4674)
         suites = doc["models"]["Qwen/Qwen4-35B-A3B"]["suites"]
+        # Every completed arm carries a verified 64-hex raw_jsonl_sha256 & multi-run stats
+        for sdoc in suites.values():
+            for arm in sdoc["arms"]:
+                self.assertRegex(arm["raw_jsonl_sha256"], r"^[0-9a-f]{64}$")
+                if arm["status"] == "completed":
+                    self.assertGreaterEqual(arm["n_runs"], 1)
         # Verify partial FP8 GPQA arm stays honestly marked in_progress
         fp8_gpqa = [a for a in suites["gpqa_diamond"]["arms"] if a["arm_id"] == "qwen4-fp8-bf16kv-32k"][0]
         self.assertEqual(fp8_gpqa["status"], "in_progress")
         self.assertLess(fp8_gpqa["items_completed"], fp8_gpqa["items_total"])
 
-    def test_rejects_partial_arm_claimed_completed(self) -> None:
+    def test_multi_run_stats_and_direct_vs_gateway_parity(self) -> None:
+        stats = btc.compute_multi_run_stats([40.0, 44.0, 43.0, 42.0, 46.0])
+        self.assertEqual(stats["n_runs"], 5)
+        self.assertEqual(stats["median"], 43.0)
+        self.assertEqual(stats["mean"], 43.0)
+        self.assertEqual(stats["min"], 40.0)
+        self.assertEqual(stats["max"], 46.0)
+
+        arms = [
+            {
+                "weights_quant": "NVFP4",
+                "kv_dtype": "bf16",
+                "max_tokens": 32768,
+                "temperature": 1.0,
+                "status": "completed",
+                "routing_mode": "direct",
+                "median": 83.3,
+            },
+            {
+                "weights_quant": "NVFP4",
+                "kv_dtype": "bf16",
+                "max_tokens": 32768,
+                "temperature": 1.0,
+                "status": "completed",
+                "routing_mode": "llm.automagik.si",
+                "median": 83.0,
+            },
+            {
+                "weights_quant": "FP8",
+                "kv_dtype": "bf16",
+                "max_tokens": 32768,
+                "temperature": 1.0,
+                "status": "completed",
+                "routing_mode": "direct",
+                "median": 86.0,
+            },
+            {
+                "weights_quant": "FP8",
+                "kv_dtype": "bf16",
+                "max_tokens": 32768,
+                "temperature": 1.0,
+                "status": "completed",
+                "routing_mode": "llm.automagik.si",
+                "median": 81.5,
+            },
+        ]
+        pairs = btc.compute_direct_vs_gateway_parity(arms, metric_key="score_pct", max_regression_pp=2.0)
+        by_wq = {p["weights_quant"]: p for p in pairs}
+        self.assertTrue(by_wq["NVFP4"]["parity_pass"])
+        self.assertAlmostEqual(by_wq["NVFP4"]["delta_gateway_minus_direct"], -0.3)
+        self.assertFalse(by_wq["FP8"]["parity_pass"])
+        self.assertAlmostEqual(by_wq["FP8"]["delta_gateway_minus_direct"], -4.5)
+
+    def test_rejects_partial_arm_claimed_completed_and_bad_multi_run_math(self) -> None:
         doc = json.loads(QUANT_BENCH_PATH.read_text(encoding="utf-8"))
         mutated = copy.deepcopy(doc)
         fp8_gpqa = [
@@ -35,8 +96,11 @@ class BenchmarkTraceContractTests(unittest.TestCase):
             if a["arm_id"] == "qwen4-fp8-bf16kv-32k"
         ][0]
         fp8_gpqa["status"] = "completed"
+        ifb0 = mutated["models"]["Qwen/Qwen4-35B-A3B"]["suites"]["ifbench"]["arms"][0]
+        ifb0["median"] = 99.9
         errs = btc.validate_quant_benchmarks(mutated)
         self.assertTrue(any("status='completed' forbidden" in e for e in errs))
+        self.assertTrue(any("median (99.9) outside" in e for e in errs))
 
     def test_rejects_raw_prompt_and_gpqa_canary_leak(self) -> None:
         doc = json.loads(QUANT_BENCH_PATH.read_text(encoding="utf-8"))
@@ -83,7 +147,7 @@ class BenchmarkTraceContractTests(unittest.TestCase):
                 model="Qwen/Qwen4-35B-A3B",
                 quant="FP8",
                 kv_dtype="bf16",
-                routing_mode="llm_gateway",
+                routing_mode="llm.automagik.si",
             )
             serialized = json.dumps(manifest)
             self.assertNotIn("Confidential science question", serialized)

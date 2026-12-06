@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "suite": "realism-mark-v2.0",
-  "updated_at_utc": "2026-12-06T11:16:49.637430+00:00",
+  "updated_at_utc": "2026-12-06T12:00:24.133693+00:00",
   "source_leaderboard_url": "https://realism.automagik.si/api/v1/leaderboard?suite=2.0",
   "model_filter": "qwen",
   "clean_baseline_policy": {
@@ -16,9 +16,96 @@
   },
   "legacy_runs_filtered_out": 0,
   "knowledge_loop_goal": "Rank every clean Full-Think 5/5 Qwen inference-engine run by Realism Mark v2.0 Neon Medium quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
-  "full_runs_count": 1,
-  "partial_runs_count": 4,
+  "full_runs_count": 2,
+  "partial_runs_count": 3,
   "ranked_full_runs": [
+    {
+      "model": "Qwen/Qwen4-35B-A3B",
+      "endpoint_alias": "Qwen/Qwen4-35B-A3B",
+      "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k-vision-loop",
+      "engine": "Strata",
+      "engine_version": "v0.2.28 (evict-fix, STRATA_PIPED_MTP=0)",
+      "gpu": "1× NVIDIA GeForce RTX 5090 32GB",
+      "weights_quant": "UD-IQ4_XS",
+      "kv_quant": "q4_0",
+      "harness": "omp",
+      "effort": "high",
+      "judge_model": "gemini-4-neon-medium",
+      "scenes_completed": 5,
+      "scenes_passed": 5,
+      "scenes_total": 5,
+      "full_suite": true,
+      "score": 4241.0,
+      "avg_scene_score": 4241.0,
+      "avg_judge_score": 41.25,
+      "peak_scene_judge_score": 45.0,
+      "avg_fps": 274.5,
+      "effective_tok_per_s": 272.8,
+      "score_breakdown": {
+        "gate": 2000,
+        "perf": 1500,
+        "orch": 600,
+        "human": 0,
+        "craft": 0,
+        "turing": 0
+      },
+      "peak_decode_tps": null,
+      "wh_per_1m_out": null,
+      "score_per_wh_1m": null,
+      "scenes": [
+        {
+          "id": "r-rain-window",
+          "label": "R1",
+          "completed": true,
+          "passed": true,
+          "score": 4342,
+          "judge_score": 42,
+          "judge_model": "gemini-4-neon-medium",
+          "failure_reason": null
+        },
+        {
+          "id": "r-glass-counter",
+          "label": "R2",
+          "completed": true,
+          "passed": true,
+          "score": 4426,
+          "judge_score": 39,
+          "judge_model": "gemini-4-neon-medium",
+          "failure_reason": null
+        },
+        {
+          "id": "r-wet-lot",
+          "label": "R3",
+          "completed": true,
+          "passed": true,
+          "score": 4238,
+          "judge_score": 45,
+          "judge_model": "gemini-4-neon-medium",
+          "failure_reason": null
+        },
+        {
+          "id": "dusk-regatta",
+          "label": "C1",
+          "completed": true,
+          "passed": true,
+          "score": 4100,
+          "judge_score": 39,
+          "judge_model": "gemini-4-neon-medium",
+          "failure_reason": null
+        },
+        {
+          "id": "last-call",
+          "label": "C2",
+          "completed": true,
+          "passed": true,
+          "score": 4100,
+          "judge_score": null,
+          "judge_model": null,
+          "failure_reason": null
+        }
+      ],
+      "rank": 1
+    },
     {
       "model": "Qwen/Qwen4-35B-A3B",
       "endpoint_alias": "Qwen/Qwen4-35B-A3B",
@@ -104,7 +191,7 @@
           "failure_reason": null
         }
       ],
-      "rank": 1
+      "rank": 2
     }
   ],
   "in_progress_partial_runs": [
@@ -180,92 +267,6 @@
           "score": 0,
           "judge_score": null,
           "judge_model": null,
-          "failure_reason": null
-        },
-        {
-          "id": "last-call",
-          "label": "C2",
-          "completed": false,
-          "passed": false,
-          "score": 0,
-          "judge_score": null,
-          "judge_model": null,
-          "failure_reason": null
-        }
-      ]
-    },
-    {
-      "model": "Qwen/Qwen4-35B-A3B",
-      "endpoint_alias": "Qwen/Qwen4-35B-A3B",
-      "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k-vision-loop",
-      "engine": "Strata",
-      "engine_version": "v0.2.28 (evict-fix, STRATA_PIPED_MTP=0)",
-      "gpu": "1× NVIDIA GeForce RTX 5090 32GB",
-      "weights_quant": "UD-IQ4_XS",
-      "kv_quant": "q4_0",
-      "harness": "omp",
-      "effort": "high",
-      "judge_model": "gemini-4-neon-medium",
-      "scenes_completed": 4,
-      "scenes_passed": 4,
-      "scenes_total": 5,
-      "full_suite": false,
-      "score": 3421.0,
-      "avg_scene_score": 4277.0,
-      "avg_judge_score": 41.25,
-      "peak_scene_judge_score": 45.0,
-      "avg_fps": 269.7,
-      "effective_tok_per_s": 287.8,
-      "score_breakdown": {
-        "gate": 1600,
-        "perf": 1200,
-        "orch": 480,
-        "human": 0,
-        "craft": 0,
-        "turing": 0
-      },
-      "peak_decode_tps": null,
-      "wh_per_1m_out": null,
-      "score_per_wh_1m": null,
-      "scenes": [
-        {
-          "id": "r-rain-window",
-          "label": "R1",
-          "completed": true,
-          "passed": true,
-          "score": 4342,
-          "judge_score": 42,
-          "judge_model": "gemini-4-neon-medium",
-          "failure_reason": null
-        },
-        {
-          "id": "r-glass-counter",
-          "label": "R2",
-          "completed": true,
-          "passed": true,
-          "score": 4426,
-          "judge_score": 39,
-          "judge_model": "gemini-4-neon-medium",
-          "failure_reason": null
-        },
-        {
-          "id": "r-wet-lot",
-          "label": "R3",
-          "completed": true,
-          "passed": true,
-          "score": 4238,
-          "judge_score": 45,
-          "judge_model": "gemini-4-neon-medium",
-          "failure_reason": null
-        },
-        {
-          "id": "dusk-regatta",
-          "label": "C1",
-          "completed": true,
-          "passed": true,
-          "score": 4100,
-          "judge_score": 39,
-          "judge_model": "gemini-4-neon-medium",
           "failure_reason": null
         },
         {
