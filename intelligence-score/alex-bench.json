@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-06T12:02:22.340939+00:00",
+  "updated_at_utc": "2026-12-06T12:44:02.017401+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -625,8 +625,8 @@
           "input": 2.0,
           "output": 10.0,
           "blended_3_to_1": 4.0,
-          "cache_read": 0.2,
-          "notes": "Standard API baseline rate."
+          "cache_read": 0.1,
+          "notes": "Standard API baseline rate (0.05x cache read = $0.10/1M)."
         },
         "verification_status": "external_aa_unverified_by_alexandria",
         "alexandria_audit_status": "candidate_for_future_independent_audit",
@@ -765,12 +765,12 @@
         "tier": "alex_served_open_weight",
         "is_alex_served": true,
         "aa_intelligence_index_v5_0_2": 25.0,
-        "aa_score_note": "Xhigh on AA v5.0.2 · Plus Alexandria-verified 3/3 Alex-Bench 52.8/100 (Realism Mark 41.1, Unfold 92.3, AIME 2025 73.3%)",
+        "aa_score_note": "Xhigh on AA v5.0.2 · Plus Alexandria-verified 3/3 Alex-Bench 52.85/100 (Realism Mark 41.25 #1 on 1x RTX 5090, Unfold 92.3, AIME 2025 32K 83.3%)",
         "pricing_usd_per_1m": {
-          "input": 0.156,
-          "output": 0.126,
-          "blended_3_to_1": 0.148,
-          "cache_read": 0.016,
+          "input": 0.1561,
+          "output": 0.1255,
+          "blended_3_to_1": 0.1485,
+          "cache_read": 0.0156,
           "notes": "Fair Economics paid tier (`alex-eco` / `alex`); $0.00 on `alex-free` idle capacity; self-hostable on 1x GPU."
         },
         "verification_status": "alexandria_verified",

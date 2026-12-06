@@ -93,6 +93,12 @@ class AlexBenchTests(unittest.TestCase):
         ):
             self.assertIn(req_id, fl_models)
         self.assertEqual(fl_models["alex-qwen4-35b-a3b"]["verification_status"], "alexandria_verified")
+        self.assertEqual(fl_models["claude-sonnet-5.5"]["pricing_usd_per_1m"]["cache_read"], 0.1)
+        for row in doc["frontier_landscape"]["models"]:
+            p = row.get("pricing_usd_per_1m")
+            if p and p.get("input") is not None and p.get("output") is not None:
+                expected_3_to_1 = (3.0 * float(p["input"]) + float(p["output"])) / 4.0
+                self.assertAlmostEqual(float(p["blended_3_to_1"]), expected_3_to_1, places=3)
         self.assertEqual(fl_models["claude-opus-5.5"]["verification_status"], "external_aa_unverified_by_alexandria")
         self.assertEqual(fl_models["gemini-4-hydrogen"]["aa_intelligence_index_v5_0_2"], 54.0)
 
