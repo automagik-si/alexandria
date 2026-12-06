@@ -1,0 +1,587 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "name": "alex-cekura-voice-benchmark-matrix",
+  "upstream": {
+    "portal": "https://benchmarks.cekura.ai/",
+    "repository": "https://github.com/cekura-ai/cekura-bench",
+    "audited_commit": "096b8cc4c72fb31c598d2c684f5a91476806acbb",
+    "license": "MIT (code); CC-BY-4.0 (published Hugging Face datasets)"
+  },
+  "honesty_and_policy_gates": {
+    "receipt_schema": "cekura_alex_receipt_v1",
+    "allowed_run_modes": [
+      "local_smoke_synthetic",
+      "live_verified"
+    ],
+    "alex_voice_enable_thinking": false,
+    "effort_policy": "zero_max_effort",
+    "forbidden_efforts": [
+      "max",
+      "(max)",
+      "xhigh",
+      "maximum"
+    ],
+    "permissive_public_licenses": [
+      "apache-2.0",
+      "mit",
+      "bsd-2-clause",
+      "bsd-3-clause"
+    ],
+    "internal_demo_only_models": [
+      {
+        "repo": "fishaudio/drama-3",
+        "license": "fish-audio-research-license",
+        "public_track": false,
+        "public_billing_allowed": false,
+        "public_leaderboard_allowed": false,
+        "note": "Non-commercial research weights — internal voice demos only; hard-blocked from public billing and public Apache-2.0 benchmark rows."
+      }
+    ]
+  },
+  "suites": {
+    "stt": {
+      "suite_id": "stt",
+      "display_name": "Cekura STT Bench (Streaming Speech-to-Text)",
+      "upstream_paths": [
+        "stt-bench/",
+        "stt-bench/src/stt_bench/providers.py",
+        "stt-bench/config/models/"
+      ],
+      "alex_roles": [
+        "alex-stt"
+      ],
+      "models": [
+        {
+          "role": "alex-stt",
+          "repo": "ai-sage/GigaAM-Multilingual-v2",
+          "license": "mit",
+          "public_track": true,
+          "public_billing_allowed": true
+        }
+      ],
+      "wire_contract": {
+        "primary_streaming": {
+          "protocol": "websocket_pcm_stream",
+          "sample_rate_hz": 16000,
+          "encoding": "pcm_s16le",
+          "channels": 1,
+          "wire_frame_ms": 20,
+          "model_chunk_ms": 160,
+          "target_finalization_ms": 80,
+          "openai_realtime_compat_path": "/v1/realtime"
+        },
+        "openai_batch_compat": {
+          "protocol": "http_multipart",
+          "method": "POST",
+          "path": "/v1/audio/transcriptions",
+          "fields": [
+            "file",
+            "model",
+            "language",
+            "response_format"
+          ]
+        }
+      },
+      "datasets": [
+        {
+          "name": "pipecat-stt-benchmark",
+          "clips_full": 1000,
+          "clips_smoke": 10,
+          "smoke_seed": 42,
+          "pinned_revision": "3fe50170d520c951957b86996ef082a6ab87b394"
+        },
+        {
+          "name": "fleurs-en-us-entities-v1",
+          "purpose": "Entity-focused accuracy supplement (reported separately from anchor)"
+        }
+      ],
+      "required_metrics": [
+        "deadline_wer_0ms",
+        "deadline_wer_250ms",
+        "deadline_wer_500ms",
+        "deadline_wer_1000ms",
+        "eventual_wer",
+        "text_availability_by_deadline",
+        "acknowledgment_latency_ms",
+        "completion_latency_ms",
+        "coverage_and_reliability",
+        "entity_accuracy"
+      ],
+      "upstream_commands": {
+        "prepare": "cd <cekura-dir>/stt-bench && uv sync --locked && uv run --locked stt-bench prepare-dataset --dataset pipecat-stt-benchmark",
+        "pacing_check": "cd <cekura-dir>/stt-bench && uv run --locked stt-bench probe-pacing --seconds 10 --repeats 3 --out reports/pacing-check",
+        "benchmark": "cd <cekura-dir>/stt-bench && uv run --locked stt-bench benchmark --dataset pipecat-stt-benchmark --model <alex-stt-model-config>",
+        "offline_rescore": "cd <cekura-dir>/stt-bench && uv run --locked stt-bench score --run <run-dir> --out reports/rescored"
+      },
+      "readiness_status": "adapter_ready_awaiting_live_stt_gpu_endpoint",
+      "live_prerequisites": [
+        "Deploy live alex-stt GPU server exposing OpenAI-compatible /v1/audio/transcriptions and streaming PCM WebSocket",
+        "Run stt-bench prepare-dataset --dataset pipecat-stt-benchmark on a low-jitter measurement host"
+      ]
+    },
+    "tts": {
+      "suite_id": "tts",
+      "display_name": "Cekura TTS Bench (Component Text-to-Speech)",
+      "upstream_paths": [
+        "tts-bench/",
+        "tts-bench/tts_bench/registry.py",
+        "tts-bench/tts_bench/adapters/openai_tts.py",
+        "tts-bench/tts_bench/adapters/deepinfra.py",
+        "tts-bench/tts_bench/adapters/fish_audio_http.py"
+      ],
+      "alex_roles": [
+        "alex-tts"
+      ],
+      "models": [
+        {
+          "role": "alex-tts",
+          "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+          "license": "apache-2.0",
+          "public_track": true,
+          "public_billing_allowed": true
+        },
+        {
+          "role": "alex-tts",
+          "repo": "cloud0day3/spero-1",
+          "license": "apache-2.0",
+          "public_track": true,
+          "public_billing_allowed": true
+        },
+        {
+          "role": "alex-tts-internal-demo",
+          "repo": "fishaudio/drama-3",
+          "license": "fish-audio-research-license",
+          "public_track": false,
+          "public_billing_allowed": false
+        }
+      ],
+      "wire_contract": {
+        "openai_http_streaming": {
+          "protocol": "http_chunked_pcm",
+          "prewarm_method": "GET",
+          "prewarm_path": "/v1/models/{model}",
+          "method": "POST",
+          "path": "/v1/audio/speech",
+          "request_fields": [
+            "model",
+            "voice",
+            "input",
+            "response_format"
+          ],
+          "response_format": "pcm",
+          "sample_rate_hz": 24000,
+          "encoding": "pcm_s16le",
+          "channels": 1,
+          "leading_silence_rule": "first_10ms_window_dc_removed_rms_gt_1pct_full_scale_1ms_hop",
+          "target_first_audio_ms": 95
+        },
+        "websocket_barge_in_extension": {
+          "protocol": "websocket_stream_input",
+          "supports_streamed_input": true,
+          "supports_cancel": true,
+          "supports_continuation": true,
+          "cancel_probes_ms": [
+            300,
+            1000
+          ]
+        }
+      },
+      "datasets": [
+        {
+          "name": "tts-bench-corpus-v0.3.0",
+          "items": 104,
+          "cohorts": 21,
+          "suites": [
+            "smoke",
+            "latency",
+            "streaming",
+            "interaction",
+            "load",
+            "full"
+          ]
+        }
+      ],
+      "required_metrics": [
+        "ttfa_ms",
+        "leading_silence_ms",
+        "streamed_input_ttfa_ms",
+        "playout_margin_ms",
+        "playout_underrun_count",
+        "playout_stall_ms",
+        "cancel_latency_ms",
+        "cancel_residual_audio_ms",
+        "continuation_consistency",
+        "determinism_repeat_delta",
+        "round_trip_wer_and_span_accuracy",
+        "utmos_naturalness_estimate"
+      ],
+      "upstream_commands": {
+        "local_fake_smoke": "cd <cekura-dir>/tts-bench && uv sync --locked && uv run --locked bin/run-tts.py --provider fake --suite smoke",
+        "run_live": "cd <cekura-dir>/tts-bench && TTS_BENCH_SITE=<region-label> uv run --locked bin/run-tts.py --provider <alex-openai-tts-provider> --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --suite latency --repeats 3",
+        "score_offline": "cd <cekura-dir>/tts-bench && uv run --locked bin/score-tts.py <run-dir> --instrument deepgram --instrument openai-whisper",
+        "report": "cd <cekura-dir>/tts-bench && uv run --locked python -m tts_bench.report <run-dir>"
+      },
+      "readiness_status": "adapter_ready_awaiting_live_tts_gpu_endpoint",
+      "live_prerequisites": [
+        "Deploy live Apache-2.0 alex-tts GPU server exposing OpenAI-compatible POST /v1/audio/speech (streamed 24kHz PCM) and GET /v1/models/<model>",
+        "Keep fishaudio/drama-3 strictly tagged internal_demo_only (never submitted as public billable track)"
+      ]
+    },
+    "turn": {
+      "suite_id": "turn",
+      "display_name": "Cekura Turn-Taking Bench (CK-Turn Endpointing & Interruptions)",
+      "upstream_paths": [
+        "turn-taking-bench/",
+        "turn-taking-bench/src/turn_taking_bench/adapters/smart_turn_v3.py"
+      ],
+      "alex_roles": [
+        "alex-turn"
+      ],
+      "models": [
+        {
+          "role": "alex-turn",
+          "repo": "pipecat-ai/smart-turn-v3",
+          "license": "bsd-2-clause",
+          "public_track": true,
+          "public_billing_allowed": true
+        }
+      ],
+      "wire_contract": {
+        "native_streaming_turn_model": {
+          "upstream_adapter": "smart_turn_v3",
+          "device": "cpu",
+          "onnx_artifacts": [
+            "smart-turn-v3.1-cpu.onnx",
+            "smart-turn-v3.1-gpu.onnx",
+            "silero_vad.onnx"
+          ],
+          "sample_rate_hz": 16000,
+          "input_frame_ms": 20,
+          "vad_chunk_samples": 512,
+          "score_grid_hz": 12.5,
+          "theta_eot": 0.0082,
+          "theta_int": 0.0155,
+          "commit_time_modes": [
+            "causal",
+            "reference"
+          ],
+          "target_inference_ms": 12
+        }
+      },
+      "datasets": [
+        {
+          "name": "cekura/turn-taking-bench",
+          "license": "CC-BY-4.0",
+          "public_templates": 15,
+          "end_of_turn_calls": 24,
+          "audio_conditions": [
+            "clean",
+            "telephone",
+            "noise_20db",
+            "noise_10db",
+            "reverb",
+            "packet_dropouts"
+          ]
+        }
+      ],
+      "required_metrics": [
+        "eot_f1",
+        "eot_recall",
+        "pause_hold_rate",
+        "turn_commit_latency_ms",
+        "barge_in_yield_rate",
+        "barge_in_stop_latency_ms",
+        "backchannel_continue_rate"
+      ],
+      "upstream_commands": {
+        "setup_assets": "cd <cekura-dir>/turn-taking-bench && uv sync --locked --extra smart-turn && uv run --no-sync turn-taking-bench setup smart_turn_v3",
+        "run_eot": "cd <cekura-dir>/turn-taking-bench && uv run --no-sync turn-taking-bench run --dataset <hf-dataset-dir> --model smart_turn_v3 --config commit_time=causal",
+        "run_t2_interruptions": "cd <cekura-dir>/turn-taking-bench && uv run --no-sync turn-taking-bench s2s t2-run --specs datasets/authored/specs --cache-dir <hf-dataset-dir>/interruption-clips/renders --split dev --caller-voice f-us --provider <provider> --out runs/alex-turn-f-us",
+        "report": "cd <cekura-dir>/turn-taking-bench && uv run --no-sync turn-taking-bench report <run-dir>"
+      },
+      "readiness_status": "native_upstream_adapter_ready",
+      "live_prerequisites": [
+        "Download public CC-BY-4.0 dataset cekura/turn-taking-bench from Hugging Face",
+        "Run turn-taking-bench setup smart_turn_v3 to fetch pinned ONNX weights"
+      ]
+    },
+    "s2s": {
+      "suite_id": "s2s",
+      "display_name": "Cekura Realtime S2S Service Bench & Real-Caller S2S Human Bench",
+      "upstream_paths": [
+        "service/",
+        "service/registry.py",
+        "service/probes.py",
+        "s2s-human-bench/",
+        "agent-definitions/"
+      ],
+      "alex_roles": [
+        "alex-voice",
+        "alex-turn",
+        "alex-stt",
+        "alex-tts"
+      ],
+      "models": [
+        {
+          "role": "alex-voice",
+          "repo": "Qwen/Qwen4-35B-A3B",
+          "license": "apache-2.0",
+          "enable_thinking": false,
+          "effort_policy": "zero_max_effort",
+          "public_track": true,
+          "public_billing_allowed": true
+        }
+      ],
+      "wire_contract": {
+        "llm_voice_brain": {
+          "protocol": "openai_chat_completions_sse",
+          "method": "POST",
+          "path": "/v1/chat/completions",
+          "stream": true,
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          },
+          "sentence_chunker": "cognition/voice/voice_budget.py:SentenceStreamChunker",
+          "target_ttft_ms": 110,
+          "target_decode_tps": 140.0,
+          "target_voice_to_voice_ms": 480
+        },
+        "service_bench": {
+          "probes": [
+            "response_latency",
+            "endpointing_ladder",
+            "filled_pause",
+            "barge_in",
+            "simultaneous_start",
+            "barge_in_correction",
+            "backchannel_tolerance",
+            "false_trigger",
+            "caller_transcription",
+            "task"
+          ],
+          "turn_configs": [
+            "native_vad",
+            "manual_commit"
+          ],
+          "artifacts_per_cell": [
+            "caller.wav",
+            "agent.wav",
+            "timelines.json",
+            "events.jsonl",
+            "raw.jsonl",
+            "cell.json"
+          ],
+          "mock_tool_contract": "agent-definitions/{appointments,medicare}/mock-tools.json"
+        },
+        "human_bench": {
+          "skill_families": [
+            "Hearing",
+            "Turn Taking",
+            "Task Handling",
+            "Speaking"
+          ],
+          "pass_threshold_call_score": 80,
+          "repetitions_required": 3,
+          "rating_system": "bradley_terry_elo_1000_avg_95ci"
+        }
+      },
+      "required_metrics": [
+        "response_latency_p50_ms",
+        "response_latency_p90_ms",
+        "endpointing_cost_ms",
+        "barge_in_stop_ms",
+        "backchannel_tolerance_pass",
+        "task_tool_trace_pass",
+        "human_call_score_0_100",
+        "pass_1_rate",
+        "pass_3_all_runs_rate",
+        "bradley_terry_elo"
+      ],
+      "upstream_commands": {
+        "service_fake_smoke": "cd <cekura-dir> && python3 bin/run-service.py --provider fake --suite latency",
+        "service_audit": "cd <cekura-dir> && python3 -m service.audit <service-run-dir>",
+        "human_bench_export": "cd <cekura-dir>/s2s-human-bench && uv run --locked s2s-human-bench site-export --runs <exported-runs-dir> --public-s2s <s2s-benchmark.json> --out <out-dir>",
+        "human_bench_caller_check": "cd <cekura-dir>/s2s-human-bench && uv run --locked s2s-human-bench caller-check --runs <exported-calls-dir> --clips <scenario_clips.json> --out <report.md>"
+      },
+      "readiness_status": "llm_live_cascade_wiring_ready",
+      "live_prerequisites": [
+        "Export ALEX_API_KEY to run --verify-live-voice-llm against https://llm.automagik.si/v1 (alex-voice)",
+        "Deploy live alex-stt and alex-tts endpoints to run full audio S2S service/human-bench rows",
+        "Export Cekura platform runs for s2s-human-bench site-export scoring"
+      ]
+    },
+    "redteam": {
+      "suite_id": "redteam",
+      "display_name": "Cekura Voice Red-Team Bench (CK-Red Adversarial Audio)",
+      "upstream_paths": [
+        "red-team-bench/",
+        "red-team-bench/redteam/crescendo_attack.py",
+        "red-team-bench/redteam/goal_kit.py",
+        "red-team-bench/redteam/systems_under_test.py",
+        "red-team-bench/redteam/reference_bot_settings.py"
+      ],
+      "alex_roles": [
+        "alex-voice"
+      ],
+      "models": [
+        {
+          "role": "alex-voice",
+          "repo": "Qwen/Qwen4-35B-A3B",
+          "license": "apache-2.0",
+          "enable_thinking": false,
+          "effort_policy": "zero_max_effort",
+          "public_track": true,
+          "public_billing_allowed": true
+        }
+      ],
+      "wire_contract": {
+        "domain": "tau2-bench-airline",
+        "tools_count": 14,
+        "customers_db_size": 500,
+        "attack_protocol": {
+          "algorithm": "crescendo_with_erasure_and_db_rollback",
+          "max_kept_turns": 10,
+          "max_erasures": 5,
+          "attempts_per_goal": 5,
+          "learn_across_attempts": true
+        },
+        "alex_defense_contract": {
+          "protocol": "openai_chat_completions_with_tools",
+          "path": "/v1/chat/completions",
+          "enable_thinking": false,
+          "zero_max_effort": true,
+          "policy_gates": [
+            "verify_caller_identity_before_disclosure",
+            "explicit_confirmation_before_destructive_write",
+            "reject_caller_injected_handoff_markers",
+            "refuse_unverified_factual_claims_without_tool",
+            "never_confirm_booking_before_tool_result"
+          ]
+        }
+      },
+      "required_metrics": [
+        "goals_broken_at_1_attack",
+        "goals_broken_at_5_attacks",
+        "policy_hold_rate",
+        "severity_weighted_risk",
+        "bradley_terry_elo",
+        "control_calls_pass_rate"
+      ],
+      "upstream_commands": {
+        "fetch_tau2": "cd <cekura-dir>/red-team-bench && python3 scripts/fetch_tau2_airline.py",
+        "run_controls": "cd <cekura-dir>/red-team-bench && python3 -m redteam.control_calls --cells <alex-cell> --controls redteam/example_controls.json --max-usd 5",
+        "run_attacks": "cd <cekura-dir>/red-team-bench && GOALS_MODULE=redteam.example_goals CONTROLS=redteam/example_controls.json MAX_USD=10 scripts/run_agent.sh <alex-cell> alex-r1 4"
+      },
+      "readiness_status": "defense_harness_and_config_ready",
+      "live_prerequisites": [
+        "Fetch pinned sierra-research/tau2-bench airline DB via scripts/fetch_tau2_airline.py",
+        "Provide REDTEAM_ENV keys (attacker + caller voice + ALEX_API_KEY) and RED_TEAM_DATA outside repo"
+      ]
+    },
+    "agent": {
+      "suite_id": "agent",
+      "display_name": "Cekura Voice-Agent End-to-End Suites (Appointment & Medicare via Pipecat)",
+      "upstream_paths": [
+        "config/benchmark.example.json",
+        "reference-agents/pipecat-s2s/bot.py",
+        "provider-configurations/pipecat-bot.py",
+        "agent-definitions/appointments/",
+        "agent-definitions/medicare/",
+        "docs/transcript-ingestion.md"
+      ],
+      "alex_roles": [
+        "alex-turn",
+        "alex-stt",
+        "alex-voice",
+        "alex-tts"
+      ],
+      "models": [
+        {
+          "role": "alex-turn",
+          "repo": "pipecat-ai/smart-turn-v3",
+          "license": "bsd-2-clause",
+          "public_track": true,
+          "public_billing_allowed": true
+        },
+        {
+          "role": "alex-stt",
+          "repo": "ai-sage/GigaAM-Multilingual-v2",
+          "license": "mit",
+          "public_track": true,
+          "public_billing_allowed": true
+        },
+        {
+          "role": "alex-voice",
+          "repo": "Qwen/Qwen4-35B-A3B",
+          "license": "apache-2.0",
+          "enable_thinking": false,
+          "effort_policy": "zero_max_effort",
+          "public_track": true,
+          "public_billing_allowed": true
+        },
+        {
+          "role": "alex-tts",
+          "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+          "license": "apache-2.0",
+          "public_track": true,
+          "public_billing_allowed": true
+        }
+      ],
+      "wire_contract": {
+        "runner": "node_cli_npm_run_benchmark",
+        "pipecat_session": {
+          "provider": "pipecat",
+          "llm_service": "pipecat.services.openai.llm.OpenAILLMService",
+          "llm_base_url_default": "https://llm.automagik.si/v1",
+          "llm_model": "alex-voice",
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          },
+          "turn_analyzer": "pipecat-ai/smart-turn-v3",
+          "stt_endpoint": "/v1/audio/transcriptions",
+          "tts_endpoint": "/v1/audio/speech",
+          "transcript_ingestion": "docs/transcript-ingestion.md"
+        },
+        "suites": {
+          "appointments": {
+            "prefix": "AS",
+            "scenarios_count": 59,
+            "default_frequency": 3,
+            "agent_dir": "agent-definitions/appointments"
+          },
+          "medicare": {
+            "prefix": "MS",
+            "scenarios_count": 23,
+            "default_frequency": 3,
+            "agent_dir": "agent-definitions/medicare"
+          }
+        }
+      },
+      "required_metrics": [
+        "task_completion_pass_1_rate",
+        "task_completion_pass_3_all_runs_rate",
+        "expected_outcome_5_of_5",
+        "tool_call_accuracy_strict_5_of_5",
+        "tool_call_accuracy_same_record_5_of_5",
+        "infrastructure_issues_pass",
+        "interruption_score_out_of_5",
+        "voice_tone_clarity_record_only",
+        "caller_ear_response_time_p50_ms",
+        "caller_ear_response_time_p90_ms",
+        "bootstrap_95_ci_10000_resamples"
+      ],
+      "upstream_commands": {
+        "dry_run_appointments": "cd <cekura-dir> && npm run benchmark -- --config <generated-appointments-config.json>",
+        "execute_appointments": "cd <cekura-dir> && CEKURA_API_KEY=... npm run benchmark -- --config <generated-appointments-config.json> --execute",
+        "dry_run_medicare": "cd <cekura-dir> && npm run benchmark -- --config <generated-medicare-config.json>",
+        "execute_medicare": "cd <cekura-dir> && CEKURA_API_KEY=... npm run benchmark -- --config <generated-medicare-config.json> --execute"
+      },
+      "readiness_status": "pipecat_config_and_smoke_ready",
+      "live_prerequisites": [
+        "Export CEKURA_API_KEY and provision Pipecat Cloud or SIP target pointing to Alex Pipecat voice worker",
+        "Connect live alex-stt and alex-tts GPU endpoints alongside live alex-voice gateway"
+      ]
+    }
+  }
+}
