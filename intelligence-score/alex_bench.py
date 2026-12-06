@@ -33,6 +33,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_UNFOLD_RESULTS_URL = "https://raw.githubusercontent.com/weunfold/unfold-bench/main/data/results.json"
 DEFAULT_PILLAR_RECEIPTS = REPO_ROOT / "intelligence-score" / "pillar-receipts.json"
+DEFAULT_FRONTIER_LANDSCAPE = REPO_ROOT / "intelligence-score" / "frontier-landscape.json"
 DEFAULT_OUT_JSON = REPO_ROOT / "intelligence-score" / "alex-bench.json"
 DEFAULT_OUT_MD = REPO_ROOT / "intelligence-score" / "ALEX-BENCH.md"
 USER_AGENT = "alexandria-alex-bench/2.0 (+https://github.com/automagik-si/alexandria)"
@@ -174,6 +175,7 @@ def build_alex_bench(
     engine_ranking: dict[str, Any],
     unfold_data: dict[str, Any] | None = None,
     pillar_receipts: dict[str, Any] | None = None,
+    frontier_landscape: dict[str, Any] | None = None,
     aa_snapshots: dict[str, dict[str, Any]] | None = None,
     unfold_alex_scores: dict[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -358,6 +360,7 @@ def build_alex_bench(
             },
         },
         "models": models_entries,
+        "frontier_landscape": frontier_landscape,
         "in_progress_experiments": [_format_stack(p) for p in partial_runs],
     }
 
@@ -410,6 +413,31 @@ def render_markdown(doc: dict[str, Any]) -> str:
             aa_str = f"`{aa['status']}`"
         comp_str = f"**{m['alex_bench_mean_100']}** ({m['alex_bench_sum_300']}/300)" if m["alex_bench_mean_100"] is not None else "— *(awaiting clean 5/5 Pillar I)*"
         lines.append(f"| `{m['model']}` | `{m['pillars_complete']}` | {rm_str} | {ub_str} | {aa_str} | {comp_str} |")
+
+    fl = doc.get("frontier_landscape")
+    if fl and fl.get("models"):
+        lines.extend(
+            [
+                "",
+                "## Frontier Landscape — Where Alex Sits (AA v5.0.2 + Official Pricing)",
+                "",
+                f"- **Transparency Rule:** {fl['purpose']}",
+                "- **Easy to extend:** Edit [`frontier-landscape.json`](frontier-landscape.json) to add any model of interest in the middle of the frontier.",
+                "",
+                "| Model | Provider | Open? | AA Index v5.0.2 | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |",
+                "|---|---|---|---:|---:|---:|---|",
+            ]
+        )
+        for row in fl["models"]:
+            p = row.get("pricing_usd_per_1m") or {}
+            io_str = f"${p['input']:.3g} / ${p['output']:.3g}" if p.get("input") is not None else "—"
+            bl_str = f"**${p['blended_3_to_1']:.3g}**" if p.get("blended_3_to_1") is not None else "—"
+            open_str = "Apache 2.0" if row.get("license") == "apache-2.0" else ("Open" if row.get("open_weights") else "Closed")
+            ver_str = "**Alexandria Verified ✓**" if row.get("verification_status") == "alexandria_verified" else "AA + Official *(unverified by Alexandria)*"
+            name_str = f"**{row['model']}**" if row.get("is_alex_served") else row["model"]
+            lines.append(
+                f"| {name_str} | {row['provider']} | {open_str} | **{row['aa_intelligence_index_v5_0_2']}** | {io_str} | {bl_str} | {ver_str} |"
+            )
 
     unfold_up = doc["pillars"]["unfold_bench"]["upstream_summary"]
     for m in doc["models"]:
@@ -470,6 +498,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--ranking-file", type=Path, default=REPO_ROOT / "intelligence-score" / "engine-quality-ranking.json")
     ap.add_argument("--receipts-file", type=Path, default=DEFAULT_PILLAR_RECEIPTS)
+    ap.add_argument("--frontier-file", type=Path, default=DEFAULT_FRONTIER_LANDSCAPE)
     ap.add_argument("--unfold-url", default=DEFAULT_UNFOLD_RESULTS_URL)
     ap.add_argument("--unfold-file", type=Path, default=None, help="Optional offline unfold-bench results.json")
     ap.add_argument("--skip-unfold-fetch", action="store_true")
@@ -480,13 +509,19 @@ def main() -> int:
 
     ranking = json.loads(args.ranking_file.read_text(encoding="utf-8"))
     receipts = json.loads(args.receipts_file.read_text(encoding="utf-8")) if args.receipts_file.is_file() else None
+    frontier = json.loads(args.frontier_file.read_text(encoding="utf-8")) if args.frontier_file.is_file() else None
     unfold: dict[str, Any] | None = None
     if args.unfold_file:
         unfold = json.loads(args.unfold_file.read_text(encoding="utf-8"))
     elif not args.skip_unfold_fetch:
         unfold = fetch_json(args.unfold_url, ipv4=args.ipv4)
 
-    doc = build_alex_bench(engine_ranking=ranking, unfold_data=unfold, pillar_receipts=receipts)
+    doc = build_alex_bench(
+        engine_ranking=ranking,
+        unfold_data=unfold,
+        pillar_receipts=receipts,
+        frontier_landscape=frontier,
+    )
     args.out_json.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     args.out_md.write_text(render_markdown(doc), encoding="utf-8")
     print(f"Wrote {args.out_json} & {args.out_md} ({len(doc['models'])} models, 3 pillars)")

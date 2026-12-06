@@ -103,14 +103,15 @@
         "intelligence_index": 25.0,
         "source_url": "https://artificialanalysis.ai/",
         "reference_peers": [
-          {
-            "model": "Qwen4 Max",
-            "intelligence_index": 43.0
-          },
-          {
-            "model": "Qwen3.8-27B",
-            "intelligence_index": 20.0
-          }
+          { "model": "Claude Opus 5.5 (Max)", "provider": "Anthropic", "intelligence_index": 58.0, "blended_usd_per_1m": 8.0, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "GPT-6.2 Sol (Max)", "provider": "OpenAI", "intelligence_index": 57.0, "blended_usd_per_1m": 4.0, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "Claude Sonnet 5.5", "provider": "Anthropic", "intelligence_index": 55.0, "blended_usd_per_1m": 4.0, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "Gemini 4 Hydrogen (Cheapest Gemini 4)", "provider": "Google", "intelligence_index": 54.0, "blended_usd_per_1m": 3.0, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "Qwen4 Max", "provider": "Alibaba / Qwen", "intelligence_index": 43.0, "blended_usd_per_1m": 2.25, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "Claude Haiku 5.5", "provider": "Anthropic", "intelligence_index": 37.0, "blended_usd_per_1m": 0.2, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "DeepSeek V4.1 Flash (Max)", "provider": "DeepSeek", "intelligence_index": 32.0, "blended_usd_per_1m": 0.525, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "GPT-6 Luna (Max)", "provider": "OpenAI", "intelligence_index": 28.0, "blended_usd_per_1m": 0.2, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "Qwen3.8-27B", "provider": "Alibaba / Qwen", "intelligence_index": 20.0, "blended_usd_per_1m": null, "verification_status": "external_aa_unverified_by_alexandria" }
         ],
         "open_aa_mirror": {
           "status": "in_progress_quantization_curve",

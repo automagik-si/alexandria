@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-06T11:16:50.003266+00:00",
+  "updated_at_utc": "2026-12-06T11:33:11.372160+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -443,12 +443,67 @@
           "snapshot_date": "2026-12-06",
           "reference_peers": [
             {
+              "model": "Claude Opus 5.5 (Max)",
+              "provider": "Anthropic",
+              "intelligence_index": 58.0,
+              "blended_usd_per_1m": 8.0,
+              "verification_status": "external_aa_unverified_by_alexandria"
+            },
+            {
+              "model": "GPT-6.2 Sol (Max)",
+              "provider": "OpenAI",
+              "intelligence_index": 57.0,
+              "blended_usd_per_1m": 4.0,
+              "verification_status": "external_aa_unverified_by_alexandria"
+            },
+            {
+              "model": "Claude Sonnet 5.5",
+              "provider": "Anthropic",
+              "intelligence_index": 55.0,
+              "blended_usd_per_1m": 4.0,
+              "verification_status": "external_aa_unverified_by_alexandria"
+            },
+            {
+              "model": "Gemini 4 Hydrogen (Cheapest Gemini 4)",
+              "provider": "Google",
+              "intelligence_index": 54.0,
+              "blended_usd_per_1m": 3.0,
+              "verification_status": "external_aa_unverified_by_alexandria"
+            },
+            {
               "model": "Qwen4 Max",
-              "intelligence_index": 43.0
+              "provider": "Alibaba / Qwen",
+              "intelligence_index": 43.0,
+              "blended_usd_per_1m": 2.25,
+              "verification_status": "external_aa_unverified_by_alexandria"
+            },
+            {
+              "model": "Claude Haiku 5.5",
+              "provider": "Anthropic",
+              "intelligence_index": 37.0,
+              "blended_usd_per_1m": 0.2,
+              "verification_status": "external_aa_unverified_by_alexandria"
+            },
+            {
+              "model": "DeepSeek V4.1 Flash (Max)",
+              "provider": "DeepSeek",
+              "intelligence_index": 32.0,
+              "blended_usd_per_1m": 0.525,
+              "verification_status": "external_aa_unverified_by_alexandria"
+            },
+            {
+              "model": "GPT-6 Luna (Max)",
+              "provider": "OpenAI",
+              "intelligence_index": 28.0,
+              "blended_usd_per_1m": 0.2,
+              "verification_status": "external_aa_unverified_by_alexandria"
             },
             {
               "model": "Qwen3.8-27B",
-              "intelligence_index": 20.0
+              "provider": "Alibaba / Qwen",
+              "intelligence_index": 20.0,
+              "blended_usd_per_1m": null,
+              "verification_status": "external_aa_unverified_by_alexandria"
             }
           ],
           "open_aa_mirror": {
@@ -476,6 +531,246 @@
       }
     }
   ],
+  "frontier_landscape": {
+    "schema_version": "1.0",
+    "updated_at": "2026-12-06",
+    "suite": "Artificial Analysis Intelligence Index v5.0.2 + Official Provider API Pricing",
+    "purpose": "Show plainly where Alexandria's served open-weight models sit across the real frontier landscape — including proprietary flagships and budget tiers — using Artificial Analysis and official provider pricing transparently, while clearly distinguishing Alexandria-verified runs from unverified external AA numbers (which Alexandria may independently audit over time to verify whether AA matches reality).",
+    "blended_price_formula": "(3 * input_usd_per_1m + 1 * output_usd_per_1m) / 4 (standard Artificial Analysis 3:1 input:output ratio)",
+    "models": [
+      {
+        "id": "claude-opus-5.5",
+        "model": "Claude Opus 5.5 (Max)",
+        "provider": "Anthropic",
+        "open_weights": false,
+        "license": "proprietary",
+        "tier": "frontier_flagship",
+        "aa_intelligence_index_v5_0_2": 58.0,
+        "aa_score_note": "58–59 at Max effort on AA v5.0.2",
+        "pricing_usd_per_1m": {
+          "input": 4.0,
+          "output": 20.0,
+          "blended_3_to_1": 8.0,
+          "cache_read": 0.2,
+          "notes": "Standard tier; high-speed variant is 2x."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "Anthropic Official API Pricing"
+        ]
+      },
+      {
+        "id": "gpt-6.2-sol",
+        "model": "GPT-6.2 Sol (Max)",
+        "provider": "OpenAI",
+        "open_weights": false,
+        "license": "proprietary",
+        "tier": "frontier_flagship",
+        "aa_intelligence_index_v5_0_2": 57.0,
+        "aa_score_note": "Max effort setting on AA v5.0.2 (1M context window)",
+        "pricing_usd_per_1m": {
+          "input": 2.0,
+          "output": 10.0,
+          "blended_3_to_1": 4.0,
+          "cache_read": 0.2,
+          "notes": "Standard API list rate (90% cache-read discount)."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "OpenAI Official API Pricing"
+        ]
+      },
+      {
+        "id": "claude-sonnet-5.5",
+        "model": "Claude Sonnet 5.5",
+        "provider": "Anthropic",
+        "open_weights": false,
+        "license": "proprietary",
+        "tier": "frontier_flagship",
+        "aa_intelligence_index_v5_0_2": 55.0,
+        "aa_score_note": "AA Intelligence Index v5.0.2",
+        "pricing_usd_per_1m": {
+          "input": 2.0,
+          "output": 10.0,
+          "blended_3_to_1": 4.0,
+          "cache_read": 0.2,
+          "notes": "Standard API baseline rate."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "Anthropic Official API Pricing"
+        ]
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "model": "Gemini 4 Hydrogen (Cheapest Gemini 4)",
+        "provider": "Google",
+        "open_weights": false,
+        "license": "proprietary",
+        "tier": "frontier_value",
+        "aa_intelligence_index_v5_0_2": 54.0,
+        "aa_score_note": "Xhigh: 54 | High (default): 51 | Medium: 41 | Low: 27",
+        "effort_variants": {
+          "xhigh": 54.0,
+          "high": 51.0,
+          "medium": 41.0,
+          "low": 27.0
+        },
+        "pricing_usd_per_1m": {
+          "input": 1.5,
+          "output": 7.5,
+          "blended_3_to_1": 3.0,
+          "cache_read": 0.075,
+          "notes": "Lowest-priced Gemini 4 model (Flex/Batch 50% off: $0.75/$3.75; 1M context)."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "Google AI API Official Pricing"
+        ]
+      },
+      {
+        "id": "qwen4-max",
+        "model": "Qwen4 Max",
+        "provider": "Alibaba / Qwen",
+        "open_weights": false,
+        "license": "proprietary",
+        "tier": "frontier_value",
+        "aa_intelligence_index_v5_0_2": 43.0,
+        "aa_score_note": "Flagship proprietary Qwen4 (2.4T / 71B active) on AA v5.0.2",
+        "pricing_usd_per_1m": {
+          "input": 1.5,
+          "output": 4.5,
+          "blended_3_to_1": 2.25,
+          "cache_read": 0.075,
+          "notes": "Alibaba Cloud International official list rate."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "Alibaba Cloud Model Studio Pricing"
+        ]
+      },
+      {
+        "id": "claude-haiku-5.5",
+        "model": "Claude Haiku 5.5",
+        "provider": "Anthropic",
+        "open_weights": false,
+        "license": "proprietary",
+        "tier": "fast_mid",
+        "aa_intelligence_index_v5_0_2": 37.0,
+        "aa_score_note": "AA Intelligence Index v5.0.2",
+        "pricing_usd_per_1m": {
+          "input": 0.1,
+          "output": 0.5,
+          "blended_3_to_1": 0.2,
+          "cache_read": 0.01,
+          "notes": "Prompts <=100K tokens ($0.50/$2.50 above 100K)."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "Anthropic Official API Pricing"
+        ]
+      },
+      {
+        "id": "deepseek-4.1-flash",
+        "model": "DeepSeek V4.1 Flash (Max)",
+        "provider": "DeepSeek",
+        "open_weights": true,
+        "license": "open-weight",
+        "tier": "fast_mid",
+        "aa_intelligence_index_v5_0_2": 32.0,
+        "aa_score_note": "1017 / Max reasoning variant on AA v5.0.2 (~230 tok/s median)",
+        "pricing_usd_per_1m": {
+          "input": 0.3,
+          "output": 1.2,
+          "blended_3_to_1": 0.525,
+          "cache_read": 0.006,
+          "notes": "Standard peak rate (off-peak $0.15/$0.60)."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "DeepSeek Official API Pricing"
+        ]
+      },
+      {
+        "id": "gpt-6-luna",
+        "model": "GPT-6 Luna (Max)",
+        "provider": "OpenAI",
+        "open_weights": false,
+        "license": "proprietary",
+        "tier": "fast_mid",
+        "aa_intelligence_index_v5_0_2": 28.0,
+        "aa_score_note": "Luna Max variant on AA v5.0.2",
+        "pricing_usd_per_1m": {
+          "input": 0.1,
+          "output": 0.5,
+          "blended_3_to_1": 0.2,
+          "cache_read": 0.01,
+          "notes": "Standard API list rate (90% cache-read discount)."
+        },
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "candidate_for_future_independent_audit",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "OpenAI Official API Pricing"
+        ]
+      },
+      {
+        "id": "alex-qwen4-35b-a3b",
+        "model": "Qwen/Qwen4-35B-A3B (Alex Open Weight)",
+        "provider": "Alexandria / Automagik (Alibaba Apache-2.0 weights)",
+        "open_weights": true,
+        "license": "apache-2.0",
+        "tier": "alex_served_open_weight",
+        "is_alex_served": true,
+        "aa_intelligence_index_v5_0_2": 25.0,
+        "aa_score_note": "Xhigh on AA v5.0.2 · Plus Alexandria-verified 3/3 Alex-Bench 52.8/100 (Realism Mark 41.1, Unfold 92.3, AIME 2025 73.3%)",
+        "pricing_usd_per_1m": {
+          "input": 0.156,
+          "output": 0.126,
+          "blended_3_to_1": 0.148,
+          "cache_read": 0.016,
+          "notes": "Fair Economics paid tier (`alex-eco` / `alex`); $0.00 on `alex-free` idle capacity; self-hostable on 1x GPU."
+        },
+        "verification_status": "alexandria_verified",
+        "alexandria_audit_status": "verified_3_of_3_pillars_plus_open_aa_mirror",
+        "sources": [
+          "Alexandria Alex-Bench v2.0 (Live Verified)",
+          "Artificial Analysis Intelligence Index v5.0.2",
+          "Alibaba / Qwen Official Hugging Face Model Card"
+        ]
+      },
+      {
+        "id": "qwen3.8-27b",
+        "model": "Qwen3.8-27B",
+        "provider": "Alibaba / Qwen",
+        "open_weights": true,
+        "license": "apache-2.0",
+        "tier": "open_reference",
+        "aa_intelligence_index_v5_0_2": 20.0,
+        "aa_score_note": "Prior-generation open-weight Qwen baseline on AA v5.0.2",
+        "pricing_usd_per_1m": null,
+        "verification_status": "external_aa_unverified_by_alexandria",
+        "alexandria_audit_status": "reference_only",
+        "sources": [
+          "Artificial Analysis Intelligence Index v5.0.2"
+        ]
+      }
+    ]
+  },
   "in_progress_experiments": [
     {
       "rank": null,

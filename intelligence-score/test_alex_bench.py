@@ -24,6 +24,7 @@ class AlexBenchTests(unittest.TestCase):
     def test_build_alex_bench_enforces_clean_baseline_and_three_pillars(self) -> None:
         ranking = json.loads((SCORE_DIR / "engine-quality-ranking.json").read_text(encoding="utf-8"))
         receipts = json.loads((SCORE_DIR / "pillar-receipts.json").read_text(encoding="utf-8"))
+        frontier = json.loads((SCORE_DIR / "frontier-landscape.json").read_text(encoding="utf-8"))
         mock_unfold = {
             "built_utc": "2026-10-26T02:25:07Z",
             "criteria": {"of": 24},
@@ -39,7 +40,12 @@ class AlexBenchTests(unittest.TestCase):
                 ],
             },
         }
-        doc = build_alex_bench(engine_ranking=ranking, unfold_data=mock_unfold, pillar_receipts=receipts)
+        doc = build_alex_bench(
+            engine_ranking=ranking,
+            unfold_data=mock_unfold,
+            pillar_receipts=receipts,
+            frontier_landscape=frontier,
+        )
         self.assertEqual(doc["schema_version"], "2.0")
         self.assertEqual(doc["composite_policy"]["pillar_ids"], ["realism_mark", "unfold_bench", "artificial_analysis"])
         self.assertEqual(doc["reference_gpu_default"], "rtx-5090-32gb")
@@ -66,6 +72,24 @@ class AlexBenchTests(unittest.TestCase):
         self.assertIn("natural-voice", arena_ids)
         self.assertIn("plain-clarity", arena_ids)
         self.assertIn("live-app-craft", arena_ids)
+
+        # Frontier landscape includes full flagship-to-open spectrum with explicit Alexandria vs external AA verification badges
+        fl_models = {row["id"]: row for row in doc["frontier_landscape"]["models"]}
+        for req_id in (
+            "claude-opus-5.5",
+            "gpt-6.2-sol",
+            "claude-sonnet-5.5",
+            "gemini-4-hydrogen",
+            "qwen4-max",
+            "claude-haiku-5.5",
+            "deepseek-4.1-flash",
+            "gpt-6-luna",
+            "alex-qwen4-35b-a3b",
+        ):
+            self.assertIn(req_id, fl_models)
+        self.assertEqual(fl_models["alex-qwen4-35b-a3b"]["verification_status"], "alexandria_verified")
+        self.assertEqual(fl_models["claude-opus-5.5"]["verification_status"], "external_aa_unverified_by_alexandria")
+        self.assertEqual(fl_models["gemini-4-hydrogen"]["aa_intelligence_index_v5_0_2"], 54.0)
 
         # Ensure zero legacy Opus runs leak into alex-bench
         serialized = json.dumps(doc) + render_markdown(doc)

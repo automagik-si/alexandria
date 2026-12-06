@@ -39,6 +39,7 @@ CANONICAL_JSON_FILES = [
     "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
     "intelligence-score/engine-quality-ranking.json",
     "intelligence-score/pillar-receipts.json",
+    "intelligence-score/frontier-landscape.json",
     "intelligence-score/open-benchmarks-platform-spec.json",
     "intelligence-score/alex-bench.json",
     "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",

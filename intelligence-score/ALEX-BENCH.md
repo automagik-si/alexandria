@@ -1,6 +1,6 @@
 # Alex-Bench — 3-Pillar Open Intelligence Benchmark
 
-- **Updated (UTC):** `2026-12-06T11:16:50.003266+00:00`
+- **Updated (UTC):** `2026-12-06T11:33:11.372160+00:00`
 - **Canonical Feed:** [`alex-bench.json`](alex-bench.json)
 - **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.
 - **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.
@@ -19,6 +19,24 @@
 | Model | Pillars Complete | Pillar I: Realism Mark v2.0 (Neon) | Pillar II: Unfold Bench | Pillar III: Artificial Analysis + Open Mirror | Alex-Bench Composite |
 |---|---|---|---|---|---|
 | `Qwen/Qwen4-35B-A3B` | `3/3` | **41.1**/100 (1 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **25.0** (AA v5.0.2 · AIME25 22/30 (73.3%)) | **52.8** (158.4/300) |
+
+## Frontier Landscape — Where Alex Sits (AA v5.0.2 + Official Pricing)
+
+- **Transparency Rule:** Show plainly where Alexandria's served open-weight models sit across the real frontier landscape — including proprietary flagships and budget tiers — using Artificial Analysis and official provider pricing transparently, while clearly distinguishing Alexandria-verified runs from unverified external AA numbers (which Alexandria may independently audit over time to verify whether AA matches reality).
+- **Easy to extend:** Edit [`frontier-landscape.json`](frontier-landscape.json) to add any model of interest in the middle of the frontier.
+
+| Model | Provider | Open? | AA Index v5.0.2 | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |
+|---|---|---|---:|---:|---:|---|
+| Claude Opus 5.5 (Max) | Anthropic | Closed | **58.0** | $4 / $20 | **$8** | AA + Official *(unverified by Alexandria)* |
+| GPT-6.2 Sol (Max) | OpenAI | Closed | **57.0** | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
+| Claude Sonnet 5.5 | Anthropic | Closed | **55.0** | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
+| Gemini 4 Hydrogen (Cheapest Gemini 4) | Google | Closed | **54.0** | $1.5 / $7.5 | **$3** | AA + Official *(unverified by Alexandria)* |
+| Qwen4 Max | Alibaba / Qwen | Closed | **43.0** | $1.5 / $4.5 | **$2.25** | AA + Official *(unverified by Alexandria)* |
+| Claude Haiku 5.5 | Anthropic | Closed | **37.0** | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
+| DeepSeek V4.1 Flash (Max) | DeepSeek | Open | **32.0** | $0.3 / $1.2 | **$0.525** | AA + Official *(unverified by Alexandria)* |
+| GPT-6 Luna (Max) | OpenAI | Closed | **28.0** | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
+| **Qwen/Qwen4-35B-A3B (Alex Open Weight)** | Alexandria / Automagik (Alibaba Apache-2.0 weights) | Apache 2.0 | **25.0** | $0.156 / $0.126 | **$0.148** | **Alexandria Verified ✓** |
+| Qwen3.8-27B | Alibaba / Qwen | Apache 2.0 | **20.0** | — | — | AA + Official *(unverified by Alexandria)* |
 
 ## Creator Model Card Reference (`Qwen/Qwen4-35B-A3B` — Alibaba / Qwen Official Hugging Face Card)
 
