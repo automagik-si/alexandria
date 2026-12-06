@@ -66,6 +66,7 @@ CANONICAL_JSON_FILES = [
 TEST_DIRS = [
     "tools/alex-roster",
     "tools/alex-cli",
+    "tools/economics",
     "cognition/decide",
     "cognition/past",
     "cognition/voice",
