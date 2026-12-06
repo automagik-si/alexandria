@@ -42,6 +42,7 @@ class HarnessSpec:
 
 
 KNOWN_HARNESSES: tuple[HarnessSpec, ...] = (
+    HarnessSpec("alex-harness", "Alex Harness (alex-harness)", "alex-harness", "Automagik-native Rust harness (Full-Think Qwen4 + native PNG + Visual QC)", primary=True),
     HarnessSpec("omp", "Oh-My-Pi (omp)", "omp", "Interactive omp terminal coding agent (native automagik profile)", primary=True),
     HarnessSpec("claude", "Claude Code (claude)", "claude", "Claude Code CLI via Anthropic-compatible Alex gateway", primary=True),
     HarnessSpec("dsh", "Automagik / DSH (dsh)", "dsh", "Native DSH harness wired to Alex OpenAI endpoint", primary=True),
@@ -215,6 +216,19 @@ def build_launch_plan(
 
     omp_file: Path | None = None
 
+    if h in {"alex-harness", "alex"}:
+        argv = ["alex-harness", "run", "--model", model]
+        if effort:
+            argv.extend(["--thinking", effort])
+        if yolo:
+            argv.append("--yolo")
+        if headless:
+            argv.append("--headless")
+        if prompt:
+            argv.extend(["-p", prompt])
+        argv.extend(extra)
+        return LaunchPlan(harness="alex-harness", argv=argv, env_overlay=env)
+
     if h == "omp":
         env["OMP_NO_WEBP"] = "1"
         if write_omp_profile:
@@ -317,7 +331,7 @@ def build_launch_plan(
         return LaunchPlan(harness=h, argv=argv, env_overlay=env)
 
     raise ValueError(
-        f"Unsupported harness '{harness}'. Choose one of: omp, claude, dsh, automagik, codex, agy, gemini."
+        f"Unsupported harness '{harness}'. Choose one of: alex-harness, omp, claude, dsh, automagik, codex, agy, gemini."
     )
 
 

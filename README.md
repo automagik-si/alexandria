@@ -166,9 +166,11 @@ python3 tools/alex-roster/generate_litellm_pricing.py --format open-json
 
 ## Use It Today
 
-### 1. Start with `alex` CLI (`alex`, `alex code`, `alex cyber` → `omp`, `claude`, or `dsh`)
+### 1. Start with `alex` CLI (`alex`, `alex code`, `alex cyber` → `alex-harness`, `omp`, `claude`, `dsh`, `automagik`)
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/automagik-si/alexandria/dev/install.sh | bash
+# or from a local clone: ./install.sh
 uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/alex-cli" alex
 ./tools/alex-cli/alex code --dry-run
 ./tools/alex-cli/alex cyber list
