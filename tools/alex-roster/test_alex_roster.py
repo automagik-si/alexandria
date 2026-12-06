@@ -154,6 +154,19 @@ class AlexRosterInvariantTests(unittest.TestCase):
         self.assertEqual(a[0].price_version, b[0].price_version)
         self.assertEqual(a, b)
 
+    def test_headroom_guardrail_defaults_opt_in_pre_call_and_validates_url(self) -> None:
+        from generate_litellm_pricing import build_headroom_guardrail
+
+        g = build_headroom_guardrail("http://127.0.0.1:8787/")
+        self.assertEqual(g["guardrail_name"], "headroom-compression")
+        self.assertEqual(g["litellm_params"]["guardrail"], "headroom")
+        self.assertEqual(g["litellm_params"]["mode"], "pre_call")
+        self.assertEqual(g["litellm_params"]["api_base"], "http://127.0.0.1:8787")
+        self.assertFalse(g["litellm_params"]["default_on"])
+
+        with self.assertRaises(ValueError):
+            build_headroom_guardrail("ftp://invalid")
+
 
 if __name__ == "__main__":
     unittest.main()

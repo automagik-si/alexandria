@@ -365,6 +365,36 @@ def build_litellm_model_list(
     return model_list
 
 
+def build_headroom_guardrail(
+    api_base: str,
+    *,
+    guardrail_name: str = "headroom-compression",
+    default_on: bool = False,
+    api_key_env: str | None = None,
+) -> dict[str, Any]:
+    """Build the canonical opt-in LiteLLM Headroom prompt-compression guardrail entry.
+
+    Keeps `default_on: False` by default so benchmark aliases (`alex-bench-*`) stay 100%
+    uncompressed and production callers opt in per virtual key or per request while A/B
+    measuring Compression Savings vs. Radix prefix-cache hit rate.
+    """
+    clean_base = str(api_base or "").strip().rstrip("/")
+    if not clean_base.startswith(("http://", "https://")):
+        raise ValueError(f"headroom api_base must start with http:// or https://, got {api_base!r}")
+    params: dict[str, Any] = {
+        "guardrail": "headroom",
+        "mode": "pre_call",
+        "api_base": clean_base,
+        "default_on": bool(default_on),
+    }
+    if api_key_env:
+        params["api_key"] = f"os.environ/{api_key_env.strip()}"
+    return {
+        "guardrail_name": guardrail_name,
+        "litellm_params": params,
+    }
+
+
 def format_table(pricing: list[TokenPricing], tax_rate: float, grid_region: str) -> str:
     lines = [
         f"Alex Fair-Economics + 2x Carbon Removal Pricing (tax={tax_rate*100:.1f}% por dentro, grid={grid_region})",
@@ -402,6 +432,16 @@ def main() -> int:
     ap.add_argument("--eco-endpoint", default="http://llm-router-qwen4:4100/v1")
     ap.add_argument("--vision-endpoint", default="http://llm-router-vision:4101/v1")
     ap.add_argument("--dedicated-endpoint", default="http://llm-router-dedicated:4102/v1")
+    ap.add_argument(
+        "--headroom-api-base",
+        default=None,
+        help="Optional self-hosted Headroom sidecar URL (e.g. http://127.0.0.1:8787) to emit opt-in pre_call guardrail for LiteLLM Cost Optimization",
+    )
+    ap.add_argument(
+        "--headroom-default-on",
+        action="store_true",
+        help="Set default_on=true on headroom-compression (not recommended; leave off to keep alex-bench-* uncompressed)",
+    )
     args = ap.parse_args()
 
     catalog = json.loads(args.catalog.read_text())
@@ -421,12 +461,19 @@ def main() -> int:
             "alex-swarm": args.dedicated_endpoint,
             "alex-voice": args.dedicated_endpoint,
         }
-        out = {
+        out: dict[str, Any] = {
             "price_version": pricing[0].price_version,
             "tax_rate": tax,
             "grid_region": args.grid_region,
             "model_list": build_litellm_model_list(catalog, pricing, endpoints),
         }
+        if args.headroom_api_base:
+            out["guardrails"] = [
+                build_headroom_guardrail(
+                    args.headroom_api_base,
+                    default_on=args.headroom_default_on,
+                )
+            ]
         print(json.dumps(out, indent=2))
     elif args.format == "open-json":
         payload = {
