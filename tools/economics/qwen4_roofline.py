@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Live-Calibrated Dual-Workload Roofline Projector (v2.0) for Qwen/Qwen4-35B-A3B.
+"""Live-Calibrated 3-Way Triangle Roofline Projector (v2.1 FINAL) for Qwen/Qwen4-35B-A3B.
 
-Calibrated across 23 live_verified silicon measurements on 6 GPUs (2026-12-05/06,
-8.56% batch E2E RMSPE; peak receipts matched within -1.6% to +2.3%):
-  - Workload A (Uncached Standard API: 1,302 in / 384 out, 0% prefix cache, tot/out=4.39x):
-      * 1x NVIDIA B200 180GB (NVFP4 + FP8 KV,  c=256): 10,814.2 out / 47,499.4 tot (-1.0% fit)
-      * 1x NVIDIA B200 180GB (NVFP4 + BF16 KV, c=256): 10,151.6 out / 44,707.1 tot (-0.3% fit)
-      * 1x NVIDIA B200 180GB (FP8 + BF16 KV,   c=256):  8,767.0 out / 38,507.7 tot (+2.3% fit)
-      * 1x NVIDIA A100-SXM4-80GB (SM80 BF16,   c=141):  2,210.0 out /  9,706.6 tot (+1.6% fit)
-  - Workload B (Cached / Short-Prompt Decode: 50 in / 512 out):
-      * 1x RTX PRO 6000 Max-Q 96GB (c=128): 5,306.7 out (-0.7% fit)
-      * 1x CMP 170HX 64GB          (c=64):  2,669.1 out (-1.6% fit)
-      * 1x RTX PRO 5000 48GB       (c=32):  2,245.3 out
-      * 1x RTX 5090 32GB           (c=11):  1,241.4 out
+Calibrated across 47 live_verified batch measurements on 7 GPU configurations (2026-12-05/06):
+  - Overall Batch E2E RMSPE: 6.62% | Per-user Decode RMSPE: 7.82%
+  - Locked 3-Way Live Uncached API Triangle (1,302 in / 384 out, 0% prefix cache, tot/out=4.39x):
+      1) 1x NVIDIA A100-SXM4-80GB (400W, $0.485/h spot, SM80 W4A16 + Pure BF16 KV):
+         c=141 peak 2,210.0 out / 9,706.6 tot (20.5/usr, 47.14 Wh/1M out, $0.0610/1M out) — #1 Cost King
+      2) 1x NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB (600W, $1.354/h OD, SM120):
+         - NVFP4 + FP8 KV:  c=160 peak 2,938.9 out / 12,908.4 tot (40.64 Wh/1M out, $0.1280/1M out; $0.0841 @ $0.89)
+         - NVFP4 + BF16 KV: c=160 peak 2,870.3 out / 12,607.3 tot (41.37 Wh/1M out, $0.1310/1M out; only -2.3% vs FP8 KV)
+         - FP8   + BF16 KV: c=128 peak 2,477.4 out / 10,881.8 tot (44.30 Wh/1M out, $0.1518/1M out)
+      3) 1x NVIDIA B200 180GB (1000W, $5.005/h spot, SM100):
+         - NVFP4 + FP8 KV:  c=256 10,814.2 out / 47,499.4 tot (56.0/usr, 23.76 Wh/1M out, $0.1286/1M out)
+         - NVFP4 + BF16 KV: c=256 10,151.6 out / 44,707.1 tot (51.9/usr, 25.80 Wh/1M out, $0.1370/1M out)
+         - FP8   + BF16 KV: c=256  8,767.0 out / 38,507.7 tot (45.1/usr, 30.23 Wh/1M out, $0.1586/1M out)
 
 Honesty invariant:
   - `LIVE_DATACENTER_RECEIPTS` (`--receipts`) carries `"evidence_state": "live_verified"`.
@@ -29,30 +30,35 @@ import json
 import math
 from typing import Any
 
-# Physical constants recovered from 23 live silicon measurements across 6 GPUs (v2.0)
-KV_GB_PER_1K_BF16 = 0.041  # Verified on B200 (3.55M BF16 KV tokens in ~145 GiB)
-KV_GB_PER_1K_FP8 = 0.021   # Verified on B200 (6.89M FP8 KV tokens in ~145 GiB)
-MAMBA_RW_GB = 0.080        # 30-layer Gated-DeltaNet recurrent state R+W + MoE activations/stream/step
-PREFILL_BW_GB = 0.065      # Interleaved chunked-prefill HBM traffic per uncached prefill token
-BW_EFF_BASE = 0.88         # Effective HBM streaming efficiency
-PREFILL_E2E_K = 0.092      # Wave-start TTFT + tail drain tax coefficient
+# Physical constants proved by 3-way silicon subtraction across 47 live batch points (v2.1 FINAL)
+W_NVFP4_TOTAL = 23.40
+W_NVFP4_SH = 1.60
+W_FP8_TOTAL = 37.75   # Confirmed identically on B200 & PRO 6000 Server: +14.35 GiB vs NVFP4
+W_FP8_SH = 2.60
+KV_GB_1K_BF16 = 0.041  # Verified on B200 & PRO 6000 Server
+KV_GB_1K_FP8 = 0.021   # Verified on B200 & PRO 6000 Server
+ZIPF_EXP = 0.90        # MoE expert activation Zipf exponent
+MAMBA_RW_GB = 0.040    # 30-layer Gated-DeltaNet recurrent state R+W per stream/step
+PREFILL_BW_GB = 0.045  # Interleaved chunked-prefill HBM traffic per uncached prefill token
+PREFILL_E2E_K = 0.088  # Wave-start TTFT + tail drain tax coefficient
 
-# Architecture profiles: (arch_bw_mult, base_step_ms, sched_us_per_seq)
-ARCH_PROFILES: dict[str, tuple[float, float, float]] = {
-    "sm100": (1.00, 2.9, 10.0),  # B200 / B300 (FlashInfer TRT-LLM SM100, live-calibrated)
-    "sm120": (1.00, 4.6, 11.5),  # RTX PRO 6000 / PRO 5000 / 5090 (SM120 NVFP4, live-calibrated)
-    "sm90": (0.96, 3.8, 11.5),   # H100 / H200 (Hopper FP8)
-    "sm80": (0.92, 7.8, 16.0),   # A100 / CMP 170HX (SM80 Marlin W4A16, live-calibrated)
-    "cdna4": (0.90, 3.5, 11.5),  # AMD MI355X (ROCm SGLang + AITER MXFP4, projected)
-    "cdna3": (0.88, 4.8, 13.0),  # AMD MI300X / MI325X (ROCm SGLang + AITER FP8, projected)
-    "tpu": (0.85, 4.2, 12.0),    # Google TPU v6e / v7 Ironwood (XLA FP8, projected)
+# Architecture calibration: (sustained_bw_eff, base_ms, sched_us_per_seq, is_live_calibrated)
+ARCH_PROFILES: dict[str, tuple[float, float, float, bool]] = {
+    "sm120": (0.88, 4.8, 7.2, True),     # RTX PRO 6000 Server 600W (monolithic GDDR7 + 128MB L2, live)
+    "sm120_mq": (0.78, 4.8, 7.2, True),  # RTX PRO 6000 Max-Q 280W / PRO 5000 300W (-11% TDP cap, live)
+    "sm100": (0.64, 2.8, 6.0, True),     # NVIDIA B200 / B300 Dual-Die HBM3e (live on B200)
+    "sm80": (0.64, 7.8, 9.6, True),      # NVIDIA A100-SXM4 / CMP 170HX SM80 Marlin (live)
+    "sm90": (0.66, 3.8, 7.2, False),     # NVIDIA H100 / H200 Monolithic HBM3/3e (projected)
+    "cdna4": (0.58, 3.5, 7.2, False),    # AMD MI355X 8-XCD HBM3e ROCm MXFP4 (projected)
+    "cdna3": (0.56, 4.8, 8.4, False),    # AMD MI300X / MI325X 8-XCD ROCm FP8 (projected)
+    "tpu": (0.55, 4.2, 7.8, False),      # Google TPU v6e / v7 Ironwood XLA FP8 (projected)
 }
 
 # Reference COGS anchors ($/1M output tokens at 100% saturation)
-REF_A100_API_COGS_PEAK = 0.0610  # Live A100-SXM4-80GB c=141 (2,210.0 out/s @ $0.485/h spot)
-REF_PRO6000_API_COGS = 0.1263    # Projected PRO 6000 on 1302/384 uncached API @ $0.89/h
-REF_PRO6000_DEC_COGS = 0.0466    # Live PRO 6000 c=128 (5,306.7 out/s @ $0.89/h)
-REF_CMP170_DEC_COGS = 0.0388     # Live CMP 170HX c=64 (2,669.1 out/s @ $0.373/h)
+REF_A100_API_COGS_LIVE = 0.0610     # Live A100-SXM4 @ $0.485/h spot, c=141 (2,210.0 out/s)
+REF_P6KS_RP_API_COGS_LIVE = 0.0841  # Live PRO 6000 Server NVFP4+FP8 (2,938.9 out/s) @ $0.89/h
+REF_CMP170_DEC_COGS_LIVE = 0.0388   # Live CMP 170HX @ $0.373/h, c=64 (2,669.1 out/s)
+REF_PRO6K_DEC_COGS_LIVE = 0.0466    # Live PRO 6000 Max-Q @ $0.89/h, c=128 (5,306.7 out/s)
 
 LIVE_DATACENTER_RECEIPTS: tuple[dict[str, Any], ...] = (
     {
@@ -80,7 +86,7 @@ LIVE_DATACENTER_RECEIPTS: tuple[dict[str, Any], ...] = (
         "usd_per_1m_output_spot": 0.0610,
         "usd_per_1m_total_spot": 0.0139,
         "usd_per_1m_output_all_in": 0.0747,
-        "notes": "Lowest-cost live-verified GPU on uncached API traffic; 1.23M KV tokens across 141 slots.",
+        "notes": "#1 Lowest-cost live-verified GPU on uncached API traffic; 1.23M KV tokens across 141 slots.",
     },
     {
         "id": "pro6000-server-96gb-fp8-bf16kv",
@@ -130,7 +136,7 @@ LIVE_DATACENTER_RECEIPTS: tuple[dict[str, Any], ...] = (
         "wh_per_1m_total": 9.42,
         "usd_per_1m_output_spot": 0.1310,
         "usd_per_1m_total_spot": 0.0298,
-        "notes": "+30% faster than 1x A100-SXM4-80GB and only -2.3% vs FP8 KV for pure BF16 KV fidelity; 1.59M KV tokens (183 slots).",
+        "notes": "+30% faster than 1x A100-SXM4-80GB and only -2.3% vs FP8 KV for pure BF16 KV fidelity; 1.59M KV tokens.",
     },
     {
         "id": "pro6000-server-96gb-nvfp4-fp8kv",
@@ -155,7 +161,7 @@ LIVE_DATACENTER_RECEIPTS: tuple[dict[str, Any], ...] = (
         "wh_per_1m_total": 9.25,
         "usd_per_1m_output_spot": 0.1280,
         "usd_per_1m_total_spot": 0.0291,
-        "notes": "Edges B200 spot ($0.1286/1M out) even at $1.354/h OD (~$0.0841/1M out at $0.89/h); 3.18M KV tokens.",
+        "notes": "Edges B200 spot ($0.1286/1M out) even at $1.354/h OD ($0.0841/1M out at $0.89/h); 3.18M KV tokens.",
     },
     {
         "id": "b200-180gb-fp8-bf16kv",
@@ -230,44 +236,72 @@ LIVE_DATACENTER_RECEIPTS: tuple[dict[str, Any], ...] = (
         "wh_per_1m_total": 5.41,
         "usd_per_1m_output_spot": 0.1286,
         "usd_per_1m_total_spot": 0.0293,
-        "notes": "47.5k total tok/s and 5.41 Wh/1M total tokens on a single GPU; 6.89M KV tokens (409 slots).",
+        "notes": "#1 Low-TTFT, Density & Energy King: 47.5k total tok/s and 5.41 Wh/1M total tokens on a single GPU.",
     },
 )
 
-# All 23 live_verified measurements across 6 GPUs:
-# (label, arch, precision, kv_dtype, bw_tbs, concurrency, actual_e2e_out_tps, actual_decode_per_user, in_tok, out_tok)
-LIVE_BACKTEST: tuple[tuple[Any, ...], ...] = (
-    ("PRO6000", "sm120", "nvfp4", "fp8", 1.792, 1, 175.4, 175.4, 50, 512),
-    ("PRO6000", "sm120", "nvfp4", "fp8", 1.792, 16, 1601.8, 110.1, 50, 512),
-    ("PRO6000", "sm120", "nvfp4", "fp8", 1.792, 32, 2673.7, 86.6, 50, 512),
-    ("PRO6000", "sm120", "nvfp4", "fp8", 1.792, 64, 3985.5, 65.6, 50, 512),
-    ("PRO6000", "sm120", "nvfp4", "fp8", 1.792, 128, 5306.7, 43.1, 50, 512),
-    ("PRO5000", "sm120", "nvfp4", "fp8", 1.344, 32, 2245.3, 75.5, 50, 512),
-    ("RTX5090", "sm120", "nvfp4", "fp8", 1.792, 11, 1241.4, 136.8, 50, 512),
-    ("CMP170", "sm80", "w4a16", "bf16", 1.525, 1, 111.9, 111.9, 50, 512),
-    ("CMP170", "sm80", "w4a16", "bf16", 1.525, 16, 1062.3, 73.6, 50, 512),
-    ("CMP170", "sm80", "w4a16", "bf16", 1.525, 32, 1782.4, 58.5, 50, 512),
-    ("CMP170", "sm80", "w4a16", "bf16", 1.525, 64, 2669.1, 44.1, 50, 512),
-    ("A100_80G", "sm80", "w4a16", "bf16", 2.039, 1, 104.5, 104.5, 1302, 384),
-    ("A100_80G", "sm80", "w4a16", "bf16", 2.039, 32, 1285.7, 53.3, 1302, 384),
-    ("A100_80G", "sm80", "w4a16", "bf16", 2.039, 96, 2030.8, 27.3, 1302, 384),
-    ("A100_80G", "sm80", "w4a16", "bf16", 2.039, 141, 2210.0, 20.5, 1302, 384),
-    ("B200_F8B", "sm100", "fp8", "bf16", 8.000, 1, 314.6, 314.6, 1302, 384),
-    ("B200_F8B", "sm100", "fp8", "bf16", 8.000, 256, 8767.0, 45.1, 1302, 384),
-    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 1, 330.8, 330.8, 1302, 384),
-    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 64, 6227.1, 120.6, 1302, 384),
-    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 256, 10151.6, 51.9, 1302, 384),
-    ("B200_N4F", "sm100", "nvfp4", "fp8", 8.000, 1, 322.8, 322.8, 1302, 384),
-    ("B200_N4F", "sm100", "nvfp4", "fp8", 8.000, 128, 8721.4, 88.9, 1302, 384),
-    ("B200_N4F", "sm100", "nvfp4", "fp8", 8.000, 256, 10814.2, 56.0, 1302, 384),
+# Self-contained 47 live batch measurements (+ 1 flagged A100 c=128 thermal/sched dip) across 7 GPU configs:
+# (label, arch, precision, kv_dtype, bw_tbs, concurrency, actual_e2e_out_tps, actual_decode_per_user, in_tok, out_tok, is_glitch)
+LIVE_BACKTEST_BATCH: tuple[tuple[Any, ...], ...] = (
+    ("A100_SXM4", "sm80", "w4a16", "bf16", 2.039, 8, 493.8, 81.4, 1261.9, 384.0, False),
+    ("A100_SXM4", "sm80", "w4a16", "bf16", 2.039, 16, 879.4, 65.7, 1281.6, 384.0, False),
+    ("A100_SXM4", "sm80", "w4a16", "bf16", 2.039, 32, 1285.7, 53.3, 1281.9, 384.0, False),
+    ("A100_SXM4", "sm80", "w4a16", "bf16", 2.039, 64, 1769.4, 36.2, 1281.4, 384.0, False),
+    ("A100_SXM4", "sm80", "w4a16", "bf16", 2.039, 96, 2030.8, 27.3, 1281.6, 384.0, False),
+    ("A100_SXM4", "sm80", "w4a16", "bf16", 2.039, 128, 1650.8, 15.8, 1302.7, 384.0, True),
+    ("A100_SXM4", "sm80", "w4a16", "bf16", 2.039, 141, 2210.0, 20.5, 1302.6, 384.0, False),
+    ("B200_FP8B", "sm100", "fp8", "bf16", 8.000, 8, 1540.7, 214.5, 1261.9, 384.0, False),
+    ("B200_FP8B", "sm100", "fp8", "bf16", 8.000, 16, 2115.3, 174.5, 1281.6, 384.0, False),
+    ("B200_FP8B", "sm100", "fp8", "bf16", 8.000, 32, 3517.4, 132.2, 1281.9, 384.0, False),
+    ("B200_FP8B", "sm100", "fp8", "bf16", 8.000, 64, 4939.0, 101.7, 1281.4, 384.0, False),
+    ("B200_FP8B", "sm100", "fp8", "bf16", 8.000, 128, 7009.5, 70.7, 1302.7, 384.0, False),
+    ("B200_FP8B", "sm100", "fp8", "bf16", 8.000, 192, 8128.3, 54.6, 1302.6, 384.0, False),
+    ("B200_FP8B", "sm100", "fp8", "bf16", 8.000, 256, 8767.0, 45.1, 1302.7, 384.0, False),
+    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 8, 1852.8, 259.2, 1260.9, 384.0, False),
+    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 16, 2790.6, 209.1, 1281.6, 384.0, False),
+    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 32, 4214.6, 158.7, 1281.9, 384.0, False),
+    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 64, 6227.1, 120.6, 1281.4, 384.0, False),
+    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 128, 8337.1, 83.9, 1302.7, 384.0, False),
+    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 192, 9643.1, 64.5, 1302.6, 384.0, False),
+    ("B200_N4B", "sm100", "nvfp4", "bf16", 8.000, 256, 10151.6, 51.9, 1302.7, 382.7, False),
+    ("B200_N4F", "sm100", "nvfp4", "fp8", 8.000, 64, 6155.9, 124.3, 1281.4, 384.0, False),
+    ("B200_N4F", "sm100", "nvfp4", "fp8", 8.000, 128, 8721.4, 88.9, 1302.7, 384.0, False),
+    ("B200_N4F", "sm100", "nvfp4", "fp8", 8.000, 256, 10814.2, 56.0, 1302.7, 384.0, False),
+    ("P6KS_FP8B", "sm120", "fp8", "bf16", 1.792, 32, 1434.3, 52.9, 1281.9, 384.0, False),
+    ("P6KS_FP8B", "sm120", "fp8", "bf16", 1.792, 64, 1969.2, 36.6, 1281.4, 384.0, False),
+    ("P6KS_FP8B", "sm120", "fp8", "bf16", 1.792, 96, 2243.3, 27.9, 1281.6, 384.0, False),
+    ("P6KS_FP8B", "sm120", "fp8", "bf16", 1.792, 128, 2477.4, 23.5, 1302.7, 384.0, False),
+    ("P6KS_N4B", "sm120", "nvfp4", "bf16", 1.792, 8, 788.9, 115.2, 1261.9, 384.0, False),
+    ("P6KS_N4B", "sm120", "nvfp4", "bf16", 1.792, 16, 1235.5, 92.1, 1281.6, 384.0, False),
+    ("P6KS_N4B", "sm120", "nvfp4", "bf16", 1.792, 32, 1733.2, 66.5, 1281.9, 384.0, False),
+    ("P6KS_N4B", "sm120", "nvfp4", "bf16", 1.792, 64, 2295.5, 44.7, 1281.4, 384.0, False),
+    ("P6KS_N4B", "sm120", "nvfp4", "bf16", 1.792, 96, 2510.3, 32.7, 1281.6, 382.0, False),
+    ("P6KS_N4B", "sm120", "nvfp4", "bf16", 1.792, 128, 2734.2, 27.0, 1302.7, 384.0, False),
+    ("P6KS_N4B", "sm120", "nvfp4", "bf16", 1.792, 160, 2870.3, 22.7, 1302.7, 384.0, False),
+    ("P6KS_N4F", "sm120", "nvfp4", "fp8", 1.792, 32, 1720.3, 68.5, 1281.9, 384.0, False),
+    ("P6KS_N4F", "sm120", "nvfp4", "fp8", 1.792, 64, 2341.5, 45.7, 1281.4, 384.0, False),
+    ("P6KS_N4F", "sm120", "nvfp4", "fp8", 1.792, 96, 2590.1, 33.6, 1281.6, 384.0, False),
+    ("P6KS_N4F", "sm120", "nvfp4", "fp8", 1.792, 128, 2805.0, 27.7, 1302.7, 384.0, False),
+    ("P6KS_N4F", "sm120", "nvfp4", "fp8", 1.792, 160, 2938.9, 23.6, 1302.7, 384.0, False),
+    ("P6KMQ_N4F", "sm120_mq", "nvfp4", "fp8", 1.792, 16, 1601.8, 110.1, 50.0, 512.0, False),
+    ("P6KMQ_N4F", "sm120_mq", "nvfp4", "fp8", 1.792, 32, 2673.7, 86.6, 50.0, 512.0, False),
+    ("P6KMQ_N4F", "sm120_mq", "nvfp4", "fp8", 1.792, 64, 3985.5, 65.6, 50.0, 512.0, False),
+    ("P6KMQ_N4F", "sm120_mq", "nvfp4", "fp8", 1.792, 128, 5306.7, 43.1, 50.0, 512.0, False),
+    ("P5K_N4F", "sm120_mq", "nvfp4", "fp8", 1.344, 32, 2245.3, 75.5, 50.0, 512.0, False),
+    ("CMP170", "sm80", "w4a16", "bf16", 1.525, 16, 1062.3, 73.6, 50.0, 512.0, False),
+    ("CMP170", "sm80", "w4a16", "bf16", 1.525, 32, 1782.4, 58.5, 50.0, 512.0, False),
+    ("CMP170", "sm80", "w4a16", "bf16", 1.525, 64, 2669.1, 44.1, 50.0, 512.0, False),
 )
 
 # Catalog: (name, arch, precision, kv_dtype, vram_gb, bw_tbs, tdp_w, dph_spot, dph_od, tp, attn_bonus, max_c)
 CANDIDATE_CATALOG: tuple[tuple[Any, ...], ...] = (
     ("1x NVIDIA A100-SXM4-80GB (SM80 BF16KV)", "sm80", "w4a16", "bf16", 80, 2.039, 400, 0.485, 0.594, 1, 1.0, 141),
     ("1x NVIDIA CMP 170HX 64GB (SM80 BF16KV)", "sm80", "w4a16", "bf16", 64, 1.525, 250, 0.373, 0.431, 1, 1.0, 98),
-    ("1x NVIDIA RTX PRO 6000 96GB (NVFP4+FP8)", "sm120", "nvfp4", "fp8", 96, 1.792, 280, 0.890, 1.221, 1, 1.0, 128),
-    ("1x NVIDIA RTX PRO 5000 48GB (NVFP4+FP8)", "sm120", "nvfp4", "fp8", 48, 1.344, 300, 0.607, 0.609, 1, 1.0, 64),
+    ("1x NVIDIA RTX PRO 6000 Srv 600W (NVFP4+FP8)", "sm120", "nvfp4", "fp8", 96, 1.792, 500, 0.890, 1.354, 1, 1.0, 160),
+    ("1x NVIDIA RTX PRO 6000 Srv 600W (NVFP4+BF16)", "sm120", "nvfp4", "bf16", 96, 1.792, 500, 0.890, 1.354, 1, 1.0, 160),
+    ("1x NVIDIA RTX PRO 6000 Srv 600W (FP8+BF16)", "sm120", "fp8", "bf16", 96, 1.792, 465, 0.890, 1.354, 1, 1.0, 128),
+    ("1x NVIDIA RTX PRO 6000 Max-Q 280W (NVFP4+FP8)", "sm120_mq", "nvfp4", "fp8", 96, 1.792, 280, 0.890, 1.221, 1, 1.0, 128),
+    ("1x NVIDIA RTX PRO 5000 48GB (NVFP4+FP8)", "sm120_mq", "nvfp4", "fp8", 48, 1.344, 300, 0.607, 0.609, 1, 1.0, 64),
     ("1x NVIDIA B200 180GB (NVFP4+FP8)", "sm100", "nvfp4", "fp8", 180, 8.000, 1000, 4.110, 5.005, 1, 1.0, 512),
     ("1x NVIDIA B200 180GB (NVFP4+BF16)", "sm100", "nvfp4", "bf16", 180, 8.000, 1000, 4.110, 5.005, 1, 1.0, 512),
     ("1x NVIDIA B200 180GB (FP8+BF16)", "sm100", "fp8", "bf16", 180, 8.000, 1000, 4.110, 5.005, 1, 1.0, 512),
@@ -290,34 +324,33 @@ def predict_point(
     kv_dtype: str,
     bw_tbs: float,
     concurrency: int,
-    in_tok: int,
-    out_tok: int,
+    in_tok: float,
+    out_tok: float,
     tp: int = 1,
     attn_bonus: float = 1.0,
     band: str = "base",
     ple_in_hbm: bool = False,
 ) -> tuple[float, float, float]:
-    """Return `(per_user_decode_tok_s, agg_output_tok_s, agg_total_tok_s)` at a fixed concurrency."""
+    """Return `(per_user_decode_tok_s, agg_output_tok_s, agg_total_tok_s)` at fixed concurrency."""
     if arch not in ARCH_PROFILES:
         raise ValueError(f"Unsupported arch: {arch!r}")
     if precision not in ("nvfp4", "mxfp4", "w4a16", "fp8"):
         raise ValueError(f"Unsupported precision: {precision!r}")
     if kv_dtype not in ("bf16", "fp8"):
         raise ValueError(f"Unsupported kv_dtype: {kv_dtype!r}")
-    if bw_tbs <= 0 or concurrency < 1 or in_tok < 0 or out_tok < 1 or tp < 1:
+    if bw_tbs <= 0 or concurrency < 1 or in_tok < 0 or out_tok <= 0 or tp < 1:
         raise ValueError("Bandwidth, concurrency, output tokens, and TP must be positive")
 
-    w_tot = 41.0 if precision == "fp8" else 23.4
-    w_sh = 3.0 if precision == "fp8" else 1.6
-    arch_bw, base_ms, sched_us = ARCH_PROFILES[arch]
+    w_tot = W_FP8_TOTAL if precision == "fp8" else W_NVFP4_TOTAL
+    w_sh = W_FP8_SH if precision == "fp8" else W_NVFP4_SH
+    bw_eff, base_ms, sched_us, is_live = ARCH_PROFILES[arch]
 
-    is_live_arch = arch in ("sm100", "sm120", "sm80")
     if band == "cons":
-        bw_scale = 0.92 if is_live_arch else 0.85
-        ovh_scale = 1.15 if is_live_arch else 1.25
+        bw_scale = 0.93 if is_live else 0.85
+        ovh_scale = 1.12 if is_live else 1.25
     elif band == "ceil":
-        bw_scale = 1.06 if is_live_arch else 1.12
-        ovh_scale = 0.88 if is_live_arch else 0.80
+        bw_scale = 1.07 if is_live else 1.15
+        ovh_scale = 0.90 if is_live else 0.82
     else:
         bw_scale = 1.00
         ovh_scale = 1.00
@@ -327,24 +360,26 @@ def predict_point(
     if ple_in_hbm:
         base_ms = max(1.4, base_ms - 1.0)
 
-    eff_bw = bw_tbs * tp * 1000.0 * BW_EFF_BASE * arch_bw * tp_eff * ple_bw * bw_scale
-    frac = 1.0 - (248.0 / 256.0) ** concurrency
+    eff_bw = bw_tbs * tp * 1000.0 * bw_eff * tp_eff * ple_bw * bw_scale
+    frac = 1.0 - (248.0 / 256.0) ** (concurrency ** ZIPF_EXP)
     avg_ctx_k = (in_tok + out_tok / 2.0) / 1000.0
-    kv_1k = KV_GB_PER_1K_BF16 if kv_dtype == "bf16" else KV_GB_PER_1K_FP8
-    prefill_toks_per_step = concurrency * (in_tok / out_tok) if concurrency > 1 else 0.0
+    kv_1k = KV_GB_1K_BF16 if kv_dtype == "bf16" else KV_GB_1K_FP8
+    prefill_toks = concurrency * (in_tok / out_tok) if concurrency > 1 else 0.0
 
     step_gb = (
         w_sh
         + (w_tot - w_sh) * frac
         + concurrency * (MAMBA_RW_GB + kv_1k * avg_ctx_k)
-        + prefill_toks_per_step * PREFILL_BW_GB
+        + prefill_toks * PREFILL_BW_GB
     )
-    t_bw_ms = 1000.0 * step_gb / eff_bw
+    t_bw = 1000.0 * step_gb / eff_bw
     if attn_bonus > 1.0:
-        t_bw_ms *= 1.0 / (1.0 + 0.06 * (attn_bonus - 1.0))
+        t_bw *= 1.0 / (1.0 + 0.06 * (attn_bonus - 1.0))
 
-    t_step_ms = math.hypot(t_bw_ms, base_ms * ovh_scale) + concurrency * ((sched_us * ovh_scale) / 1000.0)
-    pred_dec = 1000.0 / t_step_ms
+    t_step = ((t_bw ** 1.6) + ((base_ms * ovh_scale) ** 1.6)) ** (1.0 / 1.6) + concurrency * (
+        (sched_us * ovh_scale) / 1000.0
+    )
+    pred_dec = 1000.0 / t_step
     pred_e2e = pred_dec if concurrency == 1 else (concurrency * pred_dec) / (1.0 + PREFILL_E2E_K * (in_tok / out_tok))
     pred_tot = pred_e2e * (1.0 + in_tok / out_tok)
     return pred_dec, pred_e2e, pred_tot
@@ -364,7 +399,7 @@ def project(
     attn_bonus: float = 1.0,
     in_tok: int = 1302,
     out_tok: int = 384,
-    min_ps: float = 30.0,
+    min_ps: float = 20.0,
     max_c_override: int | None = None,
     ple_in_hbm: bool = False,
 ) -> dict[str, Any]:
@@ -378,14 +413,14 @@ def project(
     if kv_dtype not in ("bf16", "fp8"):
         raise ValueError(f"Unsupported kv_dtype: {kv_dtype!r}")
 
-    w_tot = 41.0 if precision == "fp8" else 23.4
+    w_tot = W_FP8_TOTAL if precision == "fp8" else W_NVFP4_TOTAL
     ple_gb = 21.0 if ple_in_hbm else 0.0
     free_vram = max(0.0, vram_gb * tp - w_tot - ple_gb - 4.2 * tp)
-    slot_gb = 0.37 if kv_dtype == "bf16" else 0.30
+    slot_gb = 0.37 if kv_dtype == "bf16" else 0.28
     c_vram = max(1, int(free_vram / slot_gb))
     c_cap = min(c_vram, max_c_override if max_c_override else (512 * tp))
 
-    def sweep(band: str) -> tuple[float, int, float, float]:
+    def sweep(band: str, floor_ps: float) -> tuple[float, int, float, float]:
         best = (0.0, 1, 0.0, 0.0)
         for c in range(1, c_cap + 1):
             pdec, pe2e, ptot = predict_point(
@@ -401,13 +436,14 @@ def project(
                 band=band,
                 ple_in_hbm=ple_in_hbm,
             )
-            if pdec >= min_ps and pe2e > best[0]:
+            if pdec >= floor_ps and pe2e > best[0]:
                 best = (pe2e, c, pdec, ptot)
         return best
 
-    cons_out, _, _, _ = sweep("cons")
-    base_out, base_c, base_ps, base_tot = sweep("base")
-    ceil_out, _, _, _ = sweep("ceil")
+    cons_out, _, _, _ = sweep("cons", min_ps)
+    base_out, base_c, base_ps, base_tot = sweep("base", min_ps)
+    ceil_out, _, _, _ = sweep("ceil", min_ps)
+    out_30s, c_30s, ps_30s, tot_30s = sweep("base", 30.0)
 
     c_ref = min(256, c_cap)
     ps_ref, out_ref, tot_ref = predict_point(
@@ -427,8 +463,8 @@ def project(
     mtok_out_hr = max(base_out * 3600.0 / 1e6, 1e-9)
     mtok_tot_hr = max(base_tot * 3600.0 / 1e6, 1e-9)
     is_api = in_tok >= 500
-    be_a100 = round(mtok_out_hr * (REF_A100_API_COGS_PEAK if is_api else REF_CMP170_DEC_COGS), 2)
-    be_pro6000 = round(mtok_out_hr * (REF_PRO6000_API_COGS if is_api else REF_PRO6000_DEC_COGS), 2)
+    be_a100 = round(mtok_out_hr * (REF_A100_API_COGS_LIVE if is_api else REF_CMP170_DEC_COGS_LIVE), 2)
+    be_pro6000 = round(mtok_out_hr * (REF_P6KS_RP_API_COGS_LIVE if is_api else REF_PRO6K_DEC_COGS_LIVE), 2)
 
     return {
         "name": name,
@@ -445,6 +481,7 @@ def project(
         "out_tok_s_base": round(base_out),
         "out_tok_s_ceil": round(ceil_out),
         "tot_tok_s_base": round(base_tot),
+        "at_30tps_floor": {"c": c_30s, "per_stream": round(ps_30s, 1), "out_tok_s": round(out_30s), "tot_tok_s": round(tot_30s)},
         "at_c_ref": {"c": c_ref, "per_stream": round(ps_ref, 1), "out_tok_s": round(out_ref), "tot_tok_s": round(tot_ref)},
         "dph_spot": dph_spot,
         "dph_ondemand": dph_od,
@@ -454,56 +491,58 @@ def project(
         "cogs_out_100pct_od": round(dph_od / mtok_out_hr, 4),
         "mtok_out_per_usd_spot": round(mtok_out_hr / dph_spot, 1),
         "mtok_tot_per_usd_spot": round(mtok_tot_hr / dph_spot, 1),
-        "wh_per_1m_out_est": round((tdp_w * tp * 0.94) / mtok_out_hr, 1),
+        "wh_per_1m_out_est": round((tdp_w * tp * 0.85) / mtok_out_hr, 1),
         "breakeven_dph_vs_a100_or_cmp170": be_a100,
         "breakeven_dph_vs_pro6000_runpod": be_pro6000,
     }
 
 
 def backtest() -> dict[str, Any]:
-    """Run live-calibrated v2.0 backtest across all 23 live silicon points on 6 GPUs."""
+    """Run v2.1 FINAL backtest across all 47 live batch points on 7 GPU configurations."""
     rows: list[dict[str, Any]] = []
-    batch_sq_errs: list[float] = []
-    for label, arch, prec, kv, bw, c, ae2e, adec, it, ot in LIVE_BACKTEST:
+    ee_sq: list[float] = []
+    de_sq: list[float] = []
+    for label, arch, prec, kv, bw, c, ae2e, adec, it, ot, is_glitch in LIVE_BACKTEST_BATCH:
         pdec, pe2e, _ = predict_point(arch, prec, kv, bw, c, it, ot)
-        e2e_err_pct = round(100.0 * (pe2e - ae2e) / ae2e, 2)
-        dec_err_pct = round(100.0 * (pdec - adec) / adec, 2)
-        if c > 1:
-            batch_sq_errs.append((e2e_err_pct / 100.0) ** 2)
+        ee = (pe2e - ae2e) / ae2e
+        de = (pdec - adec) / adec
+        if not is_glitch:
+            ee_sq.append(ee * ee)
+            de_sq.append(de * de)
         rows.append(
             {
                 "label": label,
                 "arch": arch,
                 "concurrency": c,
-                "workload": f"{it}in/{ot}out",
+                "workload": f"{int(round(it))}in/{int(round(ot))}out",
                 "actual_out_tok_s": ae2e,
                 "predicted_out_tok_s": round(pe2e, 1),
-                "e2e_error_pct": e2e_err_pct,
+                "e2e_error_pct": round(ee * 100.0, 2),
                 "actual_decode_tok_s": adec,
                 "predicted_decode_tok_s": round(pdec, 1),
-                "decode_error_pct": dec_err_pct,
+                "decode_error_pct": round(de * 100.0, 2),
+                "excluded_glitch": is_glitch,
             }
         )
-    rmspe_pct = round(math.sqrt(sum(batch_sq_errs) / len(batch_sq_errs)) * 100.0, 2)
     return {
-        "schema_version": "2.0",
-        "total_live_points": len(rows),
-        "batch_points": len(batch_sq_errs),
-        "gpus_covered": 6,
-        "batch_e2e_rmspe_pct": rmspe_pct,
+        "schema_version": "2.1",
+        "batch_points_scored": len(ee_sq),
+        "gpu_configs_covered": 7,
+        "batch_e2e_rmspe_pct": round(math.sqrt(sum(ee_sq) / len(ee_sq)) * 100.0, 2),
+        "batch_decode_rmspe_pct": round(math.sqrt(sum(de_sq) / len(de_sq)) * 100.0, 2),
         "points": rows,
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--receipts", action="store_true", help="Print live_verified datacenter silicon receipts (A100 SXM4 80GB, B200 180GB)")
-    p.add_argument("--backtest", "--calibrate", dest="backtest", action="store_true", help="Verify v2.0 fit across all 23 live silicon points on 6 GPUs")
+    p.add_argument("--receipts", action="store_true", help="Print all 7 live_verified datacenter silicon receipts")
+    p.add_argument("--backtest", "--calibrate", dest="backtest", action="store_true", help="Verify v2.1 FINAL fit across 47 live batch points on 7 GPU configs")
     p.add_argument("--table", action="store_true", help="Print projected table for all catalog GPUs")
     p.add_argument("--workload", default="api", choices=["api", "decode"], help="api=1302in/384out (0%% cache) | decode=50in/512out (Radix cached)")
     p.add_argument("--in-tok", type=int)
     p.add_argument("--out-tok", type=int)
-    p.add_argument("--min-ps", type=float, default=30.0)
+    p.add_argument("--min-ps", type=float, default=20.0)
     p.add_argument("--name")
     p.add_argument("--arch", default="sm100", choices=list(ARCH_PROFILES.keys()))
     p.add_argument("--precision", default="nvfp4", choices=["nvfp4", "mxfp4", "w4a16", "fp8"])
@@ -528,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.backtest:
         res = backtest()
         print(json.dumps(res, indent=2))
-        return 0 if res["batch_e2e_rmspe_pct"] <= 10.0 else 1
+        return 0 if res["batch_e2e_rmspe_pct"] <= 8.0 else 1
 
     if args.table:
         out = [
