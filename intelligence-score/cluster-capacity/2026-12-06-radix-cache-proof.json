@@ -1,0 +1,296 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-06T07:42:00.186484+00:00",
+  "endpoint": "https://llm.automagik.si/v1",
+  "totals": {
+    "requests": 134,
+    "http_200": 134,
+    "errors": 0,
+    "quality_passed": 134,
+    "overall_quality_pass_rate_pct": 100.0,
+    "cot_leaks": 0,
+    "prompt_tokens": 163419,
+    "cached_tokens": 64064,
+    "completion_tokens": 24468,
+    "reasoning_tokens": 13856,
+    "peak_aggregate_output_tps": 373.1
+  },
+  "sweeps": [
+    {
+      "model": "alex-eco",
+      "levels": [
+        {
+          "model": "alex-eco",
+          "concurrency": 1,
+          "requests_total": 6,
+          "http_200_count": 6,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "quality_passed": 6,
+          "quality_pass_rate_pct": 100.0,
+          "cot_leaks": 0,
+          "wall_s": 12.73,
+          "aggregate_output_tps": 84.5,
+          "aggregate_input_tps": 27.9,
+          "per_stream_tps_p50": 114.2,
+          "per_stream_tps_p10": 109.9,
+          "ttft_p50_ms": 434.6,
+          "ttft_p95_ms": 724.5,
+          "ttft_p99_ms": 749.8,
+          "prompt_tokens_total": 355,
+          "cached_tokens_total": 0,
+          "prefix_cache_hit_pct": 0.0,
+          "completion_tokens_total": 1076,
+          "reasoning_tokens_total": 498,
+          "observed_cost_usd": 0.0,
+          "category_accuracy": {
+            "math_exact": {
+              "passed": 1,
+              "total": 1
+            },
+            "code_python": {
+              "passed": 1,
+              "total": 1
+            },
+            "json_extract": {
+              "passed": 1,
+              "total": 1
+            },
+            "cyber_triage": {
+              "passed": 1,
+              "total": 1
+            },
+            "pt_br_cx": {
+              "passed": 1,
+              "total": 1
+            },
+            "translate_pt_en": {
+              "passed": 1,
+              "total": 1
+            }
+          }
+        },
+        {
+          "model": "alex-eco",
+          "concurrency": 8,
+          "requests_total": 16,
+          "http_200_count": 16,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "quality_passed": 16,
+          "quality_pass_rate_pct": 100.0,
+          "cot_leaks": 0,
+          "wall_s": 7.51,
+          "aggregate_output_tps": 298.8,
+          "aggregate_input_tps": 2559.3,
+          "per_stream_tps_p50": 92.1,
+          "per_stream_tps_p10": 63.6,
+          "ttft_p50_ms": 706.2,
+          "ttft_p95_ms": 1683.6,
+          "ttft_p99_ms": 1943.0,
+          "prompt_tokens_total": 19230,
+          "cached_tokens_total": 0,
+          "prefix_cache_hit_pct": 0.0,
+          "completion_tokens_total": 2245,
+          "reasoning_tokens_total": 1165,
+          "observed_cost_usd": 0.0,
+          "category_accuracy": {
+            "math_exact": {
+              "passed": 3,
+              "total": 3
+            },
+            "code_python": {
+              "passed": 3,
+              "total": 3
+            },
+            "json_extract": {
+              "passed": 2,
+              "total": 2
+            },
+            "pt_br_cx": {
+              "passed": 2,
+              "total": 2
+            },
+            "needle_8k_prefix": {
+              "passed": 2,
+              "total": 2
+            },
+            "translate_pt_en": {
+              "passed": 2,
+              "total": 2
+            },
+            "cyber_triage": {
+              "passed": 2,
+              "total": 2
+            }
+          }
+        },
+        {
+          "model": "alex-eco",
+          "concurrency": 16,
+          "requests_total": 16,
+          "http_200_count": 16,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "quality_passed": 16,
+          "quality_pass_rate_pct": 100.0,
+          "cot_leaks": 0,
+          "wall_s": 7.45,
+          "aggregate_output_tps": 373.1,
+          "aggregate_input_tps": 2579.6,
+          "per_stream_tps_p50": 86.3,
+          "per_stream_tps_p10": 45.8,
+          "ttft_p50_ms": 1163.5,
+          "ttft_p95_ms": 1766.0,
+          "ttft_p99_ms": 2166.5,
+          "prompt_tokens_total": 19230,
+          "cached_tokens_total": 9152,
+          "prefix_cache_hit_pct": 47.6,
+          "completion_tokens_total": 2781,
+          "reasoning_tokens_total": 1621,
+          "observed_cost_usd": 0.0,
+          "category_accuracy": {
+            "math_exact": {
+              "passed": 3,
+              "total": 3
+            },
+            "code_python": {
+              "passed": 3,
+              "total": 3
+            },
+            "needle_8k_prefix": {
+              "passed": 2,
+              "total": 2
+            },
+            "json_extract": {
+              "passed": 2,
+              "total": 2
+            },
+            "translate_pt_en": {
+              "passed": 2,
+              "total": 2
+            },
+            "pt_br_cx": {
+              "passed": 2,
+              "total": 2
+            },
+            "cyber_triage": {
+              "passed": 2,
+              "total": 2
+            }
+          }
+        },
+        {
+          "model": "alex-eco",
+          "concurrency": 32,
+          "requests_total": 32,
+          "http_200_count": 32,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "quality_passed": 32,
+          "quality_pass_rate_pct": 100.0,
+          "cot_leaks": 0,
+          "wall_s": 21.21,
+          "aggregate_output_tps": 282.0,
+          "aggregate_input_tps": 1815.3,
+          "per_stream_tps_p50": 43.3,
+          "per_stream_tps_p10": 27.4,
+          "ttft_p50_ms": 1360.7,
+          "ttft_p95_ms": 11482.8,
+          "ttft_p99_ms": 18633.7,
+          "prompt_tokens_total": 38499,
+          "cached_tokens_total": 9152,
+          "prefix_cache_hit_pct": 23.8,
+          "completion_tokens_total": 5981,
+          "reasoning_tokens_total": 3423,
+          "observed_cost_usd": 0.0,
+          "category_accuracy": {
+            "math_exact": {
+              "passed": 5,
+              "total": 5
+            },
+            "code_python": {
+              "passed": 5,
+              "total": 5
+            },
+            "needle_8k_prefix": {
+              "passed": 4,
+              "total": 4
+            },
+            "json_extract": {
+              "passed": 5,
+              "total": 5
+            },
+            "translate_pt_en": {
+              "passed": 4,
+              "total": 4
+            },
+            "pt_br_cx": {
+              "passed": 4,
+              "total": 4
+            },
+            "cyber_triage": {
+              "passed": 5,
+              "total": 5
+            }
+          }
+        },
+        {
+          "model": "alex-eco",
+          "concurrency": 64,
+          "requests_total": 64,
+          "http_200_count": 64,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "quality_passed": 64,
+          "quality_pass_rate_pct": 100.0,
+          "cot_leaks": 0,
+          "wall_s": 36.46,
+          "aggregate_output_tps": 339.7,
+          "aggregate_input_tps": 2361.4,
+          "per_stream_tps_p50": 20.9,
+          "per_stream_tps_p10": 10.0,
+          "ttft_p50_ms": 1695.0,
+          "ttft_p95_ms": 19546.0,
+          "ttft_p99_ms": 27448.4,
+          "prompt_tokens_total": 86105,
+          "cached_tokens_total": 45760,
+          "prefix_cache_hit_pct": 53.1,
+          "completion_tokens_total": 12385,
+          "reasoning_tokens_total": 7149,
+          "observed_cost_usd": 0.0,
+          "category_accuracy": {
+            "code_python": {
+              "passed": 9,
+              "total": 9
+            },
+            "math_exact": {
+              "passed": 10,
+              "total": 10
+            },
+            "needle_8k_prefix": {
+              "passed": 9,
+              "total": 9
+            },
+            "json_extract": {
+              "passed": 9,
+              "total": 9
+            },
+            "translate_pt_en": {
+              "passed": 9,
+              "total": 9
+            },
+            "pt_br_cx": {
+              "passed": 9,
+              "total": 9
+            },
+            "cyber_triage": {
+              "passed": 9,
+              "total": 9
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

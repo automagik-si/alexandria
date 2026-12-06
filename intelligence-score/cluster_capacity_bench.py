@@ -33,6 +33,7 @@ import json
 import math
 import os
 import re
+import socket
 import ssl
 import sys
 import threading
@@ -742,10 +743,19 @@ def main() -> int:
     ap.add_argument("--no-long-prefix", action="store_true", help="Disable 8K shared-prefix needle tasks")
     ap.add_argument("--max-error-rate", type=float, default=0.25)
     ap.add_argument("--timeout", type=float, default=120.0)
+    ap.add_argument("--ipv4", action="store_true", help="Force IPv4 DNS resolution (avoids broken IPv6 blackholes)")
     ap.add_argument("--out-json", type=Path, required=True)
     ap.add_argument("--out-jsonl", type=Path, required=True)
     ap.add_argument("--out-md", type=Path, required=True)
     args = ap.parse_args()
+
+    if args.ipv4:
+        _orig_getaddrinfo = socket.getaddrinfo
+
+        def _ipv4_only_getaddrinfo(host: Any, port: Any, family: int = 0, *rest: Any, **kw: Any) -> Any:
+            return _orig_getaddrinfo(host, port, socket.AF_INET, *rest, **kw)
+
+        socket.getaddrinfo = _ipv4_only_getaddrinfo  # type: ignore[assignment]
 
     api_key = args.api_key or os.environ.get("ALEX_API_KEY") or os.environ.get("AUTOMAGIK_LLM_API_KEY") or ""
     sweeps: list[dict[str, Any]] = []

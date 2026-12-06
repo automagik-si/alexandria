@@ -132,6 +132,19 @@ def build_open_json(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "live_eval_gate_post_fix": {
                 "receipt_path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
             },
+            "radix_cache_proof_2026_12_06": {
+                "receipt_path": "intelligence-score/cluster-capacity/2026-12-06-RADIX-CACHE-PROOF-REPORT.md",
+                "requests_total": 134,
+                "http_200": 134,
+                "quality_pass_rate_pct": 100.0,
+                "c64_p50_ttft_ms": 1695.0,
+                "c64_overall_cache_hit_pct": 53.1,
+                "warmed_8k_prefix_hit_pct": 99.4,
+            },
+            "alex_bench_3_pillar": {
+                "feed_path": "intelligence-score/alex-bench.json",
+                "pillars": ["realism_mark", "unfold_bench", "artificial_analysis"],
+            },
         },
         "total_public_models": len(models),
         "models": models,

@@ -3,6 +3,7 @@
 // duty cycles (on-demand <-> sleep, 24/7 <-> always-on) and workload-attributed $/1M output tokens.
 
 export interface GPUEconomicsDefaults {
+  reference_gpu?: string;
   kwh_rate_usd: number;
   power_overhead: number;
   horizon_months: number;
@@ -15,6 +16,8 @@ export interface GPUEconomicsDefaults {
 
 export interface GPUSpec {
   name: string;
+  rig_class?: "standard_single_gpu" | "multi_gpu_enthusiast" | "modded_vram" | "datacenter_mining";
+  is_reference_gpu?: boolean;
   arch?: string;
   vram_gib_total: number;
   tdp_watts_total?: number;
@@ -180,6 +183,7 @@ export interface EconomicsSummary {
 }
 
 export const DEFAULT_ECONOMICS: GPUEconomicsDefaults = {
+  reference_gpu: "rtx-5090-32gb",
   kwh_rate_usd: 0.15,
   power_overhead: 1.1,
   horizon_months: 24,

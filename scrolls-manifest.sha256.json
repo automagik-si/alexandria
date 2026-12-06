@@ -4,8 +4,8 @@
   "license_code": "Apache-2.0",
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
-  "file_count": 44,
-  "bundle_sha256": "63165de17c39dde63dece397e056aaf9cc569250d33f2b8eb8c9211fb38d9db2",
+  "file_count": 46,
+  "bundle_sha256": "ff5ae3586d0cda56de18f92c145bbd6b7ab179e7626cccd9947efeeae75d95f1",
   "files": [
     {
       "path": "LICENSE",
@@ -94,13 +94,18 @@
     },
     {
       "path": "gpu-economics.json",
-      "sha256": "a3f850d162a59f6bca1ab56591e9a0a935f65b599a1fb2c4cc44d59ec4a94bbe",
-      "bytes": 18531
+      "sha256": "f5f86931685b554adfe97a99b081f27bba8babf18cda4f0c57238d7c1ed20cf3",
+      "bytes": 18887
     },
     {
       "path": "intelligence-score/README.md",
       "sha256": "03e04d7d2bd572f2357b0bb14450557f9acaa25ca80e37b135b9ffd7f1cd5ca4",
       "bytes": 4095
+    },
+    {
+      "path": "intelligence-score/alex-bench.json",
+      "sha256": "4738a9fbd1b1d5ca03e0ef8a844e458d6ab1e76fd6a3118e336f6bc99202e887",
+      "bytes": 8527
     },
     {
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
@@ -118,6 +123,11 @@
       "bytes": 26593
     },
     {
+      "path": "intelligence-score/cluster-capacity/2026-12-06-radix-cache-proof.json",
+      "sha256": "0310d61f83d952d6fcdc76eac42d8fbf612b50bf79eaa0a779723a684ac4b885",
+      "bytes": 8193
+    },
+    {
       "path": "intelligence-score/engine-quality-ranking.json",
       "sha256": "801301c9ebc50f3ee642fb53a3373aabde5ed2567fddc0a5b26b582295799007",
       "bytes": 11580
@@ -129,8 +139,8 @@
     },
     {
       "path": "llms.txt",
-      "sha256": "3064bcd92f09906e65fbc9bf36ccba87d55b3a68d56691c229d02dac18dc851b",
-      "bytes": 10790
+      "sha256": "cac3ea3a706b9b4b1eadd70a9b2a0fce9dd461e8d0593aef68dd3472040aeabc",
+      "bytes": 11079
     },
     {
       "path": "recipes.json",
@@ -164,8 +174,8 @@
     },
     {
       "path": "scrolls.json",
-      "sha256": "c22b266ce3089e3ae2a430b0a257dd9a82ee72fb730ae0432fd2f075aa742a5f",
-      "bytes": 11420
+      "sha256": "f96a6533aebaa2ca9eb096a958cdb309f756251c8cc2f63079ed58cfb902f110",
+      "bytes": 12141
     },
     {
       "path": "scrolls/warnings/README.md",
@@ -209,8 +219,8 @@
     },
     {
       "path": "web/calculator/README.md",
-      "sha256": "6e506a2c5e25c3e53310bd28a41517c58feb2422c9f1d8aeec22c75016453ea8",
-      "bytes": 1236
+      "sha256": "834dd93ce737c2d12fbefde495873d81ae71aeb7239a2ee69ceba1b4705dd216",
+      "bytes": 1481
     },
     {
       "path": "web/model-cards/AlexModelCards.tsx",
@@ -219,13 +229,13 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "53ca784bd5413805619d6ad155bf31dc408bd4f5acedf9644b3adc8f1326ffe0",
+      "sha256": "ecb9e26c705579832ece517a2c08c8cabe199bd6e73e255f7261aa7da9f26125",
       "bytes": 67733
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "b751b07d63ae95286430fed575c5b233e62b74222080408d9a8790b76da16795",
-      "bytes": 18226
+      "sha256": "7b69e46cb5265868bcac9328ace4da8c36296f774dc31162936f0f0a63135e2c",
+      "bytes": 18772
     }
   ]
 }

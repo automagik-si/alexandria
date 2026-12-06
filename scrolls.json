@@ -238,10 +238,26 @@
       "format": "json"
     },
     {
+      "id": "scroll:intelligence-score/alex-bench@1",
+      "area": "intelligence-score",
+      "title": "Alex-Bench Unified 3-Pillar Open Intelligence Benchmark (Realism Mark v2.0 + Unfold Bench + Artificial Analysis)",
+      "path": "intelligence-score/alex-bench.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
       "id": "scroll:intelligence-score/cluster-saturation-2026-12-05@1",
       "area": "intelligence-score",
       "title": "Scientific Cluster Capacity & Quality-Under-Load Dataset (548 Live Requests, c=1..128)",
       "path": "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/radix-cache-proof-2026-12-06@1",
+      "area": "intelligence-score",
+      "title": "Live Radix Prefix-Cache Proof Sweep (0.02% -> 53.1% Overall / 99.4% Hit, 16.8x Faster c=64 TTFT)",
+      "path": "intelligence-score/cluster-capacity/2026-12-06-radix-cache-proof.json",
       "status": "live_verified",
       "format": "json"
     },
