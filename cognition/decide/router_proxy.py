@@ -21,9 +21,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import http.server
 import json
+import os
 import re
+import secrets
 import sys
 import threading
 import urllib.error
@@ -80,18 +83,45 @@ def estimate_messages_tokens(messages: list[dict[str, Any]]) -> tuple[int, bool,
     return max(1, total_chars // 4), has_image, latest_user
 
 
-def derive_session_id(headers: dict[str, str], messages: list[dict[str, Any]]) -> str:
-    explicit = headers.get("x-alex-session-id") or headers.get("X-Alex-Session-Id")
+def derive_tenant_fingerprint(headers: dict[str, str]) -> str:
+    """Derive a non-reversible per-tenant scope from trusted tenant header or bearer credential."""
+    lower = {k.lower(): v for k, v in headers.items()}
+    tenant = (lower.get("x-alex-tenant-id") or "").strip()
+    if tenant:
+        return "tid:" + hashlib.sha256(tenant.encode("utf-8")).hexdigest()[:24]
+    auth = (lower.get("authorization") or "").strip()
+    if auth:
+        return "auth:" + hashlib.sha256(auth.encode("utf-8")).hexdigest()[:24]
+    return "anon"
+
+
+def derive_session_id(
+    headers: dict[str, str],
+    messages: list[dict[str, Any]],
+    *,
+    edge_secret: bytes,
+) -> str:
+    """Derive a server-minted tenant-scoped session affinity key: HMAC(edge_secret, tenant || session)."""
+    lower = {k.lower(): v for k, v in headers.items()}
+    explicit = (lower.get("x-alex-session-id") or "").strip()
     if explicit:
-        return explicit.strip()
-    seed_parts: list[str] = []
-    for msg in messages[:2]:
-        role = str(msg.get("role", ""))
-        content = msg.get("content", "")
-        text = content if isinstance(content, str) else json.dumps(content, sort_keys=True)
-        seed_parts.append(f"{role}:{text[:512]}")
-    raw = "|".join(seed_parts) or "anon-session"
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]
+        raw_session = f"hdr:{explicit[:128]}"
+    else:
+        seed_parts: list[str] = []
+        for msg in messages[:2]:
+            role = str(msg.get("role", ""))
+            content = msg.get("content", "")
+            text = content if isinstance(content, str) else json.dumps(content, sort_keys=True)
+            seed_parts.append(f"{role}:{text[:512]}")
+        raw_session = "msg:" + ("|".join(seed_parts) or "anon-session")
+    tenant_fp = derive_tenant_fingerprint(lower)
+    return hmac.new(edge_secret, f"sess:{tenant_fp}:{raw_session}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+
+def derive_cache_salt(headers: dict[str, str], *, edge_secret: bytes) -> str:
+    """Mint an unforgeable per-tenant vLLM/SGLang prefix-cache isolation salt."""
+    tenant_fp = derive_tenant_fingerprint(headers)
+    return hmac.new(edge_secret, f"salt:{tenant_fp}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
 def classify_intent_heuristic(
@@ -143,6 +173,13 @@ class RouterEngine:
     upstream_base: str
     pricing_by_id: dict[str, TokenPricing]
     sticky_threshold_tokens: int = 4096
+    edge_secret: bytes = field(
+        default_factory=lambda: (
+            os.environ["ALEX_ROUTER_HMAC_SECRET"].encode("utf-8")
+            if os.environ.get("ALEX_ROUTER_HMAC_SECRET")
+            else secrets.token_bytes(32)
+        )
+    )
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _sessions: dict[str, str] = field(default_factory=dict)
     requests_routed: int = 0
@@ -152,6 +189,9 @@ class RouterEngine:
     wh_saved: float = 0.0
     sidecar_invocations: int = 0
 
+    def mint_cache_salt(self, headers: dict[str, str]) -> str:
+        return derive_cache_salt(headers, edge_secret=self.edge_secret)
+
     def route_chat_request(
         self,
         headers: dict[str, str],
@@ -159,7 +199,7 @@ class RouterEngine:
     ) -> tuple[str, RoutingOutcome]:
         messages = body.get("messages") or []
         ctx_tokens, has_image, latest_user = estimate_messages_tokens(messages)
-        sid = derive_session_id(headers, messages)
+        sid = derive_session_id(headers, messages, edge_secret=self.edge_secret)
         decision = classify_intent_heuristic(latest_user, has_image, self.pricing_by_id)
 
         with self._lock:
@@ -231,11 +271,14 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
                 except json.JSONDecodeError:
                     self._send_json(400, {"error": "Invalid JSON body"})
                     return
+                hdrs = {k.lower(): v for k, v in self.headers.items()}
+                # Strip any client-supplied cache_salt and inject server-minted per-tenant HMAC cache_salt (PROMPTPEEK defense)
+                if isinstance(body.get("extra_body"), dict):
+                    body["extra_body"].pop("cache_salt", None)
+                body["cache_salt"] = engine.mint_cache_salt(hdrs)
                 if body.get("model") == "alex":
-                    hdrs = {k.lower(): v for k, v in self.headers.items()}
                     sid, outcome = engine.route_chat_request(hdrs, body)
                     body["model"] = outcome.chosen_model
-                    raw = json.dumps(body).encode("utf-8")
                     extra_headers = {
                         "X-Alex-Router": "thesis1-v1",
                         "X-Alex-Session-Id": sid,
@@ -246,6 +289,7 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
                         "X-Alex-Sidecars": ",".join(outcome.sidecar_primitives),
                         "X-Alex-Reason": outcome.reason,
                     }
+                raw = json.dumps(body).encode("utf-8")
 
             self._forward_upstream("POST", raw, extra_headers)
 

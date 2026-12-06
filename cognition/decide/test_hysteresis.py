@@ -165,6 +165,96 @@ class HysteresisTests(unittest.TestCase):
             upstream.shutdown()
             upstream.server_close()
 
+    def test_router_proxy_isolates_session_pins_and_cache_salt_per_tenant(self) -> None:
+        seen_bodies: list[dict[str, object]] = []
+
+        class MockUpstream(http.server.BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                return
+
+            def do_POST(self) -> None:  # noqa: N802
+                n = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(n).decode("utf-8"))
+                seen_bodies.append(body)
+                resp = json.dumps({"id": "cmpl-iso", "model": body["model"], "choices": []}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(resp)))
+                self.end_headers()
+                self.wfile.write(resp)
+
+        upstream = http.server.HTTPServer(("127.0.0.1", 0), MockUpstream)
+        u_port = upstream.server_address[1]
+        proxy, _ = create_server("127.0.0.1", 0, f"http://127.0.0.1:{u_port}/v1")
+        p_port = proxy.server_address[1]
+
+        t1 = threading.Thread(target=upstream.serve_forever, daemon=True)
+        t2 = threading.Thread(target=proxy.serve_forever, daemon=True)
+        t1.start()
+        t2.start()
+        try:
+            def post(payload: dict[str, object], auth: str, sid: str) -> dict[str, str]:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{p_port}/v1/chat/completions",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {auth}",
+                        "X-Alex-Session-Id": sid,
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return dict(r.headers.items())
+
+            # Tenant A pins 'shared-sess' on alex-code; attempts to spoof cache_salt
+            h_a = post(
+                {
+                    "model": "alex",
+                    "cache_salt": "forged-client-salt",
+                    "extra_body": {"cache_salt": "forged-nested-salt"},
+                    "messages": [{"role": "user", "content": "def sort_items(xs): refactor"}],
+                },
+                "tenant-token-alpha",
+                "shared-sess",
+            )
+            # Tenant B sends identical X-Alex-Session-Id and huge context with translation prompt
+            big_ctx = "shared prefix " * 4000
+            h_b = post(
+                {
+                    "model": "alex",
+                    "cache_salt": "forged-client-salt",
+                    "messages": [
+                        {"role": "system", "content": big_ctx},
+                        {"role": "user", "content": "Translate this into Portuguese"},
+                    ],
+                },
+                "tenant-token-beta",
+                "shared-sess",
+            )
+
+            # Session IDs and server-minted cache_salts MUST be strictly disjoint per tenant
+            self.assertNotEqual(h_a["X-Alex-Session-Id"], h_b["X-Alex-Session-Id"])
+            self.assertNotEqual(h_a["X-Alex-Session-Id"], "shared-sess")
+            self.assertEqual(h_a["X-Alex-Chosen-Model"], "alex-code")
+            # Tenant B must NOT inherit Tenant A's alex-code pin!
+            self.assertEqual(h_b["X-Alex-Chosen-Model"], "alex-translate")
+            self.assertEqual(h_b["X-Alex-Session-Pinned"], "false")
+
+            salt_a = seen_bodies[0].get("cache_salt")
+            salt_b = seen_bodies[1].get("cache_salt")
+            self.assertIsInstance(salt_a, str)
+            self.assertIsInstance(salt_b, str)
+            self.assertNotEqual(salt_a, "forged-client-salt")
+            self.assertNotEqual(salt_b, "forged-client-salt")
+            self.assertNotEqual(salt_a, salt_b)
+            self.assertNotIn("cache_salt", seen_bodies[0].get("extra_body", {}))
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
+            upstream.shutdown()
+            upstream.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()
