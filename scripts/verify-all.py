@@ -73,6 +73,7 @@ TEST_DIRS = [
     "runtime/edge-worker",
     "runtime/status-page",
     "runtime/alex-agent",
+    "sustainability",
     "web/model-cards",
     "web/open-json",
 ]
