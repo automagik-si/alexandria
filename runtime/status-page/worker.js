@@ -496,7 +496,7 @@ export async function runScheduledProbes(env, { fetchFn = fetch, services = DEFA
   return { state, results };
 }
 
-export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services = DEFAULT_SERVICES, nowDate = new Date() } = {}) {
+export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services = DEFAULT_SERVICES, nowDate = new Date(), doctorAgentLive = false } = {}) {
   const daysList = lastNDays(nowDate, HISTORY_DAYS);
   const components = services.map((svc) => {
     const rec = state.components[svc.id] || { current_status: "no_data", last_checked_at: null, last_latency_ms: null, days: {} };
@@ -532,6 +532,7 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
     domain: "status.automagik.si",
     updated_at: state.updated_at || nowDate.toISOString(),
     overall,
+    doctor_agent_live: Boolean(doctorAgentLive),
     groups,
     notices: (state.notices || []).filter((n) => n.pinned !== false),
     components,
@@ -648,7 +649,11 @@ export function renderStatusHtml(snapshot) {
           <p class="pin-text">${escapeHtml(n.message)}</p>
           <span class="pin-meta">${escapeHtml(n.author)} · ${escapeHtml(String(n.updated_at || "").slice(0, 16).replace("T", " "))} UTC</span>
         </div>`).join("")
-    : `<p class="pin-empty">No special notices right now — everything is running normally.</p>`;
+    : `<p class="pin-empty">No pinned notices right now.</p>`;
+
+  const doctorModeBadge = snapshot.doctor_agent_live
+    ? `<span class="doc-badge doc-live">Live agent</span>`
+    : `<span class="doc-badge doc-preview">Quick check · Live AI agent connecting soon</span>`;
 
   const incidentsHtml = (snapshot.incidents || []).length
     ? snapshot.incidents.slice(0, 8).map((inc) => {
@@ -753,14 +758,16 @@ export function renderStatusHtml(snapshot) {
     .pin-empty{margin:0;font-size:14px;opacity:.9}
     /* Embedded Status Doctor */
     .doctor{padding:16px;border-radius:18px;background:var(--sunk);border:1px solid var(--line)}
-    .doctor-top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
-    .omni{width:56px;height:56px;background:url("/assets/omni-faces.webp") 16.6667% 0/700% 100% no-repeat;flex:none}
-    .omni[data-mood="jump"]{background-position-x:33.3333%}
-    .omni[data-mood="work"]{background-position-x:50%}
-    .omni[data-mood="hmm"]{background-position-x:66.6667%}
-    .omni[data-mood="fail"]{background-position-x:100%}
-    .doctor h2{margin:0;font:800 15px/1.2 var(--head)}
-    .doctor p{margin:3px 0 0;font-size:13.5px;color:var(--muted)}
+    .doctor-top{display:grid;grid-template-columns:68px minmax(0,1fr);gap:14px;align-items:center}
+    .doc-avatar{width:68px;height:68px;object-fit:contain;display:block;flex:none;transition:transform .2s ease}
+    .doc-avatar[data-mood="jump"]{transform:translateY(-4px) scale(1.05)}
+    .doc-avatar[data-mood="work"]{transform:rotate(-4deg)}
+    .doc-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .doc-badge{font:700 11px/1 var(--head);padding:4px 8px;border-radius:999px}
+    .doc-live{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+    .doc-preview{background:var(--paper);border:1px solid var(--line-2);color:var(--muted)}
+    .doctor h2{margin:0;font:800 15.5px/1.2 var(--head)}
+    .doctor p{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
     .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
     .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;border-radius:12px;border:1px solid transparent;font:700 13.5px/1.2 var(--head);cursor:pointer;transition:transform .14s ease,border-color .14s ease}
     .btn.primary{background:var(--ink);color:var(--bg);box-shadow:var(--press)}
@@ -840,16 +847,16 @@ export function renderStatusHtml(snapshot) {
       </div>
 
       <div class="board" aria-label="Pinned updates">
-        <div class="board-head">📌 Pinned updates</div>
+        <div class="board-head"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> Pinned updates</div>
         ${noticesHtml}
       </div>
 
       <div class="doctor" aria-label="Status Doctor">
         <div class="doctor-top">
-          <div class="omni" id="omni-face" data-mood="wave" aria-hidden="true"></div>
+          <img class="doc-avatar" id="doc-avatar" src="/assets/triskle-doctor.webp" width="68" height="68" alt="Automagik Status Doctor"/>
           <div>
-            <h2>Status Doctor</h2>
-            <p>Ask what's going on in plain words, or tell us if something broke.</p>
+            <div class="doc-title-row"><h2>Status Doctor</h2>${doctorModeBadge}</div>
+            <p>Check what's going on in plain words, or send us a problem report.</p>
           </div>
         </div>
         <div class="actions">
@@ -908,7 +915,7 @@ export function renderStatusHtml(snapshot) {
   </main>
   <script>
   (() => {
-    const omni = document.getElementById("omni-face");
+    const omni = document.getElementById("doc-avatar");
     const btnAsk = document.getElementById("btn-ask");
     const btnRep = document.getElementById("btn-report");
     const pAsk = document.getElementById("panel-ask");
@@ -1140,7 +1147,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
   }
 
   const state = await loadState(env?.STATUS_KV);
-  const snapshot = buildPublicSnapshot(state, { nowDate });
+  const snapshot = buildPublicSnapshot(state, { nowDate, doctorAgentLive: Boolean(env?.STATUS_DOCTOR_API_URL) });
 
   if (path === "/api/v1/status.json") {
     const compact = {

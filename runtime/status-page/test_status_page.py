@@ -30,7 +30,7 @@ class StatusPageTests(unittest.TestCase):
             "automagik-lockup-three-colours-ink-header.svg",
             "automagik-lockup-three-colours-cream-header.svg",
             "genie-faces.webp",
-            "omni-faces.webp",
+            "triskle-doctor.webp",
             "manrope-latin.woff2",
             "dm-sans-latin.woff2",
             "icon.png",
@@ -140,7 +140,8 @@ assert.equal(repList.reports[0].app, 'Sign-In');
 // 6. Rendered HTML includes Automagik Design System assets, Genie/Omni, Pinned Board, Status Doctor, zero XSS & zero secrets
 const html = await (await handleRequest(new Request('https://status.automagik.si/'), env)).text();
 assert.ok(html.includes('/assets/genie-faces.webp'));
-assert.ok(html.includes('/assets/omni-faces.webp'));
+assert.ok(html.includes('/assets/triskle-doctor.webp'));
+assert.ok(!html.includes('/assets/omni-faces.webp'));
 assert.ok(html.includes('/assets/automagik-lockup-three-colours-ink-header.svg'));
 assert.ok(html.includes('Pinned updates'));
 assert.ok(html.includes('Status Doctor'));

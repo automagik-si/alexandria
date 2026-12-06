@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "name": "automagik-triskle-character-family",
+  "description": "Official handmade polymer-clay character family built directly from the Automagik 3-color interlocking Triskle (cyan #3FC1E0, magenta-pink #E5488F, violet-lilac #9D72EE), giving every Automagik / Alex / Arca role an unmistakable, warm, human-friendly mascot.",
+  "design_rules": [
+    "Always preserve the interlocking 3-color matte polymer-clay Triskle geometry (cyan top inverted-V, magenta-pink bottom-left, lilac bottom-right).",
+    "Each role adds one clean, immediately legible sculpted clay accessory (never cluttered or neon AI-slop).",
+    "Never use Omni to impersonate Status Doctor or other specialist roles — each role has its own dedicated Triskle character.",
+    "Export clean alpha-masked WebP (256x256) sprites for web/app surfaces alongside source PNGs."
+  ],
+  "characters": [
+    {
+      "id": "triskle-doctor",
+      "name": "Triskle Doctor",
+      "accessory": "Sculpted clay stethoscope (estetoscópio)",
+      "roles": ["status-doctor", "arca-doctor", "health-monitor"],
+      "surfaces": ["https://status.automagik.si", "https://arca.automagik.si"],
+      "asset_webp": "web/brand/triskle-family/triskle-doctor.webp",
+      "voice": "Calm, warm, plain non-technical language; explains issues clearly and logs visitor outage reports."
+    },
+    {
+      "id": "triskle-cx",
+      "name": "Triskle CX",
+      "accessory": "Sculpted clay customer-support headset with microphone boom",
+      "roles": ["alex-cx", "customer-support", "concierge"],
+      "surfaces": ["https://llm.automagik.si", "https://automagik.si"],
+      "asset_webp": "web/brand/triskle-family/triskle-cx.webp",
+      "voice": "Welcoming, empathetic, clear everyday help."
+    },
+    {
+      "id": "triskle-cyber",
+      "name": "Triskle Cyber",
+      "accessory": "Sculpted clay security shield badge & subtle visor",
+      "roles": ["alex-cyber-blue", "alex-cyber-red", "security-auditor"],
+      "surfaces": ["https://llm.automagik.si", "alex cyber CLI"],
+      "asset_webp": "web/brand/triskle-family/triskle-cyber.webp",
+      "voice": "Trustworthy, evidence-first guardian for authorized security engineering."
+    },
+    {
+      "id": "triskle-code",
+      "name": "Triskle Code",
+      "accessory": "Round sculpted clay glasses & mini coding tile",
+      "roles": ["alex-code", "alex-fast", "alex-swarm"],
+      "surfaces": ["alex code CLI", "Automagik Cloud", "Arca DSH"],
+      "asset_webp": "web/brand/triskle-family/triskle-code.webp",
+      "voice": "Crisp, practical builder."
+    },
+    {
+      "id": "triskle-ops",
+      "name": "Triskle Ops",
+      "accessory": "Sculpted mini clay hard hat & chunky wrench",
+      "roles": ["jerry", "finops-agent", "fleet-ops"],
+      "surfaces": ["Akasha Token Farm", "Arca Ops"],
+      "asset_webp": "web/brand/triskle-family/triskle-ops.webp",
+      "voice": "Steady, reliable fleet & FinOps operator."
+    }
+  ]
+}

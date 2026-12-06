@@ -33,6 +33,7 @@ CANONICAL_JSON_FILES = [
     "scrolls-manifest.sha256.json",
     "sustainability/grid-factors.json",
     "web/brand/tokens.json",
+    "web/brand/triskle-family/triskle-family.json",
     "intelligence-score/heldout_prompts.json",
     "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
     "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",

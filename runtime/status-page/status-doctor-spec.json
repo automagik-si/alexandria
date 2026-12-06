@@ -4,7 +4,9 @@
   "bot_id": "status-doctor",
   "display_name": "Status Doctor",
   "character": {
-    "primary_host": "omni",
+    "primary_host": "triskle-doctor",
+    "asset_webp": "web/brand/triskle-family/triskle-doctor.webp",
+    "family_registry": "web/brand/triskle-family/triskle-family.json",
     "status_page_partner": "genie",
     "voice": "Warm, calm, brief, plain human language — zero tech jargon, zero AI filler, never leaks internal hosts or keys."
   },
