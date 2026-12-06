@@ -17,6 +17,7 @@ class StatusPageTests(unittest.TestCase):
     def setUp(self) -> None:
         self.spec = json.loads((STATUS_DIR / "status-services.json").read_text(encoding="utf-8"))
         self.doctor_spec = json.loads((STATUS_DIR / "status-doctor-spec.json").read_text(encoding="utf-8"))
+        self.cx_spec = json.loads((REPO_ROOT / "runtime" / "automagik-cx-role-spec.json").read_text(encoding="utf-8"))
 
     def test_service_registry_and_brand_assets_present(self) -> None:
         self.assertEqual(self.spec["domain"], "status.automagik.si")
@@ -24,6 +25,10 @@ class StatusPageTests(unittest.TestCase):
         self.assertTrue(self.spec["sovereignty"]["independent_failure_domain"])
         self.assertEqual(self.doctor_spec["bot_id"], "status-doctor")
         self.assertEqual(self.doctor_spec["hosting"]["max_bot_hops"], 1)
+        self.assertEqual(self.doctor_spec["cx_role_spec"], "runtime/automagik-cx-role-spec.json")
+        self.assertEqual(self.cx_spec["public_rating_contract"]["scale_max"], 5.0)
+        self.assertEqual(self.cx_spec["implementation_honesty"]["crm_backend"], "planned_not_yet_built")
+        self.assertIn("storage_and_retrieval_boundary", self.cx_spec["isolation_and_awareness_architecture"]["zero_cross_customer_leakage"]["enforced_at"])
 
         assets = STATUS_DIR / "public" / "assets"
         for fname in (
@@ -149,6 +154,9 @@ assert.ok(html.includes('Report a problem'));
 assert.ok(html.includes('fab-doctor'));
 assert.ok(html.includes('id="chat-form"'));
 assert.ok(html.includes('/api/v1/doctor/chat'));
+assert.ok(html.includes('id="doctor-rating-pill"'));
+assert.ok(html.includes('Was this helpful?'));
+assert.ok(html.includes('/api/v1/doctor/feedback'));
 
 // 6b. When STATUS_DOCTOR_API_URL is set, doctor_agent_live is true without leaking the private origin URL to public HTML/JSON
 const apiLiveHtml = await (await handleRequest(
@@ -347,7 +355,75 @@ assert.ok(staleFallbackInc, 'expected 3-failure edge fallback incident when seco
 assert.equal(staleFallbackInc.source, 'cloudflare_edge_probe');
 assert.equal(snap.components.find((c) => c.id === 'arca-cloud').vantage_confirmation, 'edge_only');
 
-// 9. Atom feed & SVG badge valid
+// 9. Uber-style 0.0-5.0 Doctor helpfulness rating via POST /api/v1/doctor/feedback
+// Initially honest null score (0 votes -> "New", never fabricated 5.0!)
+snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env)).json();
+assert.equal(snap.doctor_rating.score, null);
+assert.equal(snap.doctor_rating.total, 0);
+
+// Invalid vote -> 400
+const badVote = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/feedback', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.50' }},
+  body: JSON.stringify({{ vote: 'maybe', turn_id: 'turn-bad' }}),
+}}), env, {{ rateStore: new Map() }});
+assert.equal(badVote.status, 400);
+
+// 1st vote: up -> 5.0 (1)
+const v1 = await (await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/feedback', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.51' }},
+  body: JSON.stringify({{ vote: 'up', turn_id: 'turn-a' }}),
+}}), env, {{ rateStore: new Map() }})).json();
+assert.equal(v1.duplicate, false);
+assert.equal(v1.rating.score, 5.0);
+assert.equal(v1.rating.total, 1);
+
+// Duplicate vote on same turn_id -> ignored, count unchanged!
+const v1Dup = await (await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/feedback', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.51' }},
+  body: JSON.stringify({{ vote: 'up', turn_id: 'turn-a' }}),
+}}), env, {{ rateStore: new Map() }})).json();
+assert.equal(v1Dup.duplicate, true);
+assert.equal(v1Dup.rating.total, 1);
+
+// 2nd vote: down -> 2.5 (2); 3rd & 4th votes: up -> 3.8 (4)
+await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/feedback', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.52' }},
+  body: JSON.stringify({{ vote: 'down', turn_id: 'turn-b' }}),
+}}), env, {{ rateStore: new Map() }});
+await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/feedback', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.53' }},
+  body: JSON.stringify({{ vote: 'up', turn_id: 'turn-c' }}),
+}}), env, {{ rateStore: new Map() }});
+const v4 = await (await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/feedback', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.54' }},
+  body: JSON.stringify({{ vote: 'up', turn_id: 'turn-d' }}),
+}}), env, {{ rateStore: new Map() }})).json();
+assert.equal(v4.rating.up, 3);
+assert.equal(v4.rating.down, 1);
+assert.equal(v4.rating.total, 4);
+assert.equal(v4.rating.score, 3.8);
+
+// Rated HTML shows Uber-driver-style profile badge '3.8 (4)' and FAB badge '★ 3.8'
+const ratedHtml = await (await handleRequest(new Request('https://status.automagik.si/'), env)).text();
+assert.ok(ratedHtml.includes('3.8 (4)'));
+assert.ok(ratedHtml.includes('★ 3.8'));
+
+// Chat reply returns a fresh turn_id + live doctor_rating
+const chatTurn = await (await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/chat', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.55' }},
+  body: JSON.stringify({{ message: 'Is Sign-In up?' }}),
+}}), env, {{ rateStore: new Map() }})).json();
+assert.ok(chatTurn.turn_id && chatTurn.turn_id.startsWith('turn-'));
+assert.equal(chatTurn.doctor_rating.score, 3.8);
+
+// 10. Atom feed & SVG badge valid
 const xml = await (await handleRequest(new Request('https://status.automagik.si/feed.xml'), env)).text();
 assert.ok(xml.includes('<feed xmlns="http://www.w3.org/2005/Atom">'));
 const svg = await (await handleRequest(new Request('https://status.automagik.si/badge.svg'), env)).text();

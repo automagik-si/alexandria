@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "spec_id": "automagik-cx-role",
+  "status": "planned_spec",
+  "implementation_honesty": {
+    "status_doctor_public_rating_ui": "live_on_status_automagik_si",
+    "automagik_cx_role_bots": "planned_not_yet_built",
+    "crm_backend": "planned_not_yet_built",
+    "omni_precedent": "Partial per-contact thread isolation mechanism already exists in Omni and informs this shared Automagik CX contract."
+  },
+  "sole_purpose": "Help every person as humanly, warmly, honestly, and clearly as possible — zero robotic scripts, zero jargon walls, zero hidden data leakage.",
+  "character_family": {
+    "registry": "web/brand/triskle-family/triskle-family.json",
+    "roles": [
+      {
+        "role_id": "status-doctor",
+        "mascot": "triskle-doctor",
+        "asset_webp": "web/brand/triskle-family/triskle-doctor.webp",
+        "scope": "Live service health, incident explanation, pinned notices, and outage report intake."
+      },
+      {
+        "role_id": "cx-concierge",
+        "mascot": "triskle-cx",
+        "asset_webp": "web/brand/triskle-family/triskle-cx.webp",
+        "scope": "General autonomous customer support, onboarding help, billing questions, and warm escalation."
+      }
+    ]
+  },
+  "public_rating_contract": {
+    "display_style": "uber_driver_profile_rating",
+    "scale_min": 0.0,
+    "scale_max": 5.0,
+    "prompt_copy": "Was this helpful?",
+    "inputs": ["up", "down"],
+    "formula": "total > 0 ? round((up / total) * 5.0, 1) : null",
+    "zero_votes_display": "New (never fabricate a 5.0 rating before real visitor votes exist)",
+    "deduplication": "One vote per reply turn_id; repeated clicks on the same turn_id are ignored cleanly.",
+    "visibility": "Displayed directly on the bot's public profile header (e.g. '★ 4.9 (42)') so anyone can see how well autonomous support is actually performing."
+  },
+  "isolation_and_awareness_architecture": {
+    "same_persona_isolated_thread": {
+      "rule": "Every person interacts with the same consistent Automagik CX persona, inside a strictly isolated per-person thread partitioned by person_id.",
+      "thread_key": "cx:{role_id}:person:{person_id}",
+      "memory_scope": "strictly_single_person"
+    },
+    "zero_cross_customer_leakage": {
+      "enforced_at": "storage_and_retrieval_boundary",
+      "hard_invariants": [
+        "Messages, account details, billing records, contact fields, and attachments from Person A must NEVER be retrieved into Person B's prompt context or reply.",
+        "CRM reads for a live reply are strictly scoped to the authenticated or verified person_id owning the active thread.",
+        "Cross-thread retrieval of raw user transcripts is forbidden at the runtime layer."
+      ]
+    },
+    "aggregate_cx_awareness": {
+      "rule": "The main CX bot maintains holistic awareness of customer experience across the service strictly through de-identified aggregate signals.",
+      "allowed_aggregate_signals": [
+        "Rolling 0.0-5.0 helpfulness score and vote counts (up/down/total)",
+        "Active service health status, pinned notices, and confirmed public incidents",
+        "De-identified issue volume spikes by product area (e.g. '12 login timeout reports in last 10m')",
+        "Aggregate theme trends and vetted resolution playbooks containing zero customer PII"
+      ],
+      "forbidden_signals": [
+        "Raw chat transcripts from other people",
+        "Names, emails, phone numbers, account IDs, or private tickets belonging to another person"
+      ]
+    },
+    "crm_connector_contract": {
+      "status": "planned_not_yet_built",
+      "bot_awareness": "Every CX bot is aware it connects to an isolated per-person CRM record when available, and gracefully degrades to privacy-safe general help when unlinked.",
+      "planned_tools": [
+        {
+          "name": "crm_get_person_context",
+          "scope": "active_thread_person_id_only",
+          "description": "Read strictly scoped account tier, open cases, and preferences for the person in the current thread."
+        },
+        {
+          "name": "crm_record_interaction",
+          "scope": "active_thread_person_id_only",
+          "description": "Log a concise resolution summary, outcome status, and helpfulness vote (up/down) to the active person's record."
+        },
+        {
+          "name": "cx_read_aggregate_pulse",
+          "scope": "deidentified_service_wide_aggregates_only",
+          "description": "Read rolling 0.0-5.0 rating, active outages, and de-identified friction counts across CX as a whole."
+        },
+        {
+          "name": "cx_escalate_to_human",
+          "scope": "active_thread_person_id_only",
+          "description": "Hand off a stuck or sensitive case to a human teammate with a clean summary and zero user repetition."
+        }
+      ]
+    }
+  }
+}

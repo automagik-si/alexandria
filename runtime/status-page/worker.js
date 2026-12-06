@@ -107,6 +107,7 @@ function emptyState() {
     updated_at: null,
     components: {},
     second_vantage: { updated_at: null, vantage: null, results: {} },
+    doctor_rating: { up: 0, down: 0, updated_at: null, recent_turn_ids: [] },
     incidents: [],
     notices: [],
     reports: [],
@@ -131,6 +132,17 @@ export async function loadState(kv) {
               results: parsed.second_vantage.results && typeof parsed.second_vantage.results === "object" ? parsed.second_vantage.results : {},
             }
           : { updated_at: null, vantage: null, results: {} },
+      doctor_rating:
+        parsed.doctor_rating && typeof parsed.doctor_rating === "object"
+          ? {
+              up: Math.max(0, Math.floor(Number(parsed.doctor_rating.up || 0))),
+              down: Math.max(0, Math.floor(Number(parsed.doctor_rating.down || 0))),
+              updated_at: parsed.doctor_rating.updated_at || null,
+              recent_turn_ids: Array.isArray(parsed.doctor_rating.recent_turn_ids)
+                ? parsed.doctor_rating.recent_turn_ids.slice(-250).map(String)
+                : [],
+            }
+          : { up: 0, down: 0, updated_at: null, recent_turn_ids: [] },
       incidents: Array.isArray(parsed.incidents) ? parsed.incidents : [],
       notices: Array.isArray(parsed.notices) ? parsed.notices : [],
       reports: Array.isArray(parsed.reports) ? parsed.reports : [],
@@ -444,6 +456,47 @@ export function removeNotice(state, id) {
   return state.notices.length < before;
 }
 
+export function computeDoctorRating(raw) {
+  const up = Math.max(0, Math.floor(Number(raw?.up || 0)));
+  const down = Math.max(0, Math.floor(Number(raw?.down || 0)));
+  const total = up + down;
+  const score = total > 0 ? Number(((up / total) * 5).toFixed(1)) : null;
+  return {
+    score,
+    scale: 5.0,
+    up,
+    down,
+    total,
+    updated_at: raw?.updated_at || null,
+  };
+}
+
+export function recordDoctorFeedback(state, payload, nowIso) {
+  const vote = String(payload?.vote || "").trim().toLowerCase();
+  if (vote !== "up" && vote !== "down") {
+    throw new Error("vote must be 'up' or 'down'");
+  }
+  const turnId = String(payload?.turn_id || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+  if (!state.doctor_rating || typeof state.doctor_rating !== "object") {
+    state.doctor_rating = { up: 0, down: 0, updated_at: null, recent_turn_ids: [] };
+  }
+  const seen = Array.isArray(state.doctor_rating.recent_turn_ids) ? state.doctor_rating.recent_turn_ids : [];
+  if (turnId && seen.includes(turnId)) {
+    return { duplicate: true, rating: computeDoctorRating(state.doctor_rating) };
+  }
+  if (vote === "up") {
+    state.doctor_rating.up = Math.max(0, Math.floor(Number(state.doctor_rating.up || 0))) + 1;
+  } else {
+    state.doctor_rating.down = Math.max(0, Math.floor(Number(state.doctor_rating.down || 0))) + 1;
+  }
+  state.doctor_rating.updated_at = nowIso;
+  if (turnId) {
+    seen.push(turnId);
+    state.doctor_rating.recent_turn_ids = seen.slice(-250);
+  }
+  return { duplicate: false, rating: computeDoctorRating(state.doctor_rating) };
+}
+
 export function recordUserReport(state, payload, nowIso) {
   const app = String(payload.app || "Something else").trim().slice(0, 80);
   const message = String(payload.message || "").trim().slice(0, 500);
@@ -618,6 +671,7 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
     },
     doctor_embed_url: String(doctorEmbedUrl || "").trim(),
     doctor_agent_live: Boolean(doctorApiLive || (doctorEmbedUrl && String(doctorEmbedUrl).trim())),
+    doctor_rating: computeDoctorRating(state.doctor_rating),
     groups,
     notices: (state.notices || []).filter((n) => n.pinned !== false),
     components,
@@ -736,6 +790,12 @@ export function renderStatusHtml(snapshot) {
         </div>`).join("")
     : `<p class="pin-empty">No pinned notices right now.</p>`;
 
+  const rating = snapshot.doctor_rating || { score: null, scale: 5.0, up: 0, down: 0, total: 0 };
+  const ratingHeaderText = rating.total > 0 ? `${rating.score.toFixed(1)} (${rating.total})` : "New";
+  const ratingFabText = rating.total > 0 ? `★ ${rating.score.toFixed(1)}` : "";
+  const thumbUpSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`;
+  const thumbDownSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>`;
+
   const deterministicSummary = answerDoctorFallback("status", snapshot).reply;
   const doctorDrawerBody = snapshot.doctor_embed_url
     ? `<div class="chat-host" id="chat-host" data-embed-url="${escapeHtml(snapshot.doctor_embed_url)}">
@@ -749,7 +809,14 @@ export function renderStatusHtml(snapshot) {
         <div class="chat-log" id="chat-log" role="log" aria-live="polite">
           <div class="chat-msg chat-msg-bot">
             <p>${escapeHtml(deterministicSummary)}</p>
-            <span class="chat-meta">${snapshot.doctor_agent_live ? "Status Doctor · Live" : "Live status check"}</span>
+            <div class="chat-foot">
+              <span class="chat-meta">${snapshot.doctor_agent_live ? "Status Doctor · Live" : "Live status check"}</span>
+              <div class="chat-fb" data-turn-id="">
+                <span class="fb-label">Was this helpful?</span>
+                <button class="fb-btn" type="button" data-vote="up" aria-label="Yes, helpful">${thumbUpSvg}</button>
+                <button class="fb-btn" type="button" data-vote="down" aria-label="No, not helpful">${thumbDownSvg}</button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="chat-chips" id="chat-chips">
@@ -879,11 +946,14 @@ export function renderStatusHtml(snapshot) {
     .fab-wrap{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
     .chat-drawer{width:min(390px,calc(100vw - 28px));height:min(540px,calc(100vh - 110px));border-radius:22px;background:var(--paper);border:1px solid var(--line-2);box-shadow:0 24px 64px -16px rgba(0,0,0,.42);display:flex;flex-direction:column;overflow:hidden}
     .chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--sunk);border-bottom:1px solid var(--line)}
-    .chat-head-id{display:flex;align-items:center;gap:10px}
-    .chat-head-id img{width:34px;height:34px;object-fit:contain;display:block}
+    .chat-head-id{display:flex;align-items:center;gap:10px;min-width:0}
+    .chat-head-id img{width:34px;height:34px;object-fit:contain;display:block;flex-shrink:0}
+    .chat-name-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
     .chat-head-id strong{display:block;font:800 14px/1.15 var(--head)}
-    .chat-head-id small{display:block;font-size:11.5px;color:var(--muted)}
-    .chat-close{appearance:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:700 16px/1 var(--head);cursor:pointer}
+    .chat-head-id small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+    .rating-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;background:var(--paper);border:1px solid var(--line-2);font:800 11.5px/1.2 var(--head);color:var(--ink)}
+    .rating-star{color:#d98a00}
+    .chat-close{appearance:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:700 16px/1 var(--head);cursor:pointer;flex-shrink:0}
     .chat-host{flex:1;display:flex;flex-direction:column;position:relative;background:var(--paper)}
     .chat-frame{flex:1;width:100%;height:100%;border:0;background:var(--paper)}
     .chat-fallback{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:10px}
@@ -895,7 +965,16 @@ export function renderStatusHtml(snapshot) {
     .chat-msg p{margin:0}
     .chat-msg-bot{align-self:flex-start;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:5px}
     .chat-msg-user{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:5px}
-    .chat-meta{display:block;margin-top:5px;font-size:11px;opacity:.65}
+    .chat-foot{margin-top:7px;padding-top:6px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+    .chat-meta{display:block;font-size:11px;opacity:.68}
+    .chat-fb{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+    .fb-label{margin-right:2px}
+    .fb-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;border-radius:8px;border:1px solid var(--line-2);background:var(--paper);color:var(--muted);cursor:pointer;transition:transform .12s ease,color .12s ease,border-color .12s ease}
+    .fb-btn:hover:not(:disabled){color:var(--ink);border-color:var(--ink);transform:translateY(-1px)}
+    .fb-btn.picked-up{color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--paper))}
+    .fb-btn.picked-down{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper))}
+    .fb-btn:disabled{cursor:default;opacity:.75}
+    .fab-rating{font:800 12px/1 var(--head);padding:3px 7px;border-radius:999px;background:var(--sunk);border:1px solid var(--line);color:var(--ink)}
     .chat-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
     .chip{appearance:none;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 10px;font:600 12px/1.2 var(--body);cursor:pointer}
     .chip:hover{background:var(--hover)}
@@ -1024,7 +1103,13 @@ export function renderStatusHtml(snapshot) {
         <div class="chat-head-id">
           <img src="/assets/triskle-doctor.webp" width="34" height="34" alt=""/>
           <div>
-            <strong>Status Doctor</strong>
+            <div class="chat-name-row">
+              <strong>Status Doctor</strong>
+              <span class="rating-pill" id="doctor-rating-pill" title="Autonomous support rating (0.0–5.0 from visitor helpfulness votes)">
+                <span class="rating-star" aria-hidden="true">★</span>
+                <span id="doctor-rating-text">${escapeHtml(ratingHeaderText)}</span>
+              </span>
+            </div>
             <small>${snapshot.doctor_agent_live ? "Live Automagik agent" : "Live status helper · full agent connecting soon"}</small>
           </div>
         </div>
@@ -1035,6 +1120,7 @@ export function renderStatusHtml(snapshot) {
     <button class="fab" id="fab-doctor" type="button" aria-expanded="false" aria-controls="chat-drawer">
       <img src="/assets/triskle-doctor.webp" width="40" height="40" alt=""/>
       <span>Ask Status Doctor</span>
+      <span class="fab-rating" id="fab-rating"${ratingFabText ? "" : " hidden"}>${escapeHtml(ratingFabText)}</span>
       <span class="fab-dot ${snapshot.doctor_agent_live ? "" : "pending"}" aria-hidden="true"></span>
     </button>
   </div>
@@ -1103,23 +1189,123 @@ export function renderStatusHtml(snapshot) {
     const sessionId = (typeof crypto !== "undefined" && crypto.randomUUID)
       ? crypto.randomUUID().slice(0, 16)
       : "sd-" + Math.random().toString(36).slice(2, 12);
+    const ratingTextEl = document.getElementById("doctor-rating-text");
+    const fabRatingEl = document.getElementById("fab-rating");
+    const initFb = chatLog ? chatLog.querySelector(".chat-fb") : null;
+    if (initFb && !initFb.dataset.turnId) {
+      initFb.dataset.turnId = "welcome-" + sessionId;
+    }
 
-    function appendBubble(role, text, meta) {
+    function updateRatingUi(rating) {
+      if (!rating || typeof rating.total !== "number") return;
+      if (ratingTextEl) {
+        ratingTextEl.textContent = rating.total > 0 && typeof rating.score === "number"
+          ? rating.score.toFixed(1) + " (" + rating.total + ")"
+          : "New";
+      }
+      if (fabRatingEl) {
+        if (rating.total > 0 && typeof rating.score === "number") {
+          fabRatingEl.textContent = "★ " + rating.score.toFixed(1);
+          fabRatingEl.hidden = false;
+        }
+      }
+    }
+
+    function makeThumbSvg(kind) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", "13");
+      svg.setAttribute("height", "13");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2.1");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      const paths = kind === "up"
+        ? ["M7 10v12", "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"]
+        : ["M17 14V2", "M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"];
+      for (const d of paths) {
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", d);
+        svg.appendChild(p);
+      }
+      return svg;
+    }
+
+    function appendBubble(role, text, meta, turnId) {
       if (!chatLog) return null;
       const wrap = document.createElement("div");
       wrap.className = "chat-msg " + (role === "user" ? "chat-msg-user" : "chat-msg-bot");
       const p = document.createElement("p");
       p.textContent = text;
       wrap.appendChild(p);
-      if (meta) {
-        const m = document.createElement("span");
-        m.className = "chat-meta";
-        m.textContent = meta;
-        wrap.appendChild(m);
+      if (meta || turnId) {
+        const foot = document.createElement("div");
+        foot.className = "chat-foot";
+        if (meta) {
+          const m = document.createElement("span");
+          m.className = "chat-meta";
+          m.textContent = meta;
+          foot.appendChild(m);
+        }
+        if (turnId) {
+          const fb = document.createElement("div");
+          fb.className = "chat-fb";
+          fb.dataset.turnId = turnId;
+          const lbl = document.createElement("span");
+          lbl.className = "fb-label";
+          lbl.textContent = "Was this helpful?";
+          fb.appendChild(lbl);
+          for (const kind of ["up", "down"]) {
+            const btn = document.createElement("button");
+            btn.className = "fb-btn";
+            btn.type = "button";
+            btn.dataset.vote = kind;
+            btn.setAttribute("aria-label", kind === "up" ? "Yes, helpful" : "No, not helpful");
+            btn.appendChild(makeThumbSvg(kind));
+            fb.appendChild(btn);
+          }
+          foot.appendChild(fb);
+        }
+        wrap.appendChild(foot);
       }
       chatLog.appendChild(wrap);
       chatLog.scrollTop = chatLog.scrollHeight;
       return wrap;
+    }
+
+    if (chatLog) {
+      chatLog.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button.fb-btn");
+        if (!btn || btn.disabled) return;
+        const bar = btn.closest(".chat-fb");
+        if (!bar) return;
+        const vote = btn.dataset.vote;
+        const turnId = bar.dataset.turnId || ("turn-" + Date.now());
+        const buttons = bar.querySelectorAll("button.fb-btn");
+        buttons.forEach((b) => { b.disabled = true; });
+        btn.classList.add(vote === "up" ? "picked-up" : "picked-down");
+        const lbl = bar.querySelector(".fb-label");
+        if (lbl) lbl.textContent = "Saving…";
+        try {
+          const res = await fetch("/api/v1/doctor/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ vote, turn_id: turnId, session_id: sessionId })
+          });
+          const data = await res.json();
+          if (res.ok && data.rating) {
+            updateRatingUi(data.rating);
+            if (lbl) lbl.textContent = "Thanks for rating!";
+          } else {
+            if (lbl) lbl.textContent = data.error || "Saved locally";
+          }
+        } catch {
+          if (lbl) lbl.textContent = "Couldn't save vote";
+          buttons.forEach((b) => { b.disabled = false; });
+        }
+      });
     }
 
     async function sendDoctorMessage(text) {
@@ -1139,7 +1325,8 @@ export function renderStatusHtml(snapshot) {
         if (pending) pending.remove();
         if (res.ok && data.reply) {
           const label = data.source === "isolated_status_doctor" ? "Status Doctor · Live" : "Live status check";
-          appendBubble("bot", data.reply, label);
+          appendBubble("bot", data.reply, label, data.turn_id || ("turn-" + Date.now()));
+          if (data.doctor_rating) updateRatingUi(data.doctor_rating);
           chatHistory.push({ role: "user", content: msg });
           chatHistory.push({ role: "assistant", content: data.reply });
         } else {
@@ -1351,6 +1538,8 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
         doctorApiLive: Boolean(env?.STATUS_DOCTOR_API_URL && String(env.STATUS_DOCTOR_API_URL).trim()),
       });
 
+      const turnId = `turn-${nowDate.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
       // Gap 1 (No-AI Deterministic Fallback): bounded 8s timeout + Cloudflare Access service-token + Bearer auth
       if (env?.STATUS_DOCTOR_API_URL) {
         const controller = new AbortController();
@@ -1368,10 +1557,12 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
             signal: controller.signal,
             body: JSON.stringify({
               session_id: sessionId || undefined,
+              turn_id: turnId,
               message: question,
               question,
               history,
               overall: snapshot.overall,
+              doctor_rating: snapshot.doctor_rating,
               components: snapshot.components.filter((c) => c.primary).map((c) => ({ id: c.id, name: c.name, status: c.current_status })),
               incidents: snapshot.incidents.slice(0, 5),
               notices: snapshot.notices,
@@ -1383,7 +1574,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
               ? data.reply.trim()
               : (typeof data?.message === "string" && data.message.trim() ? data.message.trim() : "");
             if (replyText) {
-              return new Response(JSON.stringify({ ok: true, source: "isolated_status_doctor", mood: data.mood || "wave", reply: replyText }), {
+              return new Response(JSON.stringify({ ok: true, turn_id: turnId, source: "isolated_status_doctor", mood: data.mood || "wave", reply: replyText, doctor_rating: snapshot.doctor_rating }), {
                 status: 200,
                 headers: { ...cors, "Content-Type": "application/json" },
               });
@@ -1397,12 +1588,39 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
       }
 
       const fallback = answerDoctorFallback(question, snapshot);
-      return new Response(JSON.stringify({ ok: true, source: "deterministic_edge_fallback", ...fallback }), {
+      return new Response(JSON.stringify({ ok: true, turn_id: turnId, source: "deterministic_edge_fallback", doctor_rating: snapshot.doctor_rating, ...fallback }), {
         status: 200,
         headers: { ...cors, "Content-Type": "application/json" },
       });
     } catch {
       return new Response(JSON.stringify({ error: "Invalid request." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+  }
+
+  if (path === "/api/v1/doctor/feedback" && request.method === "POST") {
+    const rl = checkEdgeRateLimit(`fb:${clientIpFromRequest(request)}`, nowDate.getTime(), { limit: 20, windowMs: 60_000, store: rateStore });
+    if (!rl.allowed) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "Too many ratings right now — please wait a moment." }),
+        { status: 429, headers: { ...cors, "Content-Type": "application/json", "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+    try {
+      const body = await request.json();
+      const state = await loadState(env?.STATUS_KV);
+      const outcome = recordDoctorFeedback(state, body, nowDate.toISOString());
+      if (!outcome.duplicate) {
+        await saveState(env?.STATUS_KV, state);
+      }
+      return new Response(JSON.stringify({ ok: true, duplicate: outcome.duplicate, rating: outcome.rating }), {
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: String(err?.message || "Invalid feedback") }), {
+        status: 400,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
     }
   }
 
@@ -1464,6 +1682,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
       overall: snapshot.overall,
       second_vantage: snapshot.second_vantage,
       doctor_agent_live: snapshot.doctor_agent_live,
+      doctor_rating: snapshot.doctor_rating,
       notices: snapshot.notices,
       groups: snapshot.groups,
       components: snapshot.components.map(({ history, ...rest }) => rest),

@@ -3,6 +3,13 @@
   "updated_at": "2026-12-06",
   "bot_id": "status-doctor",
   "display_name": "Status Doctor",
+  "cx_role_spec": "runtime/automagik-cx-role-spec.json",
+  "public_rating": {
+    "style": "uber_driver_0_to_5",
+    "feedback_endpoint": "POST https://status.automagik.si/api/v1/doctor/feedback",
+    "formula": "total > 0 ? round((up / total) * 5.0, 1) : null",
+    "shown_in": "Status Doctor profile header and GET /api/v1/status.json -> doctor_rating"
+  },
   "character": {
     "primary_host": "triskle-doctor",
     "asset_webp": "web/brand/triskle-family/triskle-doctor.webp",

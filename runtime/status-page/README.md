@@ -20,6 +20,7 @@ Zero-dependency **Cloudflare Workers + KV + Static Assets** public status page a
 | `GET /api/v1/status.json` | Machine-readable live status, second-vantage health, pinned notices & incidents (CORS-enabled) |
 | `GET /api/v1/components.json` | Full 90-day daily uptime buckets |
 | `POST /api/v1/doctor/chat` | Same-origin multi-turn chat -> isolated Status Doctor (`8s` timeout + CF Access + Edge IP rate limit + deterministic fallback) |
+| `POST /api/v1/doctor/feedback` | Visitor `"Was this helpful?"` 👍 / 👎 vote -> updates live `0.0–5.0` Uber-style profile rating (deduplicated per `turn_id`) |
 | `POST /api/v1/doctor/ask` | Legacy single-question alias for `/api/v1/doctor/chat` |
 | `POST /api/v1/reports` | Visitor outage report -> stored in KV & forwarded to Status Doctor (`3.5s` timeout + Edge IP rate limit) |
 | `GET /feed.xml` | Atom 1.0 incident feed |
