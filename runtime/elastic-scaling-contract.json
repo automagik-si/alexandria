@@ -1,10 +1,36 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "updated_at": "2026-12-06",
-  "spec_id": "alexandria-arca-elastic-scaling-contract",
+  "spec_id": "alexandria-arca-akasha-elastic-scaling-contract",
   "status": "rfc_spec",
   "canonical_infra_rfc": "https://github.com/automagik-si/arca/blob/dev/docs/rfcs/elastic-scaling-and-concurrency.md",
-  "mission": "Prevent OOM saturation outages, minimize idle watts, and preserve warm 99.4% GPU Radix prefix caches across Arca Firecracker microVMs and stateless gateway replicas via hard per-replica concurrency caps, lean Rust SSE data-planes, snapshot-backed horizontal elasticity, and vertical virtio-balloon/cgroup fallback for stateful workloads.",
+  "control_plane_alignment": {
+    "arca_kernel_role": "Fast local actuator (Firecracker snapshot/clone, cgroup v2, virtio-balloon, L7 admission/drain, T+60s auto-rollback)",
+    "akasha_jerry_role": "Control plane, verified Router/NodeCrossChecked telemetry (JetStream), EcoGear hysteresis, cost-first victim selection, FinOps RLVR",
+    "alexandria_role": "Open workload contract, alex-free AIMD shock absorber, tenant-scoped HMAC Radix cache affinity, and public verification tests"
+  },
+  "mission": "Prevent OOM saturation outages, minimize idle watts, and preserve warm 99.4% GPU Radix prefix caches across Arca Firecracker microVMs and stateless gateway replicas via trusted Router/host telemetry, hard per-replica concurrency caps, lean Rust SSE data-planes, snapshot-backed horizontal elasticity, and vertical virtio-balloon/cgroup fallback for stateful workloads.",
+  "telemetry_trust_boundary": {
+    "allowed_sources": ["router", "node_cross_checked"],
+    "forbidden_sources": ["guest_self_reported", "engine_self_reported"],
+    "required_signals": [
+      "paid_inflight_streams",
+      "free_inflight_streams",
+      "paid_queue_wait_ms",
+      "paid_p95_ttft_ms",
+      "replica_rss_watermark_ratio",
+      "cgroup_memory_psi_some_avg10",
+      "kv_cache_usage_pct",
+      "prefix_cache_hit_ratio",
+      "replica_drain_state"
+    ],
+    "memory_psi_trigger_some_avg10": 5.0,
+    "why_psi": "Measured production reclaim-thrash recovery proved cgroup memory PSI fires BEFORE swap/reclaim stalls event loops."
+  },
+  "alex_free_isolation_rule": {
+    "never_triggers_paid_scale_out": true,
+    "aimd_shock_absorber": "Additive Increase only when paid slack exists AND kv_cache_usage_pct < 70 AND rss_ratio < 0.75 AND memory_psi_some_avg10 == 0; Multiplicative Decrease (x0.5 down to 0) on the first signal of paid_queue_wait_ms > 0, rising paid_p95_ttft_ms, kv_cache_usage_pct > 78, or host RSS/PSI pressure."
+  },
   "phases": [
     {
       "phase": 0,
@@ -19,11 +45,12 @@
     {
       "phase": 1,
       "id": "hard_concurrency_cap_and_drain",
-      "title": "L7 Per-Replica Max Concurrency + 75% RSS Admission Guard + Graceful SSE Drain",
+      "title": "L7 Per-Replica Max Concurrency + 75% RSS / PSI Admission Guard + Graceful SSE Drain",
       "status": "rfc_spec",
       "enforcement_layer": "lean_rust_l7_ingress",
       "invariants": {
         "rss_admission_watermark_ratio": 0.75,
+        "memory_psi_admission_watermark_some_avg10": 5.0,
         "python_worker_max_concurrent_streams": 8,
         "rust_worker_max_concurrent_streams": 256,
         "health_endpoint_during_drain": "HTTP 503 draining (weight=0 for new streams while open SSE streams finish cleanly)",
@@ -40,6 +67,18 @@
         "XFS reflink=1 copy-on-write rootfs clones + jailer cgroup v2",
         "arca.group service orchestration + graceful weight=0 drain to 0 W / 0 B idle"
       ],
+      "asymmetric_hysteresis": {
+        "scale_up_cushion_min_slots": 16,
+        "scale_up_cushion_cap_ratio": 0.10,
+        "scale_down_safe_headroom_min_slots": 16,
+        "scale_down_safe_headroom_remaining_ratio": 0.15,
+        "min_replica_uptime_s": 900,
+        "stateless_idle_soak_s": 300,
+        "gpu_radix_idle_soak_s": 1500,
+        "protected_anchor_replicas": 1,
+        "victim_selection_order": ["cost_usd_per_hr_desc", "prefix_cache_hit_ratio_asc", "paid_inflight_asc"],
+        "never_shrink_gpu_vram_under_active_kv": true
+      },
       "triggers": {
         "scale_out_concurrency_ratio": 0.70,
         "scale_in_concurrency_ratio": 0.25,
@@ -47,9 +86,10 @@
         "scale_in_cooldown_s": 180,
         "shed_alex_free_via_aimd_before_scale_out": true
       },
-      "autonomy_boundary": {
-        "inside_approved_envelope": "tier_0_autonomous_no_passkey_required",
-        "changing_envelope_caps": "passkey_webauthn_required_fail_closed"
+      "autonomy_tiers": {
+        "tier_0": "observe_only (records <=16 KiB zero-inference-byte proposals in finops_traces + JetStream with Nats-Msg-Id dedup)",
+        "tier_1": "autonomous without Passkey ONLY inside pre-approved [min..max] envelope, $/h budget ceiling, protected_anchor=1 untouchable, max_step +/-1 outside Viral gear; T+60s degradation auto-rolls back and emits deploy.> event for S7 auto_issues & negative RLVR",
+        "changing_envelope_caps_or_stateful_single_writer": "passkey_webauthn_required_fail_closed"
       }
     },
     {
@@ -60,9 +100,10 @@
       "hypervisor_constraints": [
         "Firecracker boot mem_size_mib ceiling and vcpu_count are immutable after boot.",
         "Live memory grow/shrink operates below a high boot mem_size_mib ceiling via virtio-balloon (free_page_reporting + deflate_on_oom, ~50-200 ms).",
-        "Live CPU quota grow/shrink operates via host cgroup v2 cpu.max on the jailer VMM process (<20 ms, zero reboot or dropped streams)."
+        "Live CPU quota grow/shrink operates via host cgroup v2 cpu.max on the jailer VMM process (<20 ms, zero reboot or dropped streams).",
+        "GPU engines with active Radix/KV cache MUST NEVER shrink VRAM or balloon under live KV (prevents eviction cliffs/OOM)."
       ],
-      "target_workloads": "Stateful R2 microVMs where horizontal cloning is non-trivial (e.g. local databases, isolated agent sandboxes)."
+      "target_workloads": "Stateful R2 microVMs and stateless CPU gateways where vertical burst avoids dropping sessions."
     }
   ],
   "default_envelopes": {
