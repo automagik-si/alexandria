@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 43,
-  "bundle_sha256": "683757abe0795332248fdf96fc4c39c820c57b1f7d491c89917e92267b75faf1",
+  "bundle_sha256": "a95163b68d036b50d087c6636c2f214a609617a648b8f6b4f7e2ea966e83fde8",
   "files": [
     {
       "path": "LICENSE",
@@ -119,8 +119,8 @@
     },
     {
       "path": "intelligence-score/engine-quality-ranking.json",
-      "sha256": "372ccad7ce59453136d95c0207f22526d483b312bd3c8cf9ca4c0585a7aaa113",
-      "bytes": 8287
+      "sha256": "57bf026b5e027cf9dd8c03329930daede0e0318f61b2820e455a8ab3fe2e4df4",
+      "bytes": 9290
     },
     {
       "path": "jerry-pools.json",
@@ -219,7 +219,7 @@
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "56377c3ffc7c9012fee39892d6519db44a6e2eea6233c0c732ec81e92922e0c8",
+      "sha256": "14bf3c87ab66326d9cc3742ae425ff5524911f6172aba0389c873a287ec16a5c",
       "bytes": 18160
     }
   ]

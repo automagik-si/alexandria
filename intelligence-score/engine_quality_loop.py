@@ -84,7 +84,14 @@ def build_engine_quality_ranking(
         model = str(recipe_obj.get("model") or row.get("model") or "")
         scenes_done = int(row.get("scenes_completed") or 0)
         scenes_total = int(row.get("scenes_total") or 5)
-        score = float(row.get("avg_scene_score") or row.get("score") or 0.0)
+        raw_scenes = row.get("scene_scores") or []
+        scenes_passed = (
+            int(row["scenes_passed"])
+            if row.get("scenes_passed") is not None
+            else sum(1 for sc in raw_scenes if sc.get("passed"))
+        )
+        score = float(row.get("score") if row.get("score") is not None else (row.get("avg_scene_score") or 0.0))
+        avg_scene_score = float(row.get("avg_scene_score") or score)
 
         engine = str((econ_entry or {}).get("engine") or recipe_obj.get("engine") or "unknown")
         engine_version = (econ_entry or {}).get("engine_version") or recipe_obj.get("engine_version")
@@ -119,8 +126,9 @@ def build_engine_quality_ranking(
                 "score": sc.get("score"),
                 "judge_score": sc.get("judge_score"),
                 "judge_model": sc.get("judge_model"),
+                "failure_reason": sc.get("failure_reason"),
             }
-            for sc in (row.get("scene_scores") or [])
+            for sc in raw_scenes
         ]
 
         avg_judge = row.get("avg_judge_score")
@@ -140,9 +148,11 @@ def build_engine_quality_ranking(
             "harness": str(row.get("harness") or ""),
             "effort": str(row.get("effort") or ""),
             "scenes_completed": scenes_done,
+            "scenes_passed": scenes_passed,
             "scenes_total": scenes_total,
             "full_suite": scenes_done >= scenes_total and scenes_total > 0,
             "score": round(score, 1),
+            "avg_scene_score": round(avg_scene_score, 1),
             "avg_judge_score": round(float(avg_judge), 2) if avg_judge is not None else None,
             "score_breakdown": {
                 "gate": row.get("score_gate"),
@@ -214,9 +224,10 @@ def render_markdown(doc: dict[str, Any]) -> str:
             tps_str = f"{r['peak_decode_tps']}" if r["peak_decode_tps"] is not None else "—"
             wh_str = f"{r['wh_per_1m_out']}" if r["wh_per_1m_out"] is not None else "—"
             qwh_str = f"{r['score_per_wh_1m']}" if r["score_per_wh_1m"] is not None else "—"
+            passed_str = f"{r.get('scenes_passed', r['scenes_completed'])}/{r['scenes_total']} pass"
             lines.append(
                 f"| #{r['rank']} | {eng} | `{r['weights_quant']}` / **`{r['kv_quant']}`** | `{r['gpu']}` "
-                f"| **`{r['score']}`** (`{r['scenes_completed']}/{r['scenes_total']}`) | {judge_str} | `{bd_str}` "
+                f"| **`{r['score']}`** ({passed_str}) | {judge_str} | `{bd_str}` "
                 f"| {tps_str} | {wh_str} | {qwh_str} | `{r['recipe_id']}` |"
             )
 
@@ -224,9 +235,11 @@ def render_markdown(doc: dict[str, Any]) -> str:
         lines.extend(["", "## In-Progress Shootout Arms (Not Yet Ranked Until 5/5)", ""])
         for p in doc["in_progress_partial_runs"]:
             judge_note = f", Opus judge `{p['avg_judge_score']}`" if p.get("avg_judge_score") is not None else ""
+            passed_n = p.get("scenes_passed", p["scenes_completed"])
             lines.append(
                 f"- **`{p['recipe_id']}`** (`{p['engine']}`, `{p['kv_quant']}` KV, `{p['gpu']}`): "
-                f"`{p['scenes_completed']}/{p['scenes_total']}` scenes, interim score `{p['score']}`{judge_note}"
+                f"`{p['scenes_completed']}/{p['scenes_total']}` completed (`{passed_n}` passed), "
+                f"suite score `{p['score']}` (avg scene `{p.get('avg_scene_score', p['score'])}`){judge_note}"
             )
 
     lines.extend(

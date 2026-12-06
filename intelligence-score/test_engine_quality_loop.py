@@ -27,7 +27,9 @@ class EngineQualityLoopTests(unittest.TestCase):
                     "harness": "omp",
                     "effort": "high",
                     "scenes_completed": 2,
+                    "scenes_passed": 1,
                     "scenes_total": 5,
+                    "score": 1650.0,
                     "avg_scene_score": 4120.0,
                     "recipe": {
                         "id": "qwen4-35b-a3b/rtx-5090-32gb/strata-q4-kv",
@@ -82,6 +84,7 @@ class EngineQualityLoopTests(unittest.TestCase):
         self.assertEqual(doc["full_runs_count"], 1)
         self.assertEqual(doc["partial_runs_count"], 1)
         self.assertEqual(doc["in_progress_partial_runs"][0]["engine"], "Strata")
+        self.assertEqual(doc["in_progress_partial_runs"][0]["scenes_passed"], 1)
         self.assertEqual(doc["in_progress_partial_runs"][0]["avg_judge_score"], 33.5)
 
         serialized = json.dumps(doc) + render_markdown(doc)
