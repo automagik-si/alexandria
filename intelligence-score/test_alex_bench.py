@@ -41,6 +41,8 @@ class AlexBenchTests(unittest.TestCase):
         doc = build_alex_bench(engine_ranking=ranking, unfold_data=mock_unfold)
         self.assertEqual(doc["composite_policy"]["pillar_ids"], ["realism_mark", "unfold_bench", "artificial_analysis"])
         self.assertEqual(doc["reference_gpu_default"], "rtx-5090-32gb")
+        self.assertEqual(doc["reference_benchmark_policy"]["reference_gpu"], "rtx-5090-32gb")
+        self.assertTrue(doc["reference_benchmark_policy"]["heterogeneous_production_fleet"])
         self.assertEqual(doc["pillars"]["realism_mark"]["status"], "live_verified")
         self.assertEqual(doc["pillars"]["unfold_bench"]["status"], "live_upstream_awaiting_alex_submission")
         self.assertEqual(doc["pillars"]["artificial_analysis"]["status"], "pending_verified_snapshot")
@@ -53,6 +55,8 @@ class AlexBenchTests(unittest.TestCase):
         self.assertIsNone(m0["pillars"]["unfold_bench"]["score_0_100"])
         self.assertIsNone(m0["pillars"]["artificial_analysis"]["intelligence_index_0_100"])
         self.assertGreaterEqual(m0["pillars"]["realism_mark"]["full_5_of_5_stacks_evaluated"], 4)
+        self.assertIsNotNone(m0["pillars"]["realism_mark"]["reference_5090_stack"])
+        self.assertIn("5090", m0["pillars"]["realism_mark"]["reference_5090_stack"]["recipe_id"])
 
         md = render_markdown(doc)
         self.assertIn("Alex-Bench", md)

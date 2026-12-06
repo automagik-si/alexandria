@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import socket
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -167,6 +168,16 @@ def build_alex_bench(
             if rental_runs
             else best_by_opus
         )
+        rtx_5090_runs = [
+            r
+            for r in full_runs
+            if "5090" in str(r.get("gpu") or "").lower() or "5090" in str(r.get("recipe_id") or "").lower()
+        ]
+        ref_5090 = (
+            max(rtx_5090_runs, key=lambda r: float(r.get("avg_judge_score") or 0.0))
+            if rtx_5090_runs
+            else None
+        )
 
         # Primary canonical open-weight backbone currently serving Alex LLM tiers: Qwen/Qwen4-35B-A3B
         model_id = "Qwen/Qwen4-35B-A3B"
@@ -194,6 +205,21 @@ def build_alex_bench(
                         "best_recipe_id": best_by_composite.get("recipe_id"),
                         "best_rental_opus_rubric_0_100": best_rental_opus.get("avg_judge_score"),
                         "best_rental_recipe_id": best_rental_opus.get("recipe_id"),
+                        "reference_5090_stack": (
+                            {
+                                "recipe_id": ref_5090.get("recipe_id"),
+                                "engine": ref_5090.get("engine"),
+                                "weights_quant": ref_5090.get("weights_quant"),
+                                "kv_quant": ref_5090.get("kv_quant"),
+                                "gpu": ref_5090.get("gpu"),
+                                "scenes_passed": ref_5090.get("scenes_passed"),
+                                "scenes_total": ref_5090.get("scenes_total"),
+                                "composite_score": ref_5090.get("score"),
+                                "opus_rubric_0_100": ref_5090.get("avg_judge_score"),
+                            }
+                            if ref_5090
+                            else None
+                        ),
                         "stacks": [
                             {
                                 "rank": r.get("rank"),
@@ -235,6 +261,12 @@ def build_alex_bench(
         "updated_at_utc": datetime.now(timezone.utc).isoformat(),
         "canonical_repo": "https://github.com/automagik-si/alexandria",
         "reference_gpu_default": "rtx-5090-32gb",
+        "reference_benchmark_policy": {
+            "reference_gpu": "rtx-5090-32gb",
+            "reference_gpu_name": "1× NVIDIA GeForce RTX 5090 32GB",
+            "rationale": "Public reference benchmark runs standardize on a single off-the-shelf RTX 5090 32GB so builders and buyers get a tangible baseline of what their money buys. Production Alex pools continue running heterogeneous GPUs (e.g., CMP 170HX 64GB, RTX PRO 6000, RTX 5090) and speed endpoints (alex-fast) whenever they deliver faster turnaround or lower Wh/1M.",
+            "heterogeneous_production_fleet": True,
+        },
         "description": "Unified 3-pillar Open Intelligence benchmark combining Realism Mark v2.0 (agentic procedural coding & visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index (external general intelligence reference, included as-is).",
         "composite_policy": {
             "total_pillars": 3,
@@ -295,6 +327,7 @@ def render_markdown(doc: dict[str, Any]) -> str:
         "",
         f"- **Updated (UTC):** `{doc['updated_at_utc']}`",
         "- **Canonical Feed:** [`alex-bench.json`](alex-bench.json)",
+        "- **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.",
         "- **3 Pillars:** **1) Realism Mark v2.0** (live) + **2) Unfold Bench** (`weunfold/unfold-bench`, MIT) + **3) Artificial Analysis Intelligence Index (AA)** (external as-is)",
         "- **Strict Honesty Rule:** Composite scores remain `null` (`1/3`) until all 3 pillars carry verified receipts — never rescaled or invented.",
         "",
@@ -359,9 +392,14 @@ def main() -> int:
     ap.add_argument("--unfold-url", default=DEFAULT_UNFOLD_RESULTS_URL)
     ap.add_argument("--unfold-file", type=Path, default=None, help="Optional offline unfold-bench results.json")
     ap.add_argument("--skip-unfold-fetch", action="store_true")
+    ap.add_argument("--ipv4", action="store_true", help="Force IPv4 DNS resolution")
     ap.add_argument("--out-json", type=Path, default=DEFAULT_OUT_JSON)
     ap.add_argument("--out-md", type=Path, default=DEFAULT_OUT_MD)
     args = ap.parse_args()
+
+    if args.ipv4:
+        _orig = socket.getaddrinfo
+        socket.getaddrinfo = lambda h, p, f=0, *r, **k: _orig(h, p, socket.AF_INET, *r, **k)  # type: ignore[assignment]
 
     ranking = json.loads(args.ranking_file.read_text(encoding="utf-8"))
     unfold: dict[str, Any] | None = None

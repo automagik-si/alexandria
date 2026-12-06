@@ -4,6 +4,11 @@
 
 A model that cannot run fast on the hardware we serve from is not promoted.
 
+## Alex-Bench (3-Pillar Standard) & RTX 5090 Reference Hardware Policy
+
+- **Unified 3-Pillar Benchmark ([`alex-bench.json`](alex-bench.json) · [`ALEX-BENCH.md`](ALEX-BENCH.md)):** Combines **1) Realism Mark v2.0** (live), **2) Unfold Bench** (`weunfold/unfold-bench`, MIT), and **3) Artificial Analysis Intelligence Index (AA)** (external as-is). Composite scores remain strictly `null` until all 3 pillars carry verified receipts.
+- **Public Reference Hardware (`1× NVIDIA GeForce RTX 5090 32GB`):** Reference benchmark runs standardize on a single off-the-shelf **RTX 5090 32GB** (`rtx-5090-32gb`) so builders and buyers get a tangible baseline of what their money buys. Production `alex-*` pools freely mix heterogeneous GPUs (`CMP 170HX 64GB`, `RTX PRO 6000`, `RTX 5090`, etc.) and speed endpoints (`alex-fast`) whenever they deliver faster turnaround or lower `Wh/1M`.
+
 ## Two-Part Promotion Gate
 
 Any challenger model in [`../alex-catalog.json`](../alex-catalog.json) (e.g., `Cyber-Frost-35B-NVFP4`, `Looped-Qwen4-35B-A3B`, `Mubit-Qwen4-35B-A3B-NGram-Memory-512`) must pass **both** gates before replacing the current pinned `Qwen/Qwen4-35B-A3B` weights on any `alex-*` role:

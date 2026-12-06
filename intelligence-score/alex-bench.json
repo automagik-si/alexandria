@@ -1,9 +1,15 @@
 {
   "schema_version": "1.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-06T07:38:48.775087+00:00",
+  "updated_at_utc": "2026-12-06T07:52:11.658273+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "reference_gpu_default": "rtx-5090-32gb",
+  "reference_benchmark_policy": {
+    "reference_gpu": "rtx-5090-32gb",
+    "reference_gpu_name": "1× NVIDIA GeForce RTX 5090 32GB",
+    "rationale": "Public reference benchmark runs standardize on a single off-the-shelf RTX 5090 32GB so builders and buyers get a tangible baseline of what their money buys. Production Alex pools continue running heterogeneous GPUs (e.g., CMP 170HX 64GB, RTX PRO 6000, RTX 5090) and speed endpoints (alex-fast) whenever they deliver faster turnaround or lower Wh/1M.",
+    "heterogeneous_production_fleet": true
+  },
   "description": "Unified 3-pillar Open Intelligence benchmark combining Realism Mark v2.0 (agentic procedural coding & visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index (external general intelligence reference, included as-is).",
   "composite_policy": {
     "total_pillars": 3,
@@ -138,6 +144,17 @@
           "best_recipe_id": "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
           "best_rental_opus_rubric_0_100": 27.4,
           "best_rental_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/strata-6x131k-fp16kv",
+          "reference_5090_stack": {
+            "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+            "engine": "Strata",
+            "weights_quant": "UD-IQ4_XS",
+            "kv_quant": "q4_0",
+            "gpu": "1× NVIDIA GeForce RTX 5090 32GB",
+            "scenes_passed": 4,
+            "scenes_total": 5,
+            "composite_score": 3270.0,
+            "opus_rubric_0_100": 25.7
+          },
           "stacks": [
             {
               "rank": 1,

@@ -229,7 +229,12 @@ Runs all `76` unit tests across `14` suites (`tools/alex-roster`, `tools/alex-cl
 | **Qwen4-35B-A3B** *(35B MoE, 3.8B active, GDN/QSA + 20B PLE, Native Vision, **7-GPU Ranking**)* | **Live & Verified** | **7 GPU Configs:** RTX PRO 6000 Max-Q 96GB · RTX PRO 5000 48GB · RTX 5090 32GB · 2× RTX 5070 Ti 16GB · RTX 4090 48GB · 2× RTX 4060 Ti 16GB · CMP 170HX 64GB | **`5,306.7 tok/s`** (`PRO 6000 96GB` `c=128`, `14.5 Wh/1M`) · **`2,669.1 tok/s`** (`CMP 170HX 64GB` SM80 patch, **Pure BF16 KV**, **`$0.045/1M`** raw) · **`567.5 / 391.3 tok/s`** (`RTX 5090` `c=1`) | [models/qwen4](models/qwen4/README.md) · [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) |
 | **Inkling-2-Mini** *(26.4B MoE, NVFP4, DSpark + [HF Variants](models/inkling2-mini/VARIANTS.md))* | **Live & Verified** | 2× RTX 4060 Ti 16GB (SM89, no P2P) | **350.77 tok/s** steady (`Prime`, 16s @ 200k) · **334.05 tok/s** (`Base`) · **315.0 tok/s** (`Prime`, 8s @ 262k) | [models/inkling2-mini](models/inkling2-mini/README.md) |
 
-### Qwen4-35B-A3B on Desk Hardware (`2× RTX 4060 Ti 16GB`, Ada SM89, No P2P)
+### Reference GPU Standard (`1× NVIDIA GeForce RTX 5090 32GB`) & Multi-Rig Deep Dives
+
+Public reference benchmark runs and our GPU Rent-vs-Buy calculator standardize on **`1× NVIDIA GeForce RTX 5090 32GB`** (`567.5 / 391.3 tok/s` `c=1`, `$0.467–$0.567/h` rental, [RTX 5090 Benchmarks](models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md)) so anyone can immediately gauge what a single off-the-shelf flagship GPU buys — while production `alex-*` pools freely mix heterogeneous GPUs (`CMP 170HX 64GB`, `RTX PRO 6000`, `RTX 5090`, speed endpoints like `alex-fast`) to maximize throughput and minimize `Wh/1M`. See the full [7-GPU Ranking](models/qwen4/MULTI-GPU-RANKING.md) and [Alex-Bench](intelligence-score/ALEX-BENCH.md).
+
+<details>
+<summary><strong>Expand Qwen4-35B-A3B 4-Engine Desk Hardware Deep Dive (2× RTX 4060 Ti 16GB, Ada SM89, No P2P)</strong></summary>
 
 Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0.0`, `llama.cpp`) with Q4+ weights only, `reasoning_effort=high`, `<= 200 ms` `nvidia-smi` telemetry, full-context admission proofs, and multi-agent [Realism Mark](https://realism.automagik.si) v2.0 swarm runs:
 
@@ -244,6 +249,8 @@ Benchmarked across **4 engines** (`SGLang NVFP4`, `Strata qwen4-opt`, `tqLLM 2.0
 | **`strata-262k-mtp-pipe2`** *(default)* | **Pure FP16 KV** | **`262K` × 1** | Native `Q4_0` MTP + 2-stage pipe | **127.2 / 108.2** *(145.4 pk)* | **127.24 tok/s** (`205.4` code edit) | `262K` admission PASS (`2,500 / 1,532 MiB` free) | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | `tqLLM 2.0.0` (`--split layer --split-at 20`) | FP16 / GGUF | `262K` (`16×16K`) | Flash-Next greedy MTP + `40.5K` vocab | **149.28** *(JSON `temp=0`)* | `211.41 tok/s` (`c=16`) | `0.35 s` 48K cache reuse; `40.8 tok/s` @ `temp=1.0` | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | `llama-262k-tensor-mtp` (`llama.cpp`) | **Pure F16 KV** | **`262K` × 1** | Tensor-split + native MTP3 | 83.5 / 70.4 | 83.52 tok/s (`c=1`) | Cross-engine reference | [rtx-4060-ti-16gb-x2](models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+
+</details>
 
 <details>
 <summary><strong>Expand Inkling-2-Mini Verified Leaderboard (Pure BF16 KV only, 2× RTX 4060 Ti 16GB)</strong></summary>
