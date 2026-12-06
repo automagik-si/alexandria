@@ -11,5 +11,5 @@ Absorbed cleanly from `automagik-si/realism-bench` (`dev @ aa836b7`) as part of 
 
 ## Canonical Data Feeds
 
-- `https://raw.githubusercontent.com/automagik-si/alexandria/main/gpu-economics.json`
-- `https://raw.githubusercontent.com/automagik-si/alexandria/main/recipes.json`
+- `https://raw.githubusercontent.com/automagik-si/alexandria/dev/gpu-economics.json`
+- `https://raw.githubusercontent.com/automagik-si/alexandria/dev/recipes.json`

@@ -12,7 +12,7 @@ Every public `alex-*` model gets a live, transparent **Open Intelligence Model C
 ## Files
 
 - [`model-cards.json`](model-cards.json) — Deterministic compiled feed of all 25 public `alex-*` model cards (auto-checked for freshness in CI!).
-- [`AlexModelCards.tsx`](AlexModelCards.tsx) — Drop-in React component consuming `model-cards.json` (defaults to canonical `https://raw.githubusercontent.com/automagik-si/alexandria/main/web/model-cards/model-cards.json`).
+- [`AlexModelCards.tsx`](AlexModelCards.tsx) — Drop-in React component consuming `model-cards.json` (defaults to canonical `https://raw.githubusercontent.com/automagik-si/alexandria/dev/web/model-cards/model-cards.json`).
 - [`model-cards.css`](model-cards.css) — Calm botanical stylesheet using [`../brand/tokens.json`](../brand/tokens.json) (warm ivory/sand paper, forest ink, moss accents — zero neon AI slop).
 - [`index.html`](index.html) — Standalone static preview page (zero build step; run `python3 -m http.server -d web/model-cards 8080`).
 - [`test_model_cards.py`](test_model_cards.py) — Automated invariants + freshness check.

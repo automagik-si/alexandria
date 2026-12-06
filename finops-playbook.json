@@ -17,13 +17,13 @@
     ]
   },
   "knowledge_sources": {
-    "gpu_economics_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/gpu-economics.json",
-    "jerry_pools_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/jerry-pools.json",
-    "canaries_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/canaries.json",
-    "recipes_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/recipes.json",
-    "alex_catalog_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/alex-catalog.json",
-    "global_pops_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main/runtime/global-pops.json",
-    "canonical_raw_base_url": "https://raw.githubusercontent.com/automagik-si/alexandria/main"
+    "gpu_economics_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/gpu-economics.json",
+    "jerry_pools_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/jerry-pools.json",
+    "canaries_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/canaries.json",
+    "recipes_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/recipes.json",
+    "alex_catalog_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json",
+    "global_pops_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/runtime/global-pops.json",
+    "canonical_raw_base_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev"
   },
   "core_principles": [
     "Protect 100% uptime and warm headroom on the highest-demand tiers (alex-eco, alex-fast, alex-voice).",

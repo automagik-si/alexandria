@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/main/web/open-json/open-json-schema.json",
+  "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/web/open-json/open-json-schema.json",
   "title": "Alexandria Public Transparency Feed (/open.json)",
   "description": "Machine-readable public transparency contract published by Alexandria & Akasha covering Fair Economics, open-weight provenance, measured capacity/quality receipts, sustainability ledger honesty, and strict privacy boundaries.",
   "type": "object",

@@ -11,7 +11,7 @@ import (
 	"automagik.si/lmark/internal/recipe"
 )
 
-const defaultGPUEconomicsURL = "https://raw.githubusercontent.com/automagik-si/alexandria/main/gpu-economics.json"
+const defaultGPUEconomicsURL = "https://raw.githubusercontent.com/automagik-si/alexandria/dev/gpu-economics.json"
 
 type remoteJSONCache struct {
 	mu        sync.Mutex

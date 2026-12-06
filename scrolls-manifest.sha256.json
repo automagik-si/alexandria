@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "ad6a87d6f927ce4d2ac07f8d615423c247bb9d834f6b9ed0086862ffcd39f827",
+  "bundle_sha256": "4692f655c83f0de78cdc8f5ec031afcb2c8c9f015b2be84c8c3f75228163c416",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "67b724667fc22e1fe1dfccc78b33571cddc82390e888293938fa1c15b813bcc6",
-      "bytes": 46408
+      "sha256": "7cd26c89784154b90ee8fad0b2fb908d533e3a6212efe98605f48a4c1b9448a8",
+      "bytes": 46402
     },
     {
       "path": "canaries.json",
@@ -89,13 +89,13 @@
     },
     {
       "path": "finops-playbook.json",
-      "sha256": "e46a3aa3ddc57f49399ca0b2d924f2a025786ffe694b0fc0d63d9f99a9204367",
-      "bytes": 16433
+      "sha256": "c774be7cd2c24129363e45c129977a4d49e855173067d204ad09981d557eeead",
+      "bytes": 16426
     },
     {
       "path": "gpu-economics.json",
-      "sha256": "f5f86931685b554adfe97a99b081f27bba8babf18cda4f0c57238d7c1ed20cf3",
-      "bytes": 18887
+      "sha256": "f600ab24822c31159676c193ee5dc29de135c65a9188e29134371794844f9cc2",
+      "bytes": 18886
     },
     {
       "path": "intelligence-score/README.md",
@@ -134,18 +134,18 @@
     },
     {
       "path": "jerry-pools.json",
-      "sha256": "d2a6e275b76cf679cc33780654accf6e855c826289d1462ddcf9d084699410da",
-      "bytes": 24214
+      "sha256": "5362ec432d185be8b2d9c177dda58af248660cd819754e16840de283fdf097eb",
+      "bytes": 24211
     },
     {
       "path": "llms.txt",
-      "sha256": "cac3ea3a706b9b4b1eadd70a9b2a0fce9dd461e8d0593aef68dd3472040aeabc",
-      "bytes": 11079
+      "sha256": "666d850bd945eab048d1c47fda093f886653e898a0b9e4cbab8190a3a0c9ba1f",
+      "bytes": 11039
     },
     {
       "path": "recipes.json",
-      "sha256": "5ea198bedff1d2e5321846466912b3c2704855d0d6bd3b9db9637e02931063df",
-      "bytes": 48320
+      "sha256": "f6aebf2ac141e64385b705fcbc5055210b56973f3e35f1ca12e43ec849df7453",
+      "bytes": 48253
     },
     {
       "path": "runtime/alex-agent/alex-agent-spec.json",
@@ -219,22 +219,22 @@
     },
     {
       "path": "web/calculator/README.md",
-      "sha256": "834dd93ce737c2d12fbefde495873d81ae71aeb7239a2ee69ceba1b4705dd216",
-      "bytes": 1481
+      "sha256": "0eaae4c1c686436d91844f8cdb9c3afff112ce7cc88bdf36eae0ed875b029151",
+      "bytes": 1479
     },
     {
       "path": "web/model-cards/AlexModelCards.tsx",
-      "sha256": "991d1c0eab5276b05c0a40a4b8f68407f1718ea46b6517bb64de9b6c009e5906",
-      "bytes": 11742
+      "sha256": "6b907cced847fce93c4a5fb7ab227f83c882115ff690221a6d6718eb6f62370f",
+      "bytes": 11741
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "1d5a811790a2f80cc5cca8c7b0651046eb4b3c0e5a8bac5f2ac49b2e4fcd77cf",
-      "bytes": 102714
+      "sha256": "18db76fd65d4c92114cc0c6dc7a17e95d814505abbb40b16d58f199f9d56d7aa",
+      "bytes": 102664
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "ca0e1e2cf35c0a00e97ab43c4c1cfa3050660c6390ae95920213440c20802130",
+      "sha256": "239c1775ed13e02182579ed5294ed602a1de2be6007346730851ed923fe6ea59",
       "bytes": 18953
     }
   ]

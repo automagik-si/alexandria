@@ -218,8 +218,8 @@ def build_model_cards_document(
                 "creator_model_card_reference": creator_refs_by_repo.get(repo),
                 "links": {
                     "huggingface_weights": _hf_url(repo),
-                    "alex_bench_feed": "https://raw.githubusercontent.com/automagik-si/alexandria/main/intelligence-score/alex-bench.json",
-                    "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/main/alex-catalog.json",
+                    "alex_bench_feed": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/intelligence-score/alex-bench.json",
+                    "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json",
                     "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
                     "api_endpoint": "https://llm.automagik.si/v1",
                 },

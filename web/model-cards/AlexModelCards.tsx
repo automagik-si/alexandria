@@ -91,7 +91,7 @@ export interface ModelCardsDocument {
 }
 
 export const DEFAULT_MODEL_CARDS_URL =
-  "https://raw.githubusercontent.com/automagik-si/alexandria/main/web/model-cards/model-cards.json";
+  "https://raw.githubusercontent.com/automagik-si/alexandria/dev/web/model-cards/model-cards.json";
 
 function fmtUsd(v: number): string {
   if (v === 0) return "$0.00";
