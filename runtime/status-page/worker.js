@@ -177,6 +177,16 @@ export async function probeService(service, { fetchFn = fetch, apiKey = "", cach
       };
     }
     if (cachedOpenJson && cachedOpenJson.checked) {
+      if (cachedOpenJson.ok && cachedOpenJson.models.size === 0) {
+        return {
+          id: service.id,
+          ok: true,
+          status: cachedOpenJson.status,
+          state: "no_data",
+          latencyMs: cachedOpenJson.latencyMs,
+          detail: "set STATUS_PROBE_API_KEY for direct /v1/models tier check",
+        };
+      }
       const found = cachedOpenJson.models.has(service.model_id);
       const ok = cachedOpenJson.ok && found;
       const state = classifyProbe({
@@ -259,14 +269,16 @@ export function recordProbeBatch(state, results, nowIso, { consecutiveThreshold 
     existing.last_detail = res.detail || "";
     existing.consecutive_failures = res.ok ? 0 : (existing.consecutive_failures || 0) + 1;
 
-    const b = existing.days[day] || { total: 0, operational: 0, degraded: 0, outage: 0, latencySumMs: 0, latencyCount: 0 };
-    b.total += 1;
-    b[res.state] = (b[res.state] || 0) + 1;
-    if (typeof res.latencyMs === "number" && res.latencyMs >= 0) {
-      b.latencySumMs += res.latencyMs;
-      b.latencyCount += 1;
+    if (res.state !== "no_data") {
+      const b = existing.days[day] || { total: 0, operational: 0, degraded: 0, outage: 0, latencySumMs: 0, latencyCount: 0 };
+      b.total += 1;
+      b[res.state] = (b[res.state] || 0) + 1;
+      if (typeof res.latencyMs === "number" && res.latencyMs >= 0) {
+        b.latencySumMs += res.latencyMs;
+        b.latencyCount += 1;
+      }
+      existing.days[day] = b;
     }
-    existing.days[day] = b;
 
     // Prune days outside rolling 90-day window
     for (const dk of Object.keys(existing.days)) {
