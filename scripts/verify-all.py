@@ -58,6 +58,7 @@ CANONICAL_JSON_FILES = [
     "runtime/status-page/status-services.json",
     "runtime/status-page/status-doctor-spec.json",
     "cognition/voice/voice-pipeline-spec.json",
+    "cognition/voice/cekura/cekura-suite-matrix.json",
     "models/tts/tts-adoption-spec.json",
     "finops-playbook.json",
     "web/model-cards/model-cards.json",
