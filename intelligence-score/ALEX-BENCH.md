@@ -1,6 +1,6 @@
 # Alex-Bench — 3-Pillar Open Intelligence Benchmark
 
-- **Updated (UTC):** `2026-12-06T13:56:18.560238+00:00`
+- **Updated (UTC):** `2026-12-06T15:38:53.442355+00:00`
 - **Canonical Feed:** [`alex-bench.json`](alex-bench.json)
 - **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.
 - **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.
@@ -18,7 +18,7 @@
 
 | Model | Pillars Complete | Pillar I: Realism Mark v2.0 (Neon) | Pillar II: Unfold Bench | Pillar III: Artificial Analysis + Open Mirror | Alex-Bench Composite |
 |---|---|---|---|---|---|
-| `Qwen/Qwen4-35B-A3B` | `3/3` | **41.6**/100 (2 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **25.0** (AA v5.0.2 · AIME25 25/30 (83.3%)) | **52.97** (158.9/300) |
+| `Qwen/Qwen4-35B-A3B` | `3/3` | **41.6**/100 (2 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **25.0** (AA v5.0.2 · AIME25 27/30 (90.0%)) | **52.97** (158.9/300) |
 
 ## Frontier Landscape — Where Alex Sits (AA v5.0.2, Real-World High / Xhigh Only — Zero Max)
 
@@ -42,11 +42,12 @@
 ## Open AA-Mirror Quantization Fidelity Curve (`quant_benchmarks.json`)
 
 - **Trace & Anti-Contamination Policy:** Future benchmark runs route via `https://llm.automagik.si/v1` (`alex-bench-*`) with 100% raw JSONLs archived on sovereign storage; public receipts publish aggregated metrics and SHA-256 hashes only (zero verbatim GPQA/IFBench/AIME prompts in git).
-- IFBench (300/300, 2026-12-06): NVFP4 + BF16 KV (t=0.0) scored 43.3% strict / 51.7% loose (#1) and UD-IQ4_XS + FP16 KV scored 43.0% / 49.0%, whereas Q4_0 KV quantization dropped strict accuracy by -5.3 pp to 38.0% / 45.7% — empirically proving why Alexandria prioritizes pure BF16/FP16 KV caches.
-- AIME 2025 (30/30 at 32K thinking budget, 2026-12-06): UD-IQ4_XS + FP16 KV (25/30 = 83.3%) tied FP8 + BF16 KV (25/30 = 83.3%) exactly, up +10.0 pp from the earlier 16K budget run (22/30 = 73.3%).
-- GPQA-Diamond (creator card = 86.9%, 2026-12-06): All three 4-bit arms completed 198/198 at 16K (77.3%–77.8% raw, 89.5%–92.2% non-truncated, 32K retries in progress), while live FP8 + BF16 KV at 32K is tracking 76/88 (86.4% raw / 89.4% non-truncated, only 3 truncations — in_progress).
-- Unfold Voice Expression (160/160 apples-to-apples at t=0.0, 2026-12-06): UD-IQ4_XS + FP16 KV = 92.3, FP8 + BF16 KV = 91.5 (lowest forbid 1.7% & leak 1.9%), NVFP4 + BF16 KV = 91.4, UD-IQ4_XS + Q4_0 KV = 91.0.
-- Sovereign Archive (2026-12-06): 32 raw JSONL files (4,674 requests, 15.11M tokens) permanently hashed and bound below; direct-vs-llm.automagik.si parity runs begin once isolated alex-bench-* gateway aliases open.
+- 4-bit weights (NVFP4 / UD-IQ4_XS) paired with Pure BF16/FP16 KV cache preserve ~100% of full unquantized BF16 TP=2 quality across Realism Mark v2.0, Unfold Voice/Memory, AIME 2025 32K, GPQA-Diamond 32K, and IFBench 300. Q4_0 KV cache is the primary quality degrader (-11 pts Realism Mark, -3.0 to -5.3 pp IFBench).
+- AIME 2025 (30/30 @ 32K across all 5 arms, 2026-12-06): Full Unquantized BF16 TP=2 = 27/30 (90.0%, 0 trunc); NVFP4 + BF16 KV = 88.33% median (28/30 = 93.33% peak, 100% non-trunc); UD-IQ4_XS + Q4_0 KV = 85.0% median (26/30, 25/30); FP8 + BF16 KV & UD-IQ4_XS + FP16 KV = 83.33% (25/30).
+- GPQA-Diamond (198/198 @ 32K across all 5 arms, creator card 86.9%, 2026-12-06): UD-IQ4_XS + FP16 KV = 167/198 (84.34% raw / 89.78% non-trunc); FP8 + BF16 KV & UD-IQ4_XS + Q4_0 KV = 166/198 (83.84%); NVFP4 + BF16 KV = 165/198 (83.33% raw / 90.66% non-trunc); Full Unquantized BF16 TP=2 = 164/198 (82.83% raw, 3 trunc) — proving ~0% reasoning loss from 4-bit weights.
+- IFBench (300/300 across all 5 arms, 2026-12-06): FP8 + BF16 KV (t=1.0) = 45.0% strict / 52.67% loose (#1); NVFP4 + BF16 KV (t=0.0) = 43.33% / 51.67%; UD-IQ4_XS + FP16 KV (t=0.0) = 43.0% / 49.0%; Full BF16 TP=2 (t=1.0) = 41.33% / 50.67%; Q4_0 KV dropped to 38.0% / 45.67% (-5.33 pp).
+- Showdown #1 (r-rain-window on Full BF16 TP=2, 2026-12-06): Rust alex-harness beat omp by +6.0 pts (52.0 vs 46.0), +15.7 FPS (267.1 vs 251.4), -22.5 min faster (72.2 vs 94.7 min), and -43% fewer tokens (9.1M vs 16.1M).
+- 3-Way Live Silicon Triangle (1,302 in / 384 out, 7 receipts): 1x A100-SXM4-80GB = $0.0610/1M out (2,210 out/s @ $0.485/h spot); 1x RTX PRO 6000 Server 96GB = $0.1280/1M out (2,938.9 out/s @ $1.354/h OD); 1x B200 180GB = 10,814.2 out / 47,499.4 tot tok/s at 23.76 Wh/1M out ($0.1286/1M out @ $5.005/h spot).
 
 ## Creator Model Card Reference (`Qwen/Qwen4-35B-A3B` — Alibaba / Qwen Official Hugging Face Card)
 
