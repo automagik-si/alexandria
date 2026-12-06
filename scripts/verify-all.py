@@ -44,6 +44,8 @@ CANONICAL_JSON_FILES = [
     "runtime/resilience-policy.json",
     "runtime/network-resilience-spec.json",
     "runtime/alex-agent/alex-agent-spec.json",
+    "runtime/alex-cyber-playbooks.json",
+    "runtime/alex-plugin-spec.json",
     "cognition/voice/voice-pipeline-spec.json",
     "finops-playbook.json",
     "web/model-cards/model-cards.json",

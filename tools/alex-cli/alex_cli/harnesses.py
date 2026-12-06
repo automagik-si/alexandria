@@ -44,7 +44,8 @@ class HarnessSpec:
 KNOWN_HARNESSES: tuple[HarnessSpec, ...] = (
     HarnessSpec("omp", "Oh-My-Pi (omp)", "omp", "Interactive omp terminal coding agent (native automagik profile)", primary=True),
     HarnessSpec("claude", "Claude Code (claude)", "claude", "Claude Code CLI via Anthropic-compatible Alex gateway", primary=True),
-    HarnessSpec("dsh", "Automagik / DSH (dsh)", "dsh", "Automagik DSH harness wired to Alex OpenAI endpoint", primary=True),
+    HarnessSpec("dsh", "Automagik / DSH (dsh)", "dsh", "Native DSH harness wired to Alex OpenAI endpoint", primary=True),
+    HarnessSpec("automagik", "Automagik CLI (automagik)", "automagik", "Automagik workspace launcher using the alex-dsh provider plugin", primary=True),
     HarnessSpec("codex", "Codex CLI (codex)", "codex", "OpenAI Codex CLI pointed at https://llm.automagik.si/v1", primary=False),
     HarnessSpec("agy", "Antigravity CLI (agy)", "agy", "Interactive Antigravity CLI", primary=False),
     HarnessSpec("gemini", "Gemini CLI (gemini)", "gemini", "Interactive Gemini CLI", primary=False),
@@ -188,6 +189,7 @@ def build_launch_plan(
     yolo: bool = False,
     headless: bool = False,
     prompt: str = "",
+    store: bool | None = None,
     extra_args: list[str] | None = None,
     profile: UserProfile | None = None,
     config_base_dir: Path | None = None,
@@ -206,12 +208,15 @@ def build_launch_plan(
         "OPENAI_API_KEY": api_key,
         "ALEX_PROFILE_PATH": str(profile_path(config_base_dir)),
     }
+    if store is False:
+        env["ALEX_STORE"] = "false"
     if profile is not None:
         env.update(summarize_profile_for_env(profile))
 
     omp_file: Path | None = None
 
     if h == "omp":
+        env["OMP_NO_WEBP"] = "1"
         if write_omp_profile:
             omp_file = ensure_omp_alex_profile(api_base=api_base, omp_home=omp_home, profile_name="alex")
         omp_model = model if "/" in model else f"automagik/{model}"
@@ -264,6 +269,19 @@ def build_launch_plan(
         argv.extend(extra)
         return LaunchPlan(harness=h, argv=argv, env_overlay=env)
 
+    if h == "automagik":
+        argv = ["automagik", "run", "--provider", "alex", "--model", model]
+        if effort:
+            argv.extend(["--effort", effort])
+        if yolo:
+            argv.append("--yolo")
+        if headless:
+            argv.append("--headless")
+        if prompt:
+            argv.extend(["--prompt", prompt])
+        argv.extend(extra)
+        return LaunchPlan(harness=h, argv=argv, env_overlay=env)
+
     if h == "codex":
         argv = ["codex"]
         if headless:
@@ -299,7 +317,7 @@ def build_launch_plan(
         return LaunchPlan(harness=h, argv=argv, env_overlay=env)
 
     raise ValueError(
-        f"Unsupported harness '{harness}'. Choose one of: omp, claude, dsh, codex, agy, gemini."
+        f"Unsupported harness '{harness}'. Choose one of: omp, claude, dsh, automagik, codex, agy, gemini."
     )
 
 

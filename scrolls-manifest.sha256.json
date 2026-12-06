@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "6f2ba30e341735d048369bbe4f833219c35e41aa2392d052ccfe17efabb9fbf2",
+  "bundle_sha256": "437e7afdb5f2b6a3b711eb0f5575d39a0b29dcd9da03488f1a77e9602fdd5501",
   "files": [
     {
       "path": "LICENSE",
@@ -89,8 +89,8 @@
     },
     {
       "path": "finops-playbook.json",
-      "sha256": "86690ace2ac5c519bf8eec99f1852028655d82a9a49d090756d795882bf0b4d3",
-      "bytes": 12696
+      "sha256": "e46a3aa3ddc57f49399ca0b2d924f2a025786ffe694b0fc0d63d9f99a9204367",
+      "bytes": 16433
     },
     {
       "path": "gpu-economics.json",

@@ -264,8 +264,61 @@ class AlexCliTests(unittest.TestCase):
 
             # Verify omp yaml render covers all 12 core models
             yml = render_omp_models_yaml()
-            for m in ("alex", "alex-free", "alex-eco", "alex-fast", "alex-voice", "alex-cx"):
+            for m in ("alex", "alex-free", "alex-eco", "alex-fast", "alex-voice", "alex-cx", "alex-cyber-blue", "alex-cyber-red"):
                 self.assertIn(f"- id: {m}", yml)
+
+    def test_alex_code_and_alex_cyber_commands(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            save_credentials(
+                AlexCredentials(api_key="test-alex-cyber-abcdef12", key_source="test"),
+                base,
+            )
+
+            # `alex code --dry-run` defaults to omp + alex + high effort + OMP_NO_WEBP=1
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = cli_main(["code", "--dry-run"], base_dir=base)
+            self.assertEqual(rc, 0)
+            out = json.loads(buf.getvalue())
+            self.assertEqual(out["harness"], "omp")
+            self.assertEqual(
+                out["argv"],
+                ["omp", "--profile", "alex", "--model", "automagik/alex", "--thinking", "high"],
+            )
+            self.assertEqual(out["env"]["OMP_NO_WEBP"], "1")
+            self.assertNotIn("test-alex-cyber-abcdef12", buf.getvalue())
+
+            # `alex cyber list --json` returns all 6 canonical playbooks
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = cli_main(["cyber", "list", "--json"], base_dir=base)
+            self.assertEqual(rc, 0)
+            cyber_doc = json.loads(buf.getvalue())
+            self.assertEqual(len(cyber_doc["playbooks"]), 6)
+
+            # `alex cyber snippet --lang curl --red` outputs store:false and alex-cyber-red
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = cli_main(["cyber", "snippet", "--lang", "curl", "--red"], base_dir=base)
+            self.assertEqual(rc, 0)
+            self.assertIn("alex-cyber-red", buf.getvalue())
+            self.assertIn('"store": false', buf.getvalue())
+
+            # `alex cyber run find-vulnerabilities` works across omp, claude, dsh, and automagik with store=false
+            for harness_id in ("omp", "claude", "dsh", "automagik"):
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    rc = cli_main(
+                        ["cyber", "run", "find-vulnerabilities", "-H", harness_id, "--dry-run"],
+                        base_dir=base,
+                    )
+                self.assertEqual(rc, 0)
+                plan = json.loads(buf.getvalue())
+                self.assertEqual(plan["harness"], harness_id)
+                self.assertEqual(plan["env"]["ALEX_MODEL"], "alex-cyber-blue")
+                self.assertEqual(plan["env"]["ALEX_STORE"], "false")
+                self.assertNotIn("test-alex-cyber-abcdef12", buf.getvalue())
 
 
 if __name__ == "__main__":

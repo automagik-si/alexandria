@@ -40,6 +40,7 @@ from .config import (
     save_config,
     save_credentials,
 )
+from .cyber import get_playbook, list_playbooks, load_cyber_catalog, render_api_snippet
 from .harnesses import (
     ALEX_LIVE_MODELS,
     build_launch_plan,
@@ -447,6 +448,7 @@ def _cmd_launch(args: argparse.Namespace, extra_args: list[str], base_dir: Path 
         yolo=args.yolo,
         headless=args.headless,
         prompt=args.prompt or "",
+        store=getattr(args, "store", None),
         extra_args=extra_args,
         profile=profile,
         config_base_dir=base_dir,
@@ -469,8 +471,74 @@ def _cmd_launch(args: argparse.Namespace, extra_args: list[str], base_dir: Path 
         return 127
 
 
+def _cmd_code(args: argparse.Namespace, extra_args: list[str], base_dir: Path | None = None) -> int:
+    """First-class `alex code` shortcut: omp wired to Automagik ID + https://llm.automagik.si/v1."""
+    if not args.harness:
+        args.harness = "omp"
+    if not args.model:
+        args.model = "alex"
+    if not args.effort:
+        args.effort = "high"
+    return _cmd_launch(args, extra_args=extra_args, base_dir=base_dir)
+
+
+def _cmd_cyber(args: argparse.Namespace, extra_args: list[str], base_dir: Path | None = None) -> int:
+    action = getattr(args, "cyber_cmd", None) or "list"
+    if action == "list":
+        playbooks = list_playbooks()
+        if getattr(args, "json", False):
+            print(json.dumps(load_cyber_catalog(), indent=2, ensure_ascii=False))
+            return 0
+        print("Alex Cyber Security Playbooks (store=false, zero retention by default):\n")
+        for pb in playbooks:
+            print(f"  {pb.id:26s}  [{pb.recommended_model}]  {pb.title_en}")
+            print(f"  {'':26s}  {pb.summary_en}")
+            print(f"  {'':26s}  Run: alex cyber run {pb.id} -H omp|claude|dsh|automagik\n")
+        return 0
+
+    if action == "prompt":
+        try:
+            pb = get_playbook(args.playbook)
+        except KeyError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        print(pb.prompt)
+        return 0
+
+    if action == "snippet":
+        model = "alex-cyber-red" if getattr(args, "red", False) else "alex-cyber-blue"
+        print(render_api_snippet(args.lang, model=model))
+        return 0
+
+    if action == "run":
+        try:
+            pb = get_playbook(args.playbook)
+        except KeyError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if getattr(args, "red", False):
+            model = "alex-cyber-red"
+        elif getattr(args, "blue", False):
+            model = "alex-cyber-blue"
+        else:
+            model = args.model or pb.recommended_model
+        args.model = model
+        args.prompt = args.prompt or pb.prompt
+        args.store = False
+        if not args.effort:
+            args.effort = "high"
+        return _cmd_launch(args, extra_args=extra_args, base_dir=base_dir)
+
+    return 1
+
+
 def _add_launch_flags(p: argparse.ArgumentParser) -> None:
-    p.add_argument("-H", "--harness", choices=["omp", "claude", "dsh", "codex", "agy", "gemini"], help="Coding harness to launch")
+    p.add_argument(
+        "-H",
+        "--harness",
+        choices=["omp", "claude", "dsh", "automagik", "codex", "agy", "gemini"],
+        help="Coding harness to launch",
+    )
     p.add_argument("-m", "--model", help=f"Alex model alias (default: {DEFAULT_MODEL}; e.g. alex-free, alex-fast, alex-code)")
     p.add_argument("--effort", help="Reasoning effort level (e.g. low, medium, high, xhigh)")
     p.add_argument("--dsh-profile", help="DSH profile name when launching dsh (default: dsh-tui)")
@@ -484,12 +552,35 @@ def _add_launch_flags(p: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="alex",
-        description="Alexandria CLI — sign in via Automagik ID, keep a private living profile, and launch omp, Claude Code, or DSH on https://llm.automagik.si/v1.",
+        description="Alexandria CLI — sign in via Automagik ID, keep a private living profile, and launch Alex Code (omp), Claude Code, DSH, Automagik, or Alex Cyber on https://llm.automagik.si/v1.",
     )
     parser.add_argument("--version", action="version", version=f"alex-cli {__version__}")
     _add_launch_flags(parser)
 
     sub = parser.add_subparsers(dest="command")
+
+    p_code = sub.add_parser("code", help="Launch Alex Code (interactive omp authenticated with your Automagik ID)")
+    _add_launch_flags(p_code)
+
+    p_cyber = sub.add_parser("cyber", help="Run Alex Cyber security playbooks across omp, Claude Code, DSH, and Automagik")
+    p_cyber.add_argument("--json", action="store_true", help="Output canonical Alex Cyber catalog JSON")
+    cyber_sub = p_cyber.add_subparsers(dest="cyber_cmd")
+
+    p_cl = cyber_sub.add_parser("list", help="List all 6 Alex Cyber security playbooks")
+    p_cl.add_argument("--json", action="store_true", help="Output canonical JSON")
+
+    p_cp = cyber_sub.add_parser("prompt", help="Print the copyable prompt for a security playbook")
+    p_cp.add_argument("playbook", help="Playbook ID (e.g. find-vulnerabilities, security-pr-review)")
+
+    p_cs = cyber_sub.add_parser("snippet", help="Print ready-to-run API snippet (store: false)")
+    p_cs.add_argument("--lang", choices=["curl", "python", "javascript", "js"], default="curl", help="Snippet language")
+    p_cs.add_argument("--red", action="store_true", help="Target alex-cyber-red (authorized testing)")
+
+    p_cr = cyber_sub.add_parser("run", help="Launch a security playbook in omp, Claude Code, DSH, or Automagik")
+    p_cr.add_argument("playbook", help="Playbook ID (e.g. find-vulnerabilities, map-attack-surface)")
+    p_cr.add_argument("--blue", action="store_true", help="Force alex-cyber-blue (defensive)")
+    p_cr.add_argument("--red", action="store_true", help="Force alex-cyber-red (authorized offensive audit)")
+    _add_launch_flags(p_cr)
 
     p_login = sub.add_parser("login", help="Sign in with Automagik ID (device flow, works over SSH) or save an Alex API key")
     p_login.add_argument("--api-key", help="Save an Alex API key directly (headless / CI friendly)")
@@ -555,6 +646,10 @@ def main(argv: Sequence[str] | None = None, *, base_dir: Path | None = None) -> 
     parser = build_parser()
     args = parser.parse_args(raw_argv)
 
+    if args.command == "code":
+        return _cmd_code(args, extra_args=extra_args, base_dir=base_dir)
+    if args.command == "cyber":
+        return _cmd_cyber(args, extra_args=extra_args, base_dir=base_dir)
     if args.command == "login":
         return _cmd_login(args, base_dir=base_dir)
     if args.command == "logout":

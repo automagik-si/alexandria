@@ -20,9 +20,12 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import json
 import os
 import secrets
+import socket
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -87,6 +90,67 @@ def build_authorize_url(
     return f"{authorization_endpoint}?{urllib.parse.urlencode(params)}"
 
 
+def _create_connection_ipv4_first(
+    address: tuple[str, int],
+    timeout: float | None = None,
+    source_address: tuple[str, int] | None = None,
+) -> socket.socket:
+    """Connect preferring IPv4 over IPv6 (with seamless IPv6 fallback) to avoid blackholed AAAA hangs."""
+    host, port = address
+    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+    infos.sort(key=lambda item: 0 if item[0] == socket.AF_INET else 1)
+    last_err: OSError | None = None
+    for af, socktype, proto, _canon, sa in infos:
+        sock: socket.socket | None = None
+        try:
+            sock = socket.socket(af, socktype, proto)
+            if timeout is not None:
+                sock.settimeout(timeout)
+            if source_address:
+                sock.bind(source_address)
+            sock.connect(sa)
+            return sock
+        except OSError as exc:
+            last_err = exc
+            if sock is not None:
+                sock.close()
+    if last_err is not None:
+        raise last_err
+    raise OSError(f"getaddrinfo returned an empty list for {host}:{port}")
+
+
+class _IPv4FirstHTTPConnection(http.client.HTTPConnection):
+    def connect(self) -> None:
+        self.sock = _create_connection_ipv4_first((self.host, self.port), self.timeout, self.source_address)
+        if self._tunnel_host:
+            self._tunnel()
+
+
+class _IPv4FirstHTTPSConnection(http.client.HTTPSConnection):
+    def connect(self) -> None:
+        raw_sock = _create_connection_ipv4_first((self.host, self.port), self.timeout, self.source_address)
+        if self._tunnel_host:
+            self.sock = raw_sock
+            self._tunnel()
+            server_hostname = self._tunnel_host
+        else:
+            server_hostname = self.host
+        self.sock = self._context.wrap_socket(raw_sock, server_hostname=server_hostname)
+
+
+class _IPv4FirstHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req: urllib.request.Request) -> Any:
+        return self.do_open(_IPv4FirstHTTPConnection, req)
+
+
+class _IPv4FirstHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req: urllib.request.Request) -> Any:
+        return self.do_open(_IPv4FirstHTTPSConnection, req, context=ssl.create_default_context())
+
+
+_HTTP_OPENER = urllib.request.build_opener(_IPv4FirstHTTPHandler(), _IPv4FirstHTTPSHandler())
+
+
 def http_json(
     url: str,
     *,
@@ -110,7 +174,7 @@ def http_json(
 
     req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _HTTP_OPENER.open(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8", errors="replace")
             return resp.status, json.loads(raw) if raw.strip() else {}
     except urllib.error.HTTPError as err:

@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "name": "automagik-alex-unified-provider",
+  "description": "Canonical specification for the Single Automagik ID universal entitlement, the `automagik-alex` (`alex-dsh`) Cordis/DSH provider plugin, the Alex Model Family registration across Automagik Cloud and Self-Hosted Arca, and the Provider Dashboard + Alex Cyber portal contract.",
+  "single_identity_entitlement": {
+    "issuer": "https://id.automagik.si",
+    "oidc_discovery": "https://id.automagik.si/.well-known/openid-configuration",
+    "scopes": ["openid", "profile", "offline_access"],
+    "entitled_surfaces": [
+      "arca_cloud",
+      "automagik_cloud",
+      "llm_cloud",
+      "self_hosted_arca_linked_to_automagik_cloud",
+      "alex_cli"
+    ],
+    "rule": "Every Arca Cloud user, Automagik Cloud user, and LLM Cloud user (including platform owners) shares a single Automagik ID subject (`sub`) and is automatically entitled to personal virtual keys, metered token usage, and credits on https://llm.automagik.si/v1 immediately with zero secondary signup.",
+    "cli_device_consent": {
+      "hosted_on": "https://id.automagik.si",
+      "design_system": "automagik-design-system",
+      "gateway_device_start": "https://llm.automagik.si/oidc/cli/device",
+      "gateway_device_poll": "https://llm.automagik.si/oidc/cli/device/poll",
+      "approval_ui_requirements": [
+        "Render inside id.automagik.si using the official Automagik Design System.",
+        "Display verified user display name and avatar picture (never generic 'Automagik user' when profile claims exist).",
+        "Display requesting client name/version (e.g. alex-cli, alex-dsh, arca) and human-readable CLI user_code.",
+        "Offer explicit Approve and Deny actions with CSRF protection and instant server-side virtual-key provisioning."
+      ]
+    }
+  },
+  "dsh_provider_plugin": {
+    "package_name": "@automagik/alex-dsh",
+    "monorepo_path_automagik": "apps/alex-dsh",
+    "dsh_harness": "native-dsh",
+    "cordis_bundle_patch": "./cordis.patch.yml",
+    "provider_id": "alex",
+    "display_name": {
+      "en": "Automagik Alex",
+      "pt-BR": "Automagik Alex"
+    },
+    "base_url": "https://llm.automagik.si/v1",
+    "anthropic_base_url": "https://llm.automagik.si",
+    "api_protocol": "openai-completions",
+    "compat": {
+      "reasoningContentField": "reasoning_content",
+      "requiresReasoningContentForToolCalls": true,
+      "thinkingFormat": "openai",
+      "supportsReasoningEffort": true,
+      "reasoningEffortMap": {
+        "minimal": "low",
+        "low": "low",
+        "medium": "high",
+        "high": "high",
+        "xhigh": "xhigh"
+      },
+      "supportsUsageInStreaming": true,
+      "supportsDeveloperRole": false,
+      "supportsStore": true,
+      "maxTokensField": "max_tokens"
+    },
+    "auth_modes": [
+      {
+        "id": "automagik_id_sso",
+        "label": "Sign in with Automagik ID (Recommended)",
+        "description": "Reuses active Automagik Cloud / Arca Cloud OIDC session or runs /oidc/cli/device flow to auto-provision the user's personal llm.automagik.si virtual key."
+      },
+      {
+        "id": "api_key",
+        "label": "API Key (DSH Model Settings)",
+        "env_var": "AUTOMAGIK_LLM_API_KEY",
+        "description": "Accepts a personal or project virtual key directly in native DSH Model Settings."
+      }
+    ],
+    "auto_enable_conditions": [
+      "Always pre-installed and active in Automagik Cloud.",
+      "Always pre-installed and active in Arca Cloud.",
+      "Automatically activated in Self-Hosted Arca whenever the user connects an Automagik Cloud / Automagik ID account."
+    ],
+    "model_family": [
+      {
+        "id": "alex",
+        "name": "Alex Auto",
+        "role": "general_auto",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-free",
+        "name": "Alex Free",
+        "role": "zero_cost_spare_capacity",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-eco",
+        "name": "Alex Eco",
+        "role": "fair_economics_default",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-fast",
+        "name": "Alex Fast",
+        "role": "fastest_single_stream",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-swarm",
+        "name": "Alex Swarm",
+        "role": "multi_agent_pool",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-voice",
+        "name": "Alex Voice",
+        "role": "realtime_voice_sub_100ms",
+        "context_window": 8192,
+        "max_tokens": 384,
+        "reasoning": false,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-vision",
+        "name": "Alex Vision",
+        "role": "native_multimodal",
+        "context_window": 65536,
+        "max_tokens": 16384,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text", "image"]
+      },
+      {
+        "id": "alex-cx",
+        "name": "Alex CX",
+        "role": "warm_conversational",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-code",
+        "name": "Alex Code",
+        "role": "coding_specialist",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-translate",
+        "name": "Alex Translate",
+        "role": "multilingual_pt_br_en",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"]
+      },
+      {
+        "id": "alex-cyber-blue",
+        "name": "Alex Cyber Blue",
+        "role": "defensive_security_engineering",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"],
+        "store_default": false
+      },
+      {
+        "id": "alex-cyber-red",
+        "name": "Alex Cyber Red",
+        "role": "authorized_offensive_audit",
+        "context_window": 131072,
+        "max_tokens": 49152,
+        "reasoning": true,
+        "supports_tools": true,
+        "input_modalities": ["text"],
+        "store_default": false
+      }
+    ]
+  },
+  "provider_portal_contract": {
+    "hosted_surfaces": [
+      "https://llm.automagik.si",
+      "https://arca.automagik.si"
+    ],
+    "time_windows": ["24h", "7d", "14d", "30d"],
+    "overview_cards": [
+      { "id": "total_tokens", "type": "metric_sparkline", "unit": "tokens" },
+      { "id": "responses_and_chat_completions", "type": "metric_sparkline", "unit": "requests" },
+      { "id": "prompt_caching_hit_rate", "type": "percentage_sparkline", "unit": "percent" },
+      { "id": "total_requests", "type": "metric_sparkline", "unit": "requests" },
+      { "id": "monthly_spend", "type": "budget_bar", "unit": "usd" },
+      { "id": "credit_balance", "type": "balance_with_topup_cta", "unit": "usd", "cta": "Add credits" }
+    ],
+    "logs_inspector": {
+      "privacy_mode": "opt_in_zero_retention_default",
+      "honors_store_false": true,
+      "tabs": ["responses", "agents", "agents_sdk", "realtime", "completions", "conversations"],
+      "columns": ["input", "output_preview", "model", "created"],
+      "detail_properties": ["created", "id", "model", "tokens", "tools"]
+    },
+    "cyber_section_feed": "runtime/alex-cyber-playbooks.json"
+  }
+}
