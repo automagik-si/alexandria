@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "updated_at": "2026-12-06",
   "bot_id": "status-doctor",
   "display_name": "Status Doctor",
@@ -34,13 +34,33 @@
     "pin_notice": "POST https://status.automagik.si/internal/notices",
     "unpin_notice": "DELETE https://status.automagik.si/internal/notices/{id}",
     "publish_incident": "POST https://status.automagik.si/internal/incidents",
+    "report_second_vantage": "POST https://status.automagik.si/internal/vantage-probe",
+    "doctor_embed_env": "STATUS_DOCTOR_EMBED_URL",
     "doctor_chat_proxy_env": "STATUS_DOCTOR_API_URL",
-    "report_intake_webhook_env": "STATUS_REPORT_WEBHOOK_URL"
+    "report_intake_webhook_env": "STATUS_REPORT_WEBHOOK_URL",
+    "cloudflare_access_service_token_envs": [
+      "CF_ACCESS_CLIENT_ID",
+      "CF_ACCESS_CLIENT_SECRET"
+    ],
+    "deterministic_fallback": {
+      "api_timeout_ms": 4000,
+      "webhook_timeout_ms": 3500,
+      "iframe_load_timeout_ms": 6000,
+      "behavior": "If Status Doctor times out, errors, or both LLM backends fail, the Cloudflare Edge Worker serves a deterministic status summary straight from status.json."
+    },
+    "two_vantage_confirmation": {
+      "max_second_vantage_age_sec": 600,
+      "edge_consecutive_failures_with_second_vantage": 2,
+      "edge_consecutive_failures_fallback_when_stale": 3,
+      "behavior": "Automated public outage incidents only open when both Cloudflare Edge and the isolated Status Doctor agree a service is down, preventing single-ISP or single-PoP false alerts."
+    }
   },
   "guardrails": [
     "Never show internal server aliases, private IPs, stack traces, or API keys to public status visitors.",
     "Keep every public answer under 3 short sentences unless the user asks for details.",
     "Never fabricate uptime numbers or promise an ETA without confirmed operator input.",
+    "Never block or silence status.automagik.si if Status Doctor or any LLM backend is slow or unreachable — fall back deterministically to status.json.",
+    "Only auto-publish a public outage notice when both Cloudflare Edge and the isolated second vantage agree (or 3 consecutive Edge failures if the second vantage is stale >10m).",
     "Escalate confirmed multi-user outage reports to Jerry / Akasha S7 auto-issues immediately."
   ]
 }

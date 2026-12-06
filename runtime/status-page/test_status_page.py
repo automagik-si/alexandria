@@ -148,18 +148,169 @@ assert.ok(html.includes('Ask Status Doctor'));
 assert.ok(html.includes('Report a problem'));
 assert.ok(html.includes('fab-doctor'));
 
-// 6b. When STATUS_DOCTOR_EMBED_URL is set, floating chat bubble mounts the real Automagik chat iframe
+// 6b. When STATUS_DOCTOR_EMBED_URL is set, floating chat bubble lazily mounts the Automagik chat iframe with deterministic 6s fallback
 const embedHtml = await (await handleRequest(
   new Request('https://status.automagik.si/'),
   {{ ...env, STATUS_DOCTOR_EMBED_URL: 'https://status-doctor.automagik.si/chat' }}
 )).text();
-assert.ok(embedHtml.includes('<iframe class="chat-frame" src="https://status-doctor.automagik.si/chat"'));
+assert.ok(embedHtml.includes('data-embed-url="https://status-doctor.automagik.si/chat"'));
+assert.ok(embedHtml.includes('id="chat-fallback"'));
+assert.ok(embedHtml.includes('mountAutomagikFrame'));
 assert.ok(!html.includes('<script>alert(1)</script>'));
 assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 assert.ok(!html.includes('test-status-ingest-secret-1234'));
 assert.ok(!html.includes('test-probe-key-1234'));
 
-// 7. Atom feed & SVG badge valid
+// 7. Gap 1 (No-AI Deterministic Fallback + CF Access Service Token headers)
+let capturedHeaders = null;
+const doctorSuccessFetch = async (url, init) => {{
+  capturedHeaders = init?.headers || null;
+  return new Response(JSON.stringify({{ reply: 'Everything looks calm from Status Doctor.', mood: 'wave' }}), {{ status: 200 }});
+}};
+const doctorEnv = {{
+  ...env,
+  STATUS_DOCTOR_API_URL: 'https://status-doctor.automagik.si/api/ask',
+  STATUS_DOCTOR_API_TOKEN: 'doc-tok-999',
+  CF_ACCESS_CLIENT_ID: 'cf-client-id-abc',
+  CF_ACCESS_CLIENT_SECRET: 'cf-client-secret-xyz',
+}};
+const docOkResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/ask', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{ question: 'How is Alex AI?' }}),
+}}), doctorEnv, {{ fetchFn: doctorSuccessFetch }});
+assert.equal(docOkResp.status, 200);
+const docOkData = await docOkResp.json();
+assert.equal(docOkData.source, 'isolated_status_doctor');
+assert.equal(capturedHeaders['CF-Access-Client-Id'], 'cf-client-id-abc');
+assert.equal(capturedHeaders['CF-Access-Client-Secret'], 'cf-client-secret-xyz');
+assert.equal(capturedHeaders['Authorization'], 'Bearer doc-tok-999');
+
+// When Status Doctor errors or both LLMs fail -> deterministic edge fallback immediately
+const doctorFailingFetch = async () => new Response('upstream failure', {{ status: 503 }});
+const docFailResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/ask', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{ question: 'Is Alex AI up?' }}),
+}}), doctorEnv, {{ fetchFn: doctorFailingFetch }});
+assert.equal(docFailResp.status, 200);
+const docFailData = await docFailResp.json();
+assert.equal(docFailData.ok, true);
+assert.equal(docFailData.source, 'deterministic_edge_fallback');
+assert.ok(docFailData.reply.includes('Alex AI'));
+
+// When Status Doctor throws / aborts -> deterministic edge fallback immediately
+const doctorThrowFetch = async () => {{ throw new Error('AbortError'); }};
+const docAbortResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/ask', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{ question: 'status' }}),
+}}), doctorEnv, {{ fetchFn: doctorThrowFetch }});
+assert.equal(docAbortResp.status, 200);
+const docAbortData = await docAbortResp.json();
+assert.equal(docAbortData.source, 'deterministic_edge_fallback');
+
+// 8. Gap 2 (Two-Vantage Incident Confirmation via POST /internal/vantage-probe)
+// 8a. Fail-closed without Bearer auth
+const unauthVantage = await handleRequest(new Request('https://status.automagik.si/internal/vantage-probe', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{ results: [{{ id: 'llm-gateway', ok: true }}] }}),
+}}), env);
+assert.equal(unauthVantage.status, 401);
+
+// 8b. Second vantage reports llm-gateway healthy at 08:02Z (while Edge fails 2x at 08:02Z & 08:04Z -> single-vantage blip suppressed!)
+const t0 = new Date('2026-12-06T08:02:00.000Z');
+const svHealthyResp = await handleRequest(new Request('https://status.automagik.si/internal/vantage-probe', {{
+  method: 'POST',
+  headers: {{ Authorization: 'Bearer test-status-ingest-secret-1234', 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{
+    vantage: 'isolated_status_doctor',
+    results: [{{ id: 'llm-gateway', ok: true, status: 200, latencyMs: 140 }}],
+  }}),
+}}), env, {{ nowDate: t0 }});
+assert.equal(svHealthyResp.status, 200);
+
+const edgeLlmFailFetch = async (url) => {{
+  if (url.includes('llm.automagik.si')) return new Response('bad gateway', {{ status: 502 }});
+  return healthyFetch(url);
+}};
+await runScheduledProbes(env, {{ fetchFn: edgeLlmFailFetch, nowIso: '2026-12-06T08:02:30.000Z' }});
+await runScheduledProbes(env, {{ fetchFn: edgeLlmFailFetch, nowIso: '2026-12-06T08:04:30.000Z' }});
+
+let snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env, {{ nowDate: new Date('2026-12-06T08:04:30.000Z') }})).json();
+assert.equal(snap.schema_version, '2.1');
+assert.equal(snap.second_vantage.active, true);
+assert.equal(snap.incidents.filter((i) => i.id === 'edge-auto-llm-gateway' && i.status !== 'resolved').length, 0);
+assert.equal(snap.components.find((c) => c.id === 'llm-gateway').vantage_confirmation, 'single_vantage_unconfirmed');
+
+// 8c. Now second vantage ALSO sees llm-gateway down -> incident opens immediately with two_vantage_confirmed!
+const svDownResp = await handleRequest(new Request('https://status.automagik.si/internal/vantage-probe', {{
+  method: 'POST',
+  headers: {{ Authorization: 'Bearer test-status-ingest-secret-1234', 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{
+    vantage: 'isolated_status_doctor',
+    results: [{{ id: 'llm-gateway', ok: false, status: 502, detail: 'Bad Gateway' }}],
+  }}),
+}}), env, {{ nowDate: new Date('2026-12-06T08:05:00.000Z') }});
+assert.equal(svDownResp.status, 200);
+
+snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env, {{ nowDate: new Date('2026-12-06T08:05:00.000Z') }})).json();
+const autoInc = snap.incidents.find((i) => i.id === 'edge-auto-llm-gateway' && i.status !== 'resolved');
+assert.ok(autoInc, 'expected two-vantage confirmed auto-incident to open');
+assert.equal(autoInc.source, 'two_vantage_confirmed');
+assert.equal(snap.components.find((c) => c.id === 'llm-gateway').vantage_confirmation, 'two_vantage_confirmed');
+
+// 8d. Both recover -> incident auto-resolves!
+await runScheduledProbes(env, {{ fetchFn: healthyFetch, nowIso: '2026-12-06T08:07:00.000Z' }});
+// Still open until second vantage agrees it recovered
+snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env, {{ nowDate: new Date('2026-12-06T08:07:00.000Z') }})).json();
+assert.equal(snap.incidents.find((i) => i.id === 'edge-auto-llm-gateway').status, 'investigating');
+
+await handleRequest(new Request('https://status.automagik.si/internal/vantage-probe', {{
+  method: 'POST',
+  headers: {{ Authorization: 'Bearer test-status-ingest-secret-1234', 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{
+    vantage: 'isolated_status_doctor',
+    results: [{{ id: 'llm-gateway', ok: true, status: 200, latencyMs: 110 }}],
+  }}),
+}}), env, {{ nowDate: new Date('2026-12-06T08:07:30.000Z') }});
+snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env, {{ nowDate: new Date('2026-12-06T08:07:30.000Z') }})).json();
+assert.equal(snap.incidents.find((i) => i.id === 'edge-auto-llm-gateway').status, 'resolved');
+assert.equal(snap.components.find((c) => c.id === 'llm-gateway').vantage_confirmation, 'agree_healthy');
+
+// 8e. Home-ISP blip on second vantage alone (Edge healthy, second vantage fails) -> NO incident opens, single_vantage_unconfirmed!
+await handleRequest(new Request('https://status.automagik.si/internal/vantage-probe', {{
+  method: 'POST',
+  headers: {{ Authorization: 'Bearer test-status-ingest-secret-1234', 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{
+    vantage: 'isolated_status_doctor',
+    results: [{{ id: 'automagik-id', ok: false, status: 0, detail: 'ISP blip' }}],
+  }}),
+}}), env, {{ nowDate: new Date('2026-12-06T08:08:00.000Z') }});
+snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env, {{ nowDate: new Date('2026-12-06T08:08:00.000Z') }})).json();
+assert.equal(snap.incidents.filter((i) => i.id === 'edge-auto-automagik-id' && i.status !== 'resolved').length, 0);
+assert.equal(snap.components.find((c) => c.id === 'automagik-id').vantage_confirmation, 'single_vantage_unconfirmed');
+
+// 8f. Second vantage goes stale (>10m) -> Edge requires 3 consecutive failures before opening cloudflare_edge_probe incident
+const edgeArcaFailFetch = async (url) => {{
+  if (url.includes('arca.automagik.si')) return new Response('down', {{ status: 503 }});
+  return healthyFetch(url);
+}};
+await runScheduledProbes(env, {{ fetchFn: edgeArcaFailFetch, nowIso: '2026-12-06T08:25:00.000Z' }});
+await runScheduledProbes(env, {{ fetchFn: edgeArcaFailFetch, nowIso: '2026-12-06T08:27:00.000Z' }});
+snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env, {{ nowDate: new Date('2026-12-06T08:27:00.000Z') }})).json();
+assert.equal(snap.second_vantage.active, false);
+assert.equal(snap.incidents.filter((i) => i.id === 'edge-auto-arca-cloud' && i.status !== 'resolved').length, 0);
+
+await runScheduledProbes(env, {{ fetchFn: edgeArcaFailFetch, nowIso: '2026-12-06T08:29:00.000Z' }});
+snap = await (await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env, {{ nowDate: new Date('2026-12-06T08:29:00.000Z') }})).json();
+const staleFallbackInc = snap.incidents.find((i) => i.id === 'edge-auto-arca-cloud' && i.status !== 'resolved');
+assert.ok(staleFallbackInc, 'expected 3-failure edge fallback incident when second vantage is stale');
+assert.equal(staleFallbackInc.source, 'cloudflare_edge_probe');
+assert.equal(snap.components.find((c) => c.id === 'arca-cloud').vantage_confirmation, 'edge_only');
+
+// 9. Atom feed & SVG badge valid
 const xml = await (await handleRequest(new Request('https://status.automagik.si/feed.xml'), env)).text();
 assert.ok(xml.includes('<feed xmlns="http://www.w3.org/2005/Atom">'));
 const svg = await (await handleRequest(new Request('https://status.automagik.si/badge.svg'), env)).text();

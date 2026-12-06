@@ -103,9 +103,10 @@ export function computeOverallStatus(components, incidents) {
 
 function emptyState() {
   return {
-    schema_version: "2.0",
+    schema_version: "2.1",
     updated_at: null,
     components: {},
+    second_vantage: { updated_at: null, vantage: null, results: {} },
     incidents: [],
     notices: [],
     reports: [],
@@ -119,9 +120,17 @@ export async function loadState(kv) {
   try {
     const parsed = JSON.parse(raw);
     return {
-      schema_version: "2.0",
+      schema_version: "2.1",
       updated_at: parsed.updated_at || null,
       components: parsed.components && typeof parsed.components === "object" ? parsed.components : {},
+      second_vantage:
+        parsed.second_vantage && typeof parsed.second_vantage === "object"
+          ? {
+              updated_at: parsed.second_vantage.updated_at || null,
+              vantage: parsed.second_vantage.vantage || null,
+              results: parsed.second_vantage.results && typeof parsed.second_vantage.results === "object" ? parsed.second_vantage.results : {},
+            }
+          : { updated_at: null, vantage: null, results: {} },
       incidents: Array.isArray(parsed.incidents) ? parsed.incidents : [],
       notices: Array.isArray(parsed.notices) ? parsed.notices : [],
       reports: Array.isArray(parsed.reports) ? parsed.reports : [],
@@ -234,14 +243,106 @@ export async function probeService(service, { fetchFn = fetch, apiKey = "", cach
   }
 }
 
+const SECOND_VANTAGE_MAX_AGE_MS = 10 * 60 * 1000;
+
+function isTimestampFresh(tsIso, nowIso) {
+  if (!tsIso) return false;
+  const age = Date.parse(nowIso) - Date.parse(tsIso);
+  return Number.isFinite(age) && age >= 0 && age <= SECOND_VANTAGE_MAX_AGE_MS;
+}
+
+function isSecondVantageFresh(state, nowIso) {
+  return isTimestampFresh(state.second_vantage?.updated_at, nowIso);
+}
+
+function reconcileAutoIncident(state, serviceId, nowIso, { consecutiveThreshold = 2 } = {}) {
+  const svc = DEFAULT_SERVICES.find((s) => s.id === serviceId);
+  const label = svc ? svc.name : serviceId;
+  const edge = state.components[serviceId];
+  if (!edge) return;
+
+  const autoId = `edge-auto-${serviceId}`;
+  const openAuto = state.incidents.find((inc) => inc.id === autoId && inc.status !== "resolved");
+  const edgeDown = edge.current_status === "outage" && (edge.consecutive_failures || 0) >= consecutiveThreshold;
+
+  const svRec = state.second_vantage?.results?.[serviceId] || null;
+  const svRecAt = svRec?.at || state.second_vantage?.updated_at || null;
+  const svHasOpinion = Boolean(svRec && typeof svRec.ok === "boolean" && isTimestampFresh(svRecAt, nowIso));
+  const svAgreesDown = svHasOpinion ? svRec.ok === false : false;
+
+  // Gap 2 (Two-Vantage Incident Confirmation):
+  // - When second vantage is fresh and has probed this service, BOTH Cloudflare Edge AND isolated Status Doctor must agree it is down.
+  // - Prevents a single home-ISP blip or single edge PoP glitch from creating a false public outage!
+  // - If second vantage is stale/offline (>10m), require 3 consecutive edge failures before opening an incident.
+  const confirmedDown = svHasOpinion
+    ? (edgeDown && svAgreesDown)
+    : (edge.current_status === "outage" && (edge.consecutive_failures || 0) >= Math.max(consecutiveThreshold, 3));
+
+  const anyDown = edgeDown || svAgreesDown;
+  edge.vantage_confirmation = svHasOpinion
+    ? (confirmedDown ? "two_vantage_confirmed" : (anyDown ? "single_vantage_unconfirmed" : "agree_healthy"))
+    : "edge_only";
+
+  if (confirmedDown) {
+    if (!openAuto) {
+      const msg = svHasOpinion
+        ? `Confirmed from two independent locations (Cloudflare Edge + isolated Status Doctor): ${label} is not responding and we're looking into it now.`
+        : `We noticed ${label} stopped responding across multiple checks and we're looking into it now.`;
+      state.incidents.unshift({
+        id: autoId,
+        title: `${label} is having trouble`,
+        status: "investigating",
+        impact: serviceId === "llm-gateway" || serviceId === "automagik-id" ? "major" : "minor",
+        components: [serviceId],
+        source: svHasOpinion ? "two_vantage_confirmed" : "cloudflare_edge_probe",
+        created_at: nowIso,
+        updated_at: nowIso,
+        resolved_at: null,
+        updates: [{ at: nowIso, status: "investigating", message: msg }],
+      });
+    }
+  } else if (edge.current_status === "operational" && (!svHasOpinion || svRec.ok === true) && openAuto) {
+    openAuto.status = "resolved";
+    openAuto.updated_at = nowIso;
+    openAuto.resolved_at = nowIso;
+    openAuto.updates.unshift({ at: nowIso, status: "resolved", message: `${label} is back up and working normally.` });
+  }
+}
+
+export function recordSecondVantage(state, payload, nowIso, { consecutiveThreshold = 2 } = {}) {
+  const vantage = String(payload?.vantage || "isolated_status_doctor").trim().slice(0, 64);
+  const list = Array.isArray(payload?.results) ? payload.results : [];
+  if (!list.length) throw new Error("results array is required");
+
+  const mapped = { ...(state.second_vantage?.results || {}) };
+  const touched = [];
+  for (const item of list) {
+    if (!item || !item.id) continue;
+    const id = String(item.id).trim();
+    mapped[id] = {
+      ok: Boolean(item.ok),
+      status: Number(item.status || 0),
+      latencyMs: typeof item.latencyMs === "number" ? item.latencyMs : null,
+      detail: String(item.detail || "").slice(0, 160),
+      at: nowIso,
+    };
+    touched.push(id);
+  }
+  state.second_vantage = { updated_at: nowIso, vantage, results: mapped };
+  for (const id of touched) {
+    reconcileAutoIncident(state, id, nowIso, { consecutiveThreshold });
+  }
+  state.incidents = state.incidents.slice(0, 50);
+  state.updated_at = nowIso;
+  return { vantage, recorded: touched.length, updated_at: nowIso };
+}
+
 export function recordProbeBatch(state, results, nowIso, { consecutiveThreshold = 2 } = {}) {
   const day = dayKeyFromIso(nowIso);
   const keepDays = new Set(lastNDays(new Date(nowIso), HISTORY_DAYS));
   state.updated_at = nowIso;
 
   for (const res of results) {
-    const svc = DEFAULT_SERVICES.find((s) => s.id === res.id);
-    const label = svc ? svc.name : res.id;
     const existing = state.components[res.id] || {
       current_status: "no_data",
       last_checked_at: null,
@@ -273,30 +374,7 @@ export function recordProbeBatch(state, results, nowIso, { consecutiveThreshold 
       if (!keepDays.has(dk)) delete existing.days[dk];
     }
     state.components[res.id] = existing;
-
-    const autoId = `edge-auto-${res.id}`;
-    const openAuto = state.incidents.find((inc) => inc.id === autoId && inc.status !== "resolved");
-    if (!res.ok && existing.consecutive_failures >= consecutiveThreshold) {
-      if (!openAuto) {
-        state.incidents.unshift({
-          id: autoId,
-          title: `${label} is having trouble`,
-          status: "investigating",
-          impact: res.id === "llm-gateway" || res.id === "automagik-id" ? "major" : "minor",
-          components: [res.id],
-          source: "cloudflare_edge_probe",
-          created_at: nowIso,
-          updated_at: nowIso,
-          resolved_at: null,
-          updates: [{ at: nowIso, status: "investigating", message: `We noticed ${label} stopped responding and we're looking into it now.` }],
-        });
-      }
-    } else if (res.ok && openAuto) {
-      openAuto.status = "resolved";
-      openAuto.updated_at = nowIso;
-      openAuto.resolved_at = nowIso;
-      openAuto.updates.unshift({ at: nowIso, status: "resolved", message: `${label} is back up and working normally.` });
-    }
+    reconcileAutoIncident(state, res.id, nowIso, { consecutiveThreshold });
   }
 
   state.incidents = state.incidents.slice(0, 50);
@@ -519,6 +597,7 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
       name: svc.name,
       summary: svc.summary || "",
       current_status: rec.current_status || "no_data",
+      vantage_confirmation: rec.vantage_confirmation || "edge_only",
       uptime_90d_pct: uptime90d,
       last_latency_ms: rec.last_latency_ms ?? null,
       last_checked_at: rec.last_checked_at ?? null,
@@ -527,11 +606,16 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
   });
 
   const overall = computeOverallStatus(components, state.incidents);
+  const nowIso = nowDate.toISOString();
   return {
-    schema_version: "2.0",
+    schema_version: "2.1",
     domain: "status.automagik.si",
-    updated_at: state.updated_at || nowDate.toISOString(),
+    updated_at: state.updated_at || nowIso,
     overall,
+    second_vantage: {
+      active: isSecondVantageFresh(state, nowIso),
+      updated_at: state.second_vantage?.updated_at || null,
+    },
     doctor_embed_url: String(doctorEmbedUrl || "").trim(),
     doctor_agent_live: Boolean(doctorEmbedUrl && String(doctorEmbedUrl).trim()),
     groups,
@@ -652,13 +736,20 @@ export function renderStatusHtml(snapshot) {
         </div>`).join("")
     : `<p class="pin-empty">No pinned notices right now.</p>`;
 
+  const deterministicSummary = answerDoctorFallback("status", snapshot).reply;
   const doctorDrawerBody = snapshot.doctor_embed_url
-    ? `<iframe class="chat-frame" src="${escapeHtml(snapshot.doctor_embed_url)}" title="Automagik Status Doctor Chat" allow="microphone"></iframe>`
+    ? `<div class="chat-host" id="chat-host" data-embed-url="${escapeHtml(snapshot.doctor_embed_url)}">
+        <div class="chat-fallback" id="chat-fallback" hidden>
+          <img src="/assets/triskle-doctor.webp" width="64" height="64" alt="Automagik Status Doctor"/>
+          <h3>Live chat is momentarily busy</h3>
+          <p>${escapeHtml(deterministicSummary)}</p>
+        </div>
+      </div>`
     : `<div class="chat-pending">
         <img src="/assets/triskle-doctor.webp" width="76" height="76" alt="Automagik Status Doctor"/>
         <h3>Status Doctor is coming online</h3>
-        <p>We're spinning up Status Doctor in its own isolated Automagik workspace so it stays online even during an outage.</p>
-        <p class="chat-pending-sub">Need to report an issue right now? Use <strong>Report a problem</strong> below — it saves directly to our edge queue.</p>
+        <p>${escapeHtml(deterministicSummary)}</p>
+        <p class="chat-pending-sub">Need to report an issue right now? Use <strong>Report a problem</strong> on the card — it saves directly to our edge queue.</p>
       </div>`;
 
   const incidentsHtml = (snapshot.incidents || []).length
@@ -782,10 +873,11 @@ export function renderStatusHtml(snapshot) {
     .chat-head-id strong{display:block;font:800 14px/1.15 var(--head)}
     .chat-head-id small{display:block;font-size:11.5px;color:var(--muted)}
     .chat-close{appearance:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:700 16px/1 var(--head);cursor:pointer}
-    .chat-frame{flex:1;width:100%;border:0;background:var(--paper)}
-    .chat-pending{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:10px}
-    .chat-pending h3{margin:4px 0 0;font:800 16px/1.2 var(--head)}
-    .chat-pending p{margin:0;font-size:13.5px;color:var(--muted);max-width:30ch;line-height:1.5}
+    .chat-host{flex:1;display:flex;flex-direction:column;position:relative;background:var(--paper)}
+    .chat-frame{flex:1;width:100%;height:100%;border:0;background:var(--paper)}
+    .chat-pending,.chat-fallback{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:10px}
+    .chat-pending h3,.chat-fallback h3{margin:4px 0 0;font:800 16px/1.2 var(--head)}
+    .chat-pending p,.chat-fallback p{margin:0;font-size:13.5px;color:var(--muted);max-width:30ch;line-height:1.5}
     .chat-pending-sub{font-size:12.5px}
     .fab{appearance:none;display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:800 14px/1 var(--head);box-shadow:0 14px 36px -10px rgba(30,25,35,.48),var(--clay);cursor:pointer;transition:transform .16s ease}
     .fab:hover{transform:translateY(-2px)}
@@ -932,9 +1024,43 @@ export function renderStatusHtml(snapshot) {
     const drawer = document.getElementById("chat-drawer");
     const closeBtn = document.getElementById("chat-close");
 
+    const host = document.getElementById("chat-host");
+    const fallback = document.getElementById("chat-fallback");
+    let frameMounted = false;
+
+    function mountAutomagikFrame() {
+      if (!host || frameMounted) return;
+      const src = host.dataset.embedUrl;
+      if (!src) return;
+      frameMounted = true;
+      const frame = document.createElement("iframe");
+      frame.className = "chat-frame";
+      frame.src = src;
+      frame.title = "Automagik Status Doctor Chat";
+      frame.allow = "microphone";
+      let loaded = false;
+      const timer = setTimeout(() => {
+        if (!loaded && fallback) {
+          frame.hidden = true;
+          fallback.hidden = false;
+        }
+      }, 6000);
+      frame.addEventListener("load", () => {
+        loaded = true;
+        clearTimeout(timer);
+      });
+      frame.addEventListener("error", () => {
+        clearTimeout(timer);
+        frame.hidden = true;
+        if (fallback) fallback.hidden = false;
+      });
+      host.prepend(frame);
+    }
+
     function setDrawer(open) {
       drawer.hidden = !open;
       fab.setAttribute("aria-expanded", String(open));
+      if (open) mountAutomagikFrame();
     }
     fab.addEventListener("click", () => setDrawer(drawer.hidden));
     closeBtn.addEventListener("click", () => setDrawer(false));
@@ -1039,6 +1165,21 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
     return new Response(JSON.stringify({ ok: true, reports: state.reports || [] }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
   }
 
+  if (path === "/internal/vantage-probe" && request.method === "POST") {
+    if (!authorizeInternal(request, env?.STATUS_INGEST_SECRET)) {
+      return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+    try {
+      const payload = await request.json();
+      const state = await loadState(env?.STATUS_KV);
+      const summary = recordSecondVantage(state, payload, nowDate.toISOString());
+      await saveState(env?.STATUS_KV, state);
+      return new Response(JSON.stringify({ ok: true, ...summary }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: String(err?.message || err) }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+  }
+
   if (path === "/internal/probe-now" && request.method === "POST") {
     if (!authorizeInternal(request, env?.STATUS_INGEST_SECRET)) {
       return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
@@ -1058,32 +1199,41 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
       const state = await loadState(env?.STATUS_KV);
       const snapshot = buildPublicSnapshot(state, { nowDate });
 
-      // If Akasha's Status Doctor coworker endpoint is configured, delegate live and fall back gracefully if origin is down
+      // Gap 1 (No-AI Deterministic Fallback): bounded 4s timeout + Cloudflare Access service-token auth
       if (env?.STATUS_DOCTOR_API_URL) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4000);
         try {
           const upstreamHeaders = { "Content-Type": "application/json", "User-Agent": USER_AGENT };
           if (env.STATUS_DOCTOR_API_TOKEN) upstreamHeaders.Authorization = `Bearer ${env.STATUS_DOCTOR_API_TOKEN}`;
+          if (env.CF_ACCESS_CLIENT_ID && env.CF_ACCESS_CLIENT_SECRET) {
+            upstreamHeaders["CF-Access-Client-Id"] = env.CF_ACCESS_CLIENT_ID;
+            upstreamHeaders["CF-Access-Client-Secret"] = env.CF_ACCESS_CLIENT_SECRET;
+          }
           const up = await fetchFn(env.STATUS_DOCTOR_API_URL, {
             method: "POST",
             headers: upstreamHeaders,
+            signal: controller.signal,
             body: JSON.stringify({ question, overall: snapshot.overall, incidents: snapshot.incidents.slice(0, 5), notices: snapshot.notices }),
           });
           if (up.ok) {
             const data = await up.json();
             if (data && typeof data.reply === "string" && data.reply.trim()) {
-              return new Response(JSON.stringify({ ok: true, source: "akasha_status_doctor", mood: data.mood || "wave", reply: data.reply.trim() }), {
+              return new Response(JSON.stringify({ ok: true, source: "isolated_status_doctor", mood: data.mood || "wave", reply: data.reply.trim() }), {
                 status: 200,
                 headers: { ...cors, "Content-Type": "application/json" },
               });
             }
           }
         } catch {
-          // Graceful edge fallback below when origin is unreachable
+          // Graceful deterministic edge fallback below when Doctor times out or is unreachable
+        } finally {
+          clearTimeout(timer);
         }
       }
 
       const fallback = answerDoctorFallback(question, snapshot);
-      return new Response(JSON.stringify({ ok: true, source: "edge_status_doctor", ...fallback }), {
+      return new Response(JSON.stringify({ ok: true, source: "deterministic_edge_fallback", ...fallback }), {
         status: 200,
         headers: { ...cors, "Content-Type": "application/json" },
       });
@@ -1099,14 +1249,22 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
       const report = recordUserReport(state, body, nowDate.toISOString());
       await saveState(env?.STATUS_KV, state);
 
-      // Best-effort forward to Akasha's Status Doctor coworker webhook
+      // Best-effort forward to isolated Status Doctor coworker webhook (bounded 3.5s timeout + CF Access service token)
       if (env?.STATUS_REPORT_WEBHOOK_URL) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
         try {
           const whHeaders = { "Content-Type": "application/json", "User-Agent": USER_AGENT };
           if (env.STATUS_DOCTOR_API_TOKEN) whHeaders.Authorization = `Bearer ${env.STATUS_DOCTOR_API_TOKEN}`;
-          await fetchFn(env.STATUS_REPORT_WEBHOOK_URL, { method: "POST", headers: whHeaders, body: JSON.stringify(report) });
+          if (env.CF_ACCESS_CLIENT_ID && env.CF_ACCESS_CLIENT_SECRET) {
+            whHeaders["CF-Access-Client-Id"] = env.CF_ACCESS_CLIENT_ID;
+            whHeaders["CF-Access-Client-Secret"] = env.CF_ACCESS_CLIENT_SECRET;
+          }
+          await fetchFn(env.STATUS_REPORT_WEBHOOK_URL, { method: "POST", headers: whHeaders, signal: controller.signal, body: JSON.stringify(report) });
         } catch {
           // Already safely persisted in edge STATUS_KV
+        } finally {
+          clearTimeout(timer);
         }
       }
 
@@ -1129,6 +1287,8 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
       domain: snapshot.domain,
       updated_at: snapshot.updated_at,
       overall: snapshot.overall,
+      second_vantage: snapshot.second_vantage,
+      doctor_agent_live: snapshot.doctor_agent_live,
       notices: snapshot.notices,
       groups: snapshot.groups,
       components: snapshot.components.map(({ history, ...rest }) => rest),
