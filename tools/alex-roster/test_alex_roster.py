@@ -163,6 +163,7 @@ class AlexRosterInvariantTests(unittest.TestCase):
         self.assertEqual(g["litellm_params"]["mode"], "pre_call")
         self.assertEqual(g["litellm_params"]["api_base"], "http://127.0.0.1:8787")
         self.assertFalse(g["litellm_params"]["default_on"])
+        self.assertEqual(g["litellm_params"]["unreachable_fallback"], "fail_open")
 
         with self.assertRaises(ValueError):
             build_headroom_guardrail("ftp://invalid")
