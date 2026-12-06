@@ -12,8 +12,8 @@
     "honesty_invariant": "Days with zero recorded edge probes render as no_data; never fabricate historical 100% green bars."
   },
   "probe_policy": {
-    "cron": "* * * * *",
-    "interval_seconds": 60,
+    "cron": "*/2 * * * *",
+    "interval_seconds": 120,
     "timeout_ms": 8000,
     "degraded_latency_ms": 3000,
     "history_days": 90,

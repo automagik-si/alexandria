@@ -7,7 +7,7 @@ routes = [
 ]
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["*/2 * * * *"]
 
 [[kv_namespaces]]
 binding = "STATUS_KV"
