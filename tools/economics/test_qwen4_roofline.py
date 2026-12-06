@@ -79,9 +79,11 @@ class Qwen4RooflineTests(unittest.TestCase):
 
     def test_live_datacenter_receipts_verify_energy_and_cost_arithmetic(self) -> None:
         receipts = qr.LIVE_DATACENTER_RECEIPTS
-        self.assertEqual(len(receipts), 4)
+        self.assertEqual(len(receipts), 7)
         by_id = {r["id"]: r for r in receipts}
         self.assertIn("a100-sxm4-80gb-nvfp4-bf16kv", by_id)
+        self.assertIn("pro6000-server-96gb-nvfp4-bf16kv", by_id)
+        self.assertIn("pro6000-server-96gb-nvfp4-fp8kv", by_id)
         self.assertIn("b200-180gb-nvfp4-fp8kv", by_id)
         for r in receipts:
             self.assertEqual(r["evidence_state"], "live_verified")
@@ -93,6 +95,10 @@ class Qwen4RooflineTests(unittest.TestCase):
             self.assertAlmostEqual(r["wh_per_1m_total"], expected_wh_tot, delta=0.15)
             self.assertAlmostEqual(r["usd_per_1m_output_spot"], expected_usd_out, delta=0.002)
         self.assertLess(by_id["a100-sxm4-80gb-nvfp4-bf16kv"]["usd_per_1m_output_spot"], 0.065)
+        self.assertLess(
+            by_id["pro6000-server-96gb-nvfp4-fp8kv"]["usd_per_1m_output_spot"],
+            by_id["b200-180gb-nvfp4-fp8kv"]["usd_per_1m_output_spot"],
+        )
         self.assertGreater(by_id["b200-180gb-nvfp4-fp8kv"]["agg_total_tok_s"], 47000.0)
 
     def test_rejects_invalid_inputs(self) -> None:
