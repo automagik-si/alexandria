@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
   "suite": "realism-mark-v2.0",
-  "updated_at_utc": "2026-12-06T03:09:40.648546+00:00",
+  "updated_at_utc": "2026-12-06T03:29:24.358986+00:00",
   "source_leaderboard_url": "https://realism.automagik.si/api/v1/leaderboard?suite=2.0",
   "model_filter": "qwen",
   "knowledge_loop_goal": "Rank every full 5/5 Qwen inference-engine run by Realism Mark v2.0 quality, KV precision, and Wh/1M so Alexandria continuously promotes the highest-quality, fastest open inference stacks.",
@@ -106,12 +106,12 @@
       "scenes_passed": 4,
       "scenes_total": 5,
       "full_suite": true,
-      "score": 3160.0,
-      "avg_scene_score": 3160.0,
-      "avg_judge_score": 24.3,
+      "score": 3400.0,
+      "avg_scene_score": 3400.0,
+      "avg_judge_score": 24.8,
       "score_breakdown": {
         "gate": 1600,
-        "perf": 1080,
+        "perf": 1320,
         "orch": 480,
         "human": 0,
         "craft": 0,
@@ -119,7 +119,7 @@
       },
       "peak_decode_tps": 2669.1,
       "wh_per_1m_out": 25.46,
-      "score_per_wh_1m": 124.12,
+      "score_per_wh_1m": 133.54,
       "scenes": [
         {
           "id": "r-rain-window",
@@ -166,10 +166,10 @@
           "label": "C2",
           "completed": true,
           "passed": false,
-          "score": 0,
-          "judge_score": null,
-          "judge_model": null,
-          "failure_reason": "build failed (exit 1)"
+          "score": 1200,
+          "judge_score": 27,
+          "judge_model": "opus",
+          "failure_reason": "determinism failed (max tile MAE 2.53)"
         }
       ],
       "rank": 2

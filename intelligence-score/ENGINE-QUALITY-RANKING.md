@@ -1,6 +1,6 @@
 # Qwen Inference-Engine Quality Ranking (Realism Mark v2.0 Knowledge Loop)
 
-- **Updated (UTC):** `2026-12-06T03:09:40.648546+00:00`
+- **Updated (UTC):** `2026-12-06T03:29:24.358986+00:00`
 - **Source:** [`https://realism.automagik.si/api/v1/leaderboard?suite=2.0`](https://realism.automagik.si/api/v1/leaderboard?suite=2.0) × [`gpu-economics.json`](../gpu-economics.json)
 - **Completed Full `5/5` Runs Ranked:** `2` *(partial runs tracked separately, never mixed into official rankings)*
 
@@ -9,7 +9,7 @@
 | Rank | Engine & Version | Weights / KV Quant | GPU Rig | Realism Mark v2.0 | Opus Judge | Breakdown (`Gate/Perf/Orch`) | Peak `tok/s` | `Wh/1M` | Quality / `Wh/1M` | Recipe |
 |---:|---|---|---|---:|---:|---|---:|---:|---:|---|
 | #1 | **Strata** (v0.2.28 (evict-fix)) | `UD-IQ4_XS` / **`q4_0`** | `rtx-4060-ti-16gb-x2` | **`4586.0`** (5/5 pass) | **30.4** | `2000/1403/600` | 292.9 | 237.09 | 19.34 | `qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp` |
-| #2 | **SGLang** (1.0 + PR #55182 + SM80 FP8-PLE bit-exact patch (Marlin W4A16, Pure BF16 KV 859K)) | `NVFP4 (Marlin W4A16 on SM80)` / **`bf16`** | `cmp-170hx-64gb` | **`3160.0`** (4/5 pass) | **24.3** | `1600/1080/480` | 2669.1 | 25.46 | 124.12 | `qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv` |
+| #2 | **SGLang** (1.0 + PR #55182 + SM80 FP8-PLE bit-exact patch (Marlin W4A16, Pure BF16 KV 859K)) | `NVFP4 (Marlin W4A16 on SM80)` / **`bf16`** | `cmp-170hx-64gb` | **`3400.0`** (4/5 pass) | **24.8** | `1600/1320/480` | 2669.1 | 25.46 | 133.54 | `qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv` |
 
 ## In-Progress Shootout Arms (Not Yet Ranked Until 5/5)
 
