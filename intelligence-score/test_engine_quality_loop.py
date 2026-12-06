@@ -13,7 +13,12 @@ REPO_ROOT = SCORE_DIR.parent
 if str(SCORE_DIR) not in sys.path:
     sys.path.insert(0, str(SCORE_DIR))
 
-from engine_quality_loop import build_engine_quality_ranking, render_markdown
+from engine_quality_loop import (
+    build_engine_quality_ranking,
+    infer_metadata_from_recipe_id,
+    render_markdown,
+    resolve_econ_entry,
+)
 
 
 class EngineQualityLoopTests(unittest.TestCase):
@@ -155,6 +160,23 @@ class EngineQualityLoopTests(unittest.TestCase):
         self.assertNotIn("private-host-alias", serialized)
         self.assertNotIn("claude-opus", serialized.lower())
         self.assertNotIn("30.4", serialized)
+
+    def test_infers_metadata_from_recipe_id_and_resolves_eval_suffix_econ(self) -> None:
+        inferred = infer_metadata_from_recipe_id(
+            "qwen4-35b-a3b/rtx-pro-6000-96gb/sglang-sm120-fp8-bf16kv-native-vision"
+        )
+        self.assertEqual(inferred["engine"], "SGLang")
+        self.assertEqual(inferred["gpu"], "1× NVIDIA RTX PRO 6000 96GB")
+        self.assertEqual(inferred["weights_quant"], "FP8")
+        self.assertEqual(inferred["kv_quant"], "bf16")
+
+        econ_map = {"qwen4-35b-a3b/cmp-170hx-64gb/strata-6x131k-fp16kv": {"engine": "Strata"}}
+        self.assertIsNotNone(
+            resolve_econ_entry("qwen4-35b-a3b/cmp-170hx-64gb/strata-6x131k-fp16kv-vision-loop", econ_map)
+        )
+        self.assertIsNone(
+            resolve_econ_entry("qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k-vision-loop", econ_map)
+        )
 
 
 if __name__ == "__main__":
