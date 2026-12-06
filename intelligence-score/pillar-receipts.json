@@ -127,28 +127,28 @@
           "quant_curve_feed": "intelligence-score/quant_benchmarks.json",
           "completed_receipts": [
             {
-              "benchmark": "AIME 2025 (32K)",
-              "quant": "FP8 + BF16 KV & UD-IQ4_XS + FP16 KV (tied)",
-              "score_pct": 83.3,
-              "solved": 25,
+              "benchmark": "AIME 2025 (32K, 5-arm quant curve)",
+              "quant": "Full BF16 TP=2 27/30 (90.0%, 0 trunc); NVFP4+BF16 KV 28/30 peak (93.3%) / 88.3% median; FP8 & UD-IQ4_XS 25/30 (83.3%)",
+              "score_pct": 90.0,
+              "solved": 27,
               "total": 30
             },
             {
-              "benchmark": "IFBench (300/300)",
-              "quant": "NVFP4 + BF16 KV (t=0.0 #1; UD-IQ4_XS FP16 KV 43.0%; Q4_0 KV 38.0% = -5.3pp)",
-              "score_pct": 43.3,
-              "loose_pct": 51.7,
-              "total": 300
-            },
-            {
-              "benchmark": "GPQA-Diamond (16K, creator card 86.9%)",
-              "quant": "NVFP4 + BF16 KV (198/198; 32K retries + FP8 32K 76/88=86.4% in progress)",
-              "score_pct": 77.8,
-              "non_truncated_pct": 92.2,
+              "benchmark": "GPQA-Diamond (32K, 198/198 across all 5 arms; creator card 86.9%)",
+              "quant": "UD-IQ4_XS+FP16 KV 84.34% (167/198); FP8 & Q4_0 KV 83.84% (166/198); NVFP4+BF16 KV 83.33% (165/198); Full BF16 TP=2 82.83% (164/198, 3 trunc)",
+              "score_pct": 84.3,
+              "non_truncated_pct": 89.8,
               "total": 198
             },
             {
-              "benchmark": "AIME 2025 (16K baseline)",
+              "benchmark": "IFBench (300/300 across all 5 arms)",
+              "quant": "FP8+BF16 KV t=1.0 45.0% strict (#1); NVFP4+BF16 KV t=0.0 43.33%; UD-IQ4_XS+FP16 KV 43.0%; Full BF16 TP=2 41.33%; Q4_0 KV 38.0% (-5.33 pp)",
+              "score_pct": 45.0,
+              "loose_pct": 52.7,
+              "total": 300
+            },
+            {
+              "benchmark": "AIME 2025 (16K initial baseline)",
               "quant": "UD-IQ4_XS (4-bit)",
               "gpu_ref": "1× NVIDIA GeForce RTX 5090 32GB",
               "score_pct": 73.3,

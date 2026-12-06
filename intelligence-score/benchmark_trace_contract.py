@@ -34,8 +34,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = "1.1"
-SUPPORTED_SCHEMA_VERSIONS = {"1.0", "1.1"}
+SCHEMA_VERSION = "2.0"
+SUPPORTED_SCHEMA_VERSIONS = {"1.0", "1.1", "2.0"}
 VALID_STATUSES = {"completed", "in_progress", "planned"}
 DIRECT_ROUTING_MODES = {"direct", "direct_pre_gateway_backfill"}
 GATEWAY_ROUTING_MODES = {"llm.automagik.si", "llm_gateway"}
@@ -268,6 +268,30 @@ def validate_quant_benchmarks(doc: dict[str, Any]) -> list[str]:
                 if raw_sha is not None and not (isinstance(raw_sha, str) and SHA256_RE.match(raw_sha)):
                     errors.append(f"{prefix}.raw_jsonl_sha256 must be 64 lowercase hex chars or null")
                 _validate_multi_run_fields(arm, prefix, errors)
+
+    # Optional v2.0 top-level curve, Showdown #1, and 3-way silicon roofline checks
+    if doc.get("schema_version") == "2.0":
+        top_arms = doc.get("arms")
+        if not isinstance(top_arms, list) or len(top_arms) < 5:
+            errors.append("schema_version 2.0 requires top-level arms list with >= 5 quantization arms")
+        showdown = doc.get("showdown_1_alex_harness_vs_omp_bf16_tp2")
+        if not isinstance(showdown, dict) or not isinstance(showdown.get("arms"), dict):
+            errors.append("schema_version 2.0 requires showdown_1_alex_harness_vs_omp_bf16_tp2.arms")
+        roofline = doc.get("silicon_roofline_1302_384")
+        if not isinstance(roofline, list) or len(roofline) < 7:
+            errors.append("schema_version 2.0 requires silicon_roofline_1302_384 with >= 7 silicon receipts")
+        else:
+            for r_idx, row in enumerate(roofline):
+                pk = (row or {}).get("peak") or {}
+                out_tps = pk.get("agg_output_tok_s")
+                watts = pk.get("avg_power_w")
+                wh_out = pk.get("wh_per_1m_output")
+                if all(isinstance(v, (int, float)) and v > 0 for v in (out_tps, watts, wh_out)):
+                    expected_wh = (float(watts) * (1_000_000.0 / 3600.0)) / float(out_tps)
+                    if abs(float(wh_out) - expected_wh) > 0.35:
+                        errors.append(
+                            f"silicon_roofline_1302_384[{r_idx}].peak.wh_per_1m_output ({wh_out}) disagrees with power/tps ({expected_wh:.2f})"
+                        )
 
     return errors
 

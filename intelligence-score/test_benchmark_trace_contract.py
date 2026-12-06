@@ -20,8 +20,12 @@ class BenchmarkTraceContractTests(unittest.TestCase):
     def test_committed_quant_benchmarks_passes_contract_and_carries_sha256_digests(self) -> None:
         doc = json.loads(QUANT_BENCH_PATH.read_text(encoding="utf-8"))
         self.assertEqual(btc.validate_quant_benchmarks(doc), [])
-        self.assertEqual(doc["sovereign_archive_receipt"]["archived_jsonl_files"], 32)
-        self.assertEqual(doc["sovereign_archive_receipt"]["archived_requests"], 4674)
+        self.assertEqual(doc["schema_version"], "2.0")
+        self.assertEqual(doc["sovereign_archive_receipt"]["archived_jsonl_files"], 44)
+        self.assertEqual(doc["sovereign_archive_receipt"]["archived_requests"], 7214)
+        self.assertEqual(len(doc["arms"]), 5)
+        self.assertEqual(len(doc["silicon_roofline_1302_384"]), 7)
+        self.assertIn("alex-harness", doc["showdown_1_alex_harness_vs_omp_bf16_tp2"]["winner"])
         suites = doc["models"]["Qwen/Qwen4-35B-A3B"]["suites"]
         # Every completed arm carries a verified 64-hex raw_jsonl_sha256 & multi-run stats
         for sdoc in suites.values():
@@ -29,10 +33,12 @@ class BenchmarkTraceContractTests(unittest.TestCase):
                 self.assertRegex(arm["raw_jsonl_sha256"], r"^[0-9a-f]{64}$")
                 if arm["status"] == "completed":
                     self.assertGreaterEqual(arm["n_runs"], 1)
-        # Verify partial FP8 GPQA arm stays honestly marked in_progress
-        fp8_gpqa = [a for a in suites["gpqa_diamond"]["arms"] if a["arm_id"] == "qwen4-fp8-bf16kv-32k"][0]
-        self.assertEqual(fp8_gpqa["status"], "in_progress")
-        self.assertLess(fp8_gpqa["items_completed"], fp8_gpqa["items_total"])
+        # Verify all 5 32K GPQA-Diamond arms (including full BF16 TP=2 gold anchor) are 198/198 completed
+        gpqa_32k = [a for a in suites["gpqa_diamond"]["arms"] if a.get("max_tokens") == 32768]
+        self.assertEqual(len(gpqa_32k), 5)
+        for a in gpqa_32k:
+            self.assertEqual(a["status"], "completed")
+            self.assertEqual(a["items_completed"], 198)
 
     def test_multi_run_stats_and_direct_vs_gateway_parity(self) -> None:
         stats = btc.compute_multi_run_stats([40.0, 44.0, 43.0, 42.0, 46.0])
@@ -95,6 +101,9 @@ class BenchmarkTraceContractTests(unittest.TestCase):
             for a in mutated["models"]["Qwen/Qwen4-35B-A3B"]["suites"]["gpqa_diamond"]["arms"]
             if a["arm_id"] == "qwen4-fp8-bf16kv-32k"
         ][0]
+        fp8_gpqa["items_completed"] = 88
+        fp8_gpqa["solved"] = 76
+        fp8_gpqa["score_pct"] = 86.4
         fp8_gpqa["status"] = "completed"
         ifb0 = mutated["models"]["Qwen/Qwen4-35B-A3B"]["suites"]["ifbench"]["arms"][0]
         ifb0["median"] = 99.9
