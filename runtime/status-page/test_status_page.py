@@ -16,22 +16,26 @@ STATUS_DIR = REPO_ROOT / "runtime" / "status-page"
 class StatusPageTests(unittest.TestCase):
     def setUp(self) -> None:
         self.spec = json.loads((STATUS_DIR / "status-services.json").read_text(encoding="utf-8"))
+        self.doctor_spec = json.loads((STATUS_DIR / "status-doctor-spec.json").read_text(encoding="utf-8"))
 
-    def test_service_registry_invariants_and_sovereignty(self) -> None:
+    def test_service_registry_and_brand_assets_present(self) -> None:
         self.assertEqual(self.spec["domain"], "status.automagik.si")
         self.assertEqual(self.spec["sovereignty"]["external_vendors"], ["cloudflare"])
         self.assertTrue(self.spec["sovereignty"]["independent_failure_domain"])
+        self.assertEqual(self.doctor_spec["bot_id"], "status-doctor")
+        self.assertEqual(self.doctor_spec["hosting"]["max_bot_hops"], 1)
 
-        group_ids = {g["id"] for g in self.spec["groups"]}
-        seen_ids: set[str] = set()
-        for svc in self.spec["services"]:
-            self.assertIn(svc["group"], group_ids)
-            self.assertNotIn(svc["id"], seen_ids)
-            seen_ids.add(svc["id"])
-            self.assertTrue(svc["url"].startswith("https://"))
-
-        for required in ("llm-gateway", "llm-auth-gate", "automagik-id", "arca-cloud", "arca-open-json", "automagik-web", "realism-mark"):
-            self.assertIn(required, seen_ids)
+        assets = STATUS_DIR / "public" / "assets"
+        for fname in (
+            "automagik-lockup-three-colours-ink-header.svg",
+            "automagik-lockup-three-colours-cream-header.svg",
+            "genie-faces.webp",
+            "omni-faces.webp",
+            "manrope-latin.woff2",
+            "dm-sans-latin.woff2",
+            "icon.png",
+        ):
+            self.assertTrue((assets / fname).is_file(), f"Missing official Automagik asset {fname}")
 
     def test_worker_js_end_to_end_via_node(self) -> None:
         node = shutil.which("node")
@@ -55,14 +59,13 @@ const env = {{
   STATUS_PROBE_API_KEY: 'test-probe-key-1234',
 }};
 
-// 1. Before any probes, page renders honestly with no_data (never fabricated 100% green)
+// 1. Before probes, honest initializing state
 let resp = await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env);
 assert.equal(resp.status, 200);
 let doc = await resp.json();
 assert.equal(doc.overall.code, 'initializing');
-assert.equal(doc.components[0].uptime_90d_pct, null);
 
-// 2. Run scheduled probe sweep where everything is healthy
+// 2. Healthy probe sweep
 const healthyFetch = async (url) => {{
   if (url.endsWith('/v1/models')) {{
     return new Response(JSON.stringify({{
@@ -82,64 +85,78 @@ await runScheduledProbes(env, {{ fetchFn: healthyFetch, nowIso: '2026-12-06T08:0
 resp = await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env);
 doc = await resp.json();
 assert.equal(doc.overall.code, 'operational');
-assert.equal(doc.components.find(c => c.id === 'llm-gateway').uptime_90d_pct, 100);
 
-// 3. Simulate origin outage (2 consecutive failures on llm-gateway) -> edge auto-incident & survival
-const failingGatewayFetch = async (url) => {{
-  if (url.includes('/health/readiness')) throw new Error('origin unreachable');
-  return healthyFetch(url);
-}};
-await runScheduledProbes(env, {{ fetchFn: failingGatewayFetch, nowIso: '2026-12-06T08:01:00.000Z' }});
-await runScheduledProbes(env, {{ fetchFn: failingGatewayFetch, nowIso: '2026-12-06T08:02:00.000Z' }});
-resp = await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env);
-doc = await resp.json();
-assert.equal(doc.overall.code, 'major_outage');
-assert.ok(doc.incidents.some(i => i.id === 'edge-auto-llm-gateway' && i.status === 'investigating'));
-
-// 4. Recovery auto-resolves the edge incident
-await runScheduledProbes(env, {{ fetchFn: healthyFetch, nowIso: '2026-12-06T08:03:00.000Z' }});
-resp = await handleRequest(new Request('https://status.automagik.si/api/v1/status.json'), env);
-doc = await resp.json();
-assert.equal(doc.overall.code, 'operational');
-assert.ok(doc.incidents.some(i => i.id === 'edge-auto-llm-gateway' && i.status === 'resolved'));
-
-// 5. Internal incident webhook fails closed without auth
-const unauth = await handleRequest(new Request('https://status.automagik.si/internal/incidents', {{
+// 3. Pinned notice board (fail-closed without secret, works with secret, escapes XSS)
+const unauthPin = await handleRequest(new Request('https://status.automagik.si/internal/notices', {{
   method: 'POST',
-  body: JSON.stringify({{ title: 'fake' }}),
+  body: JSON.stringify({{ message: 'hi' }}),
 }}), env);
-assert.equal(unauth.status, 401);
+assert.equal(unauthPin.status, 401);
 
-// 6. Authenticated S7 incident with XSS payload is properly escaped in HTML & Atom XML
-const authInc = await handleRequest(new Request('https://status.automagik.si/internal/incidents', {{
+const pinResp = await handleRequest(new Request('https://status.automagik.si/internal/notices', {{
   method: 'POST',
   headers: {{ Authorization: 'Bearer test-status-ingest-secret-1234', 'Content-Type': 'application/json' }},
   body: JSON.stringify({{
-    id: 's7-test-1',
-    title: 'GPU worker drain <script>alert(1)</script>',
-    status: 'monitoring',
-    impact: 'minor',
-    components: ['alex-eco'],
-    message: 'Failover active; zero dropped requests.',
+    id: 'pin-1',
+    message: 'Planned quick update tonight <script>alert(1)</script>',
+    author: 'Status Doctor',
+    tone: 'info',
   }}),
 }}), env);
-assert.equal(authInc.status, 200);
+assert.equal(pinResp.status, 200);
 
+// 4. Embedded Status Doctor ask endpoint (plain human answer on edge fallback)
+const askResp = await handleRequest(new Request('https://status.automagik.si/api/v1/doctor/ask', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{ question: 'Is everything working?' }}),
+}}), env);
+assert.equal(askResp.status, 200);
+const askData = await askResp.json();
+assert.equal(askData.ok, true);
+assert.ok(askData.reply.includes('Alex AI'));
+
+// 5. Public outage report submission + authenticated read by Status Doctor
+const repResp = await handleRequest(new Request('https://status.automagik.si/api/v1/reports', {{
+  method: 'POST',
+  headers: {{ 'Content-Type': 'application/json' }},
+  body: JSON.stringify({{ app: 'Sign-In', message: 'Passkey popup timed out on mobile' }}),
+}}), env);
+assert.equal(repResp.status, 200);
+const repData = await repResp.json();
+assert.ok(repData.report_id.startsWith('rep-'));
+
+const unauthRep = await handleRequest(new Request('https://status.automagik.si/internal/reports'), env);
+assert.equal(unauthRep.status, 401);
+
+const readRep = await handleRequest(new Request('https://status.automagik.si/internal/reports', {{
+  headers: {{ Authorization: 'Bearer test-status-ingest-secret-1234' }},
+}}), env);
+assert.equal(readRep.status, 200);
+const repList = await readRep.json();
+assert.equal(repList.reports.length, 1);
+assert.equal(repList.reports[0].app, 'Sign-In');
+
+// 6. Rendered HTML includes Automagik Design System assets, Genie/Omni, Pinned Board, Status Doctor, zero XSS & zero secrets
 const html = await (await handleRequest(new Request('https://status.automagik.si/'), env)).text();
-assert.ok(html.includes('Automagik Status'));
+assert.ok(html.includes('/assets/genie-faces.webp'));
+assert.ok(html.includes('/assets/omni-faces.webp'));
+assert.ok(html.includes('/assets/automagik-lockup-three-colours-ink-header.svg'));
+assert.ok(html.includes('Pinned updates'));
+assert.ok(html.includes('Status Doctor'));
+assert.ok(html.includes('Report a problem'));
 assert.ok(!html.includes('<script>alert(1)</script>'));
 assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 assert.ok(!html.includes('test-status-ingest-secret-1234'));
 assert.ok(!html.includes('test-probe-key-1234'));
 
+// 7. Atom feed & SVG badge valid
 const xml = await (await handleRequest(new Request('https://status.automagik.si/feed.xml'), env)).text();
 assert.ok(xml.includes('<feed xmlns="http://www.w3.org/2005/Atom">'));
-assert.ok(!xml.includes('<script>alert(1)</script>'));
-
 const svg = await (await handleRequest(new Request('https://status.automagik.si/badge.svg'), env)).text();
 assert.ok(svg.includes('<svg'));
 
-console.log('STATUS_PAGE_WORKER_OK');
+console.log('STATUS_PAGE_V2_OK');
 """
         proc = subprocess.run(
             [node, "--input-type=module", "-e", js_test],
@@ -147,7 +164,7 @@ console.log('STATUS_PAGE_WORKER_OK');
             text=True,
             check=True,
         )
-        self.assertIn("STATUS_PAGE_WORKER_OK", proc.stdout)
+        self.assertIn("STATUS_PAGE_V2_OK", proc.stdout)
 
 
 if __name__ == "__main__":

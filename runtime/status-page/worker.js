@@ -1,43 +1,41 @@
 /**
- * Sovereign Cloudflare Edge Status Page for `https://status.automagik.si`
+ * Automagik Status (`https://status.automagik.si`) — Sovereign Cloudflare Edge Worker
  *
- * Independent failure domain on Cloudflare Workers + KV:
- * - Cron (`* * * * *`) probes all Automagik public endpoints & Alex model tiers every 60s
- * - Stores rolling 90-day daily uptime buckets (honest `no_data` for unprobed days — zero fake history)
- * - Auto-opens & auto-resolves edge-detected incidents if origin goes dark, AND accepts
- *   authenticated S7 incident webhooks from Akasha (`POST /internal/incidents`)
- * - Serves Automagik Design System HTML (`/`), JSON API (`/api/v1/status.json`, `/api/v1/components.json`),
- *   Atom RSS feed (`/feed.xml`), and embeddable SVG badge (`/badge.svg`).
+ * - Runs on Cloudflare Workers + KV + Static Assets (`public/assets/*` — Automagik Stage theme, Genie & Omni)
+ * - Probes all public Automagik services every 2 minutes from Cloudflare Edge (independent failure domain)
+ * - Plain, non-technical language for everyday visitors; honest 90-day bars (unprobed days stay neutral)
+ * - Top Pinned Message Board (`POST/DELETE /internal/notices`) managed by Status Doctor / Automagik team
+ * - Embedded Status Doctor (`POST /api/v1/doctor/ask`) + User Outage Reports (`POST /api/v1/reports`)
+ *   with seamless handoff to Akasha's Status Doctor coworker AND resilient edge fallback if origin is down.
  */
 
-export const DEFAULT_GROUPS = [
-  { id: "llm_cloud", name: "LLM Cloud & Alex API", description: "Inference gateway at https://llm.automagik.si/v1" },
-  { id: "identity", name: "Automagik ID", description: "Unified OIDC & Passkey provider at https://id.automagik.si" },
-  { id: "cloud_platforms", name: "Arca Cloud & Automagik Web", description: "Arca Cloud, /open.json ledger, and Automagik web" },
-  { id: "benchmarks", name: "Open Benchmarks", description: "Public evaluation & leaderboard services" },
+export const DEFAULT_SERVICES = [
+  // Primary human-facing services
+  { id: "llm-gateway", group: "alex_ai", primary: true, name: "Alex AI", summary: "Chat, coding, voice & vision", probe_type: "http_get", url: "https://llm.automagik.si/health/readiness", expected_status: [200], degraded_latency_ms: 2000 },
+  { id: "llm-auth-gate", group: "alex_ai", primary: false, name: "Alex Sign-In Gate", summary: "API & CLI sign-in", probe_type: "http_get", url: "https://llm.automagik.si/health/liveliness", expected_status: [200], degraded_latency_ms: 2000 },
+  { id: "alex-auto", group: "alex_ai", primary: false, name: "Alex Auto", summary: "Everyday chat & coding", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
+  { id: "alex-fast", group: "alex_ai", primary: false, name: "Alex Fast", summary: "Quick replies", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-fast", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
+  { id: "alex-eco", group: "alex_ai", primary: false, name: "Alex Eco", summary: "Low-cost everyday tier", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-eco", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
+  { id: "alex-swarm", group: "alex_ai", primary: false, name: "Alex Swarm", summary: "Parallel agent tasks", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-swarm", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
+  { id: "alex-voice", group: "alex_ai", primary: false, name: "Alex Voice", summary: "Live voice conversations", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-voice", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 2000 },
+  { id: "alex-vision", group: "alex_ai", primary: false, name: "Alex Vision", summary: "Reading images & screenshots", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-vision", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3500 },
+  { id: "alex-free", group: "alex_ai", primary: false, name: "Alex Free", summary: "Free community tier", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-free", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3500 },
+  { id: "alex-cyber", group: "alex_ai", primary: false, name: "Alex Cyber", summary: "Security checks", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-cyber-blue", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
+  { id: "automagik-id", group: "core", primary: true, name: "Sign-In", summary: "Logging into your account", probe_type: "http_get", url: "https://id.automagik.si/.well-known/openid-configuration", expected_status: [200], must_contain: "authorization_endpoint", degraded_latency_ms: 2500 },
+  { id: "arca-cloud", group: "core", primary: true, name: "Arca Cloud", summary: "Your cloud workspaces", probe_type: "http_get", url: "https://arca.automagik.si/status/", expected_status: [200], degraded_latency_ms: 2500 },
+  { id: "arca-open-json", group: "core", primary: false, name: "Open Ledger", summary: "Public live numbers", probe_type: "http_get", url: "https://arca.automagik.si/open.json", expected_status: [200], must_contain: "models", degraded_latency_ms: 2500 },
+  { id: "automagik-web", group: "core", primary: true, name: "Automagik Website", summary: "automagik.si & Alexandria", probe_type: "http_get", url: "https://automagik.si", expected_status: [200], degraded_latency_ms: 2500 },
+  { id: "realism-mark", group: "core", primary: true, name: "Realism Mark", summary: "Open AI benchmarks", probe_type: "http_get", url: "https://realism.automagik.si", expected_status: [200], degraded_latency_ms: 2500 },
 ];
 
-export const DEFAULT_SERVICES = [
-  { id: "llm-gateway", group: "llm_cloud", name: "Chat Completions Gateway (Readiness)", probe_type: "http_get", url: "https://llm.automagik.si/health/readiness", expected_status: [200], degraded_latency_ms: 2000 },
-  { id: "llm-auth-gate", group: "llm_cloud", name: "LLM Auth Gate & CLI OIDC", probe_type: "http_get", url: "https://llm.automagik.si/health/liveliness", expected_status: [200], degraded_latency_ms: 2000 },
-  { id: "alex-auto", group: "llm_cloud", name: "Alex Auto (Cache-Aware Router)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
-  { id: "alex-fast", group: "llm_cloud", name: "Alex Fast (Solo Speed Tier)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-fast", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
-  { id: "alex-eco", group: "llm_cloud", name: "Alex Eco (Fair-Economics Pool)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-eco", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
-  { id: "alex-swarm", group: "llm_cloud", name: "Alex Swarm (Multi-Agent Pool)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-swarm", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
-  { id: "alex-voice", group: "llm_cloud", name: "Alex Voice (Sub-100ms Realtime)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-voice", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 2000 },
-  { id: "alex-vision", group: "llm_cloud", name: "Alex Vision (Multimodal)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-vision", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3500 },
-  { id: "alex-free", group: "llm_cloud", name: "Alex Free ($0 Spare Capacity)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-free", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3500 },
-  { id: "alex-cyber", group: "llm_cloud", name: "Alex Cyber (Blue / Red · Zero-Retention)", probe_type: "llm_model", url: "https://llm.automagik.si/v1/models", model_id: "alex-cyber-blue", fallback_public_url: "https://arca.automagik.si/open.json", expected_status: [200], degraded_latency_ms: 3000 },
-  { id: "automagik-id", group: "identity", name: "Automagik ID (OIDC Discovery & Passkey)", probe_type: "http_get", url: "https://id.automagik.si/.well-known/openid-configuration", expected_status: [200], must_contain: "authorization_endpoint", degraded_latency_ms: 2500 },
-  { id: "arca-cloud", group: "cloud_platforms", name: "Arca Cloud Control Plane", probe_type: "http_get", url: "https://arca.automagik.si/status/", expected_status: [200], degraded_latency_ms: 2500 },
-  { id: "arca-open-json", group: "cloud_platforms", name: "Open Transparency Ledger (/open.json)", probe_type: "http_get", url: "https://arca.automagik.si/open.json", expected_status: [200], must_contain: "models", degraded_latency_ms: 2500 },
-  { id: "automagik-web", group: "cloud_platforms", name: "Automagik Web & Alexandria", probe_type: "http_get", url: "https://automagik.si", expected_status: [200], degraded_latency_ms: 2500 },
-  { id: "realism-mark", group: "benchmarks", name: "Realism Mark Arena & Leaderboard", probe_type: "http_get", url: "https://realism.automagik.si", expected_status: [200], degraded_latency_ms: 2500 },
+export const DEFAULT_GROUPS = [
+  { id: "alex_ai", name: "Alex AI", description: "Chat, coding, voice & vision" },
+  { id: "core", name: "Automagik Apps", description: "Sign-in, cloud workspaces & websites" },
 ];
 
 const KV_STATE_KEY = "status:state:v1";
 const HISTORY_DAYS = 90;
-const USER_AGENT = "automagik-status-edge/1.0 (+https://status.automagik.si)";
+const USER_AGENT = "automagik-status-edge/2.0 (+https://status.automagik.si)";
 
 export function escapeHtml(str) {
   return String(str ?? "")
@@ -62,7 +60,7 @@ export function lastNDays(nowDate, count = HISTORY_DAYS) {
   return days;
 }
 
-export function classifyProbe({ ok, status, latencyMs, degradedLatencyMs = 3000 }) {
+export function classifyProbe({ ok, latencyMs, degradedLatencyMs = 3000 }) {
   if (!ok) return "outage";
   if (typeof latencyMs === "number" && latencyMs > degradedLatencyMs) return "degraded";
   return "operational";
@@ -89,26 +87,28 @@ export function computeOverallStatus(components, incidents) {
   const hasCriticalIncident = activeIncidents.some((i) => i.impact === "critical" || i.impact === "major");
 
   if (outageCount >= 3 || (outageCount >= 1 && components.some((c) => c.id === "llm-gateway" && c.current_status === "outage"))) {
-    return { code: "major_outage", label: "Major Service Outage" };
+    return { code: "major_outage", label: "We're fixing an outage", shortLabel: "Outage" };
   }
   if (outageCount >= 1 || hasCriticalIncident) {
-    return { code: "partial_outage", label: "Partial System Outage" };
+    return { code: "partial_outage", label: "Some apps are having trouble", shortLabel: "Partial outage" };
   }
   if (degradedCount >= 1 || activeIncidents.length > 0) {
-    return { code: "degraded", label: "Degraded Performance" };
+    return { code: "degraded", label: "A few things are running slow", shortLabel: "Running slow" };
   }
   if (states.every((s) => s === "no_data")) {
-    return { code: "initializing", label: "Monitoring Initializing" };
+    return { code: "initializing", label: "Checking everything now…", shortLabel: "Checking" };
   }
-  return { code: "operational", label: "All Systems Operational" };
+  return { code: "operational", label: "All systems working", shortLabel: "All working" };
 }
 
 function emptyState() {
   return {
-    schema_version: "1.0",
+    schema_version: "2.0",
     updated_at: null,
     components: {},
     incidents: [],
+    notices: [],
+    reports: [],
   };
 }
 
@@ -119,10 +119,12 @@ export async function loadState(kv) {
   try {
     const parsed = JSON.parse(raw);
     return {
-      schema_version: "1.0",
+      schema_version: "2.0",
       updated_at: parsed.updated_at || null,
       components: parsed.components && typeof parsed.components === "object" ? parsed.components : {},
       incidents: Array.isArray(parsed.incidents) ? parsed.incidents : [],
+      notices: Array.isArray(parsed.notices) ? parsed.notices : [],
+      reports: Array.isArray(parsed.reports) ? parsed.reports : [],
     };
   } catch {
     return emptyState();
@@ -156,24 +158,17 @@ export async function probeService(service, { fetchFn = fetch, apiKey = "", cach
   const started = Date.now();
   const timeoutMs = 8000;
 
-  // Reuse batched /v1/models or /open.json lookup for llm_model tiers to avoid N redundant requests
   if (service.probe_type === "llm_model") {
     if (cachedModels && cachedModels.checked) {
       const found = cachedModels.models.has(service.model_id);
       const ok = cachedModels.ok && found;
-      const state = classifyProbe({
-        ok,
-        status: cachedModels.status,
-        latencyMs: cachedModels.latencyMs,
-        degradedLatencyMs: service.degraded_latency_ms,
-      });
       return {
         id: service.id,
         ok,
         status: cachedModels.status,
-        state,
+        state: classifyProbe({ ok, latencyMs: cachedModels.latencyMs, degradedLatencyMs: service.degraded_latency_ms }),
         latencyMs: cachedModels.latencyMs,
-        detail: ok ? `model ${service.model_id} active` : (cachedModels.ok ? `model ${service.model_id} missing from /v1/models` : cachedModels.error || "gateway unreachable"),
+        detail: ok ? `${service.name} is ready` : (cachedModels.ok ? `${service.name} is temporarily offline` : "gateway unreachable"),
       };
     }
     if (cachedOpenJson && cachedOpenJson.checked) {
@@ -184,24 +179,18 @@ export async function probeService(service, { fetchFn = fetch, apiKey = "", cach
           status: cachedOpenJson.status,
           state: "no_data",
           latencyMs: cachedOpenJson.latencyMs,
-          detail: "set STATUS_PROBE_API_KEY for direct /v1/models tier check",
+          detail: "waiting for live tier feed",
         };
       }
       const found = cachedOpenJson.models.has(service.model_id);
       const ok = cachedOpenJson.ok && found;
-      const state = classifyProbe({
-        ok,
-        status: cachedOpenJson.status,
-        latencyMs: cachedOpenJson.latencyMs,
-        degradedLatencyMs: service.degraded_latency_ms,
-      });
       return {
         id: service.id,
         ok,
         status: cachedOpenJson.status,
-        state,
+        state: classifyProbe({ ok, latencyMs: cachedOpenJson.latencyMs, degradedLatencyMs: service.degraded_latency_ms }),
         latencyMs: cachedOpenJson.latencyMs,
-        detail: ok ? `listed live in /open.json` : (cachedOpenJson.error || `model ${service.model_id} unavailable`),
+        detail: ok ? `${service.name} is ready` : `${service.name} unavailable`,
       };
     }
   }
@@ -210,9 +199,7 @@ export async function probeService(service, { fetchFn = fetch, apiKey = "", cach
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const headers = { "User-Agent": USER_AGENT, Accept: "application/json,text/html,*/*" };
-    if (apiKey && service.probe_type === "llm_model") {
-      headers.Authorization = `Bearer ${apiKey}`;
-    }
+    if (apiKey && service.probe_type === "llm_model") headers.Authorization = `Bearer ${apiKey}`;
     const resp = await fetchFn(service.url, { method: "GET", headers, signal: controller.signal });
     const latencyMs = Date.now() - started;
     const expected = service.expected_status || [200];
@@ -222,14 +209,14 @@ export async function probeService(service, { fetchFn = fetch, apiKey = "", cach
       const body = await resp.text();
       if (!body.includes(service.must_contain)) {
         ok = false;
-        detail = `missing expected token "${service.must_contain}"`;
+        detail = "unexpected response";
       }
     }
     return {
       id: service.id,
       ok,
       status: resp.status,
-      state: classifyProbe({ ok, status: resp.status, latencyMs, degradedLatencyMs: service.degraded_latency_ms }),
+      state: classifyProbe({ ok, latencyMs, degradedLatencyMs: service.degraded_latency_ms }),
       latencyMs,
       detail,
     };
@@ -240,7 +227,7 @@ export async function probeService(service, { fetchFn = fetch, apiKey = "", cach
       status: 0,
       state: "outage",
       latencyMs: Date.now() - started,
-      detail: err && err.name === "AbortError" ? "timeout" : String(err?.message || err || "network error"),
+      detail: err && err.name === "AbortError" ? "timed out" : "unreachable",
     };
   } finally {
     clearTimeout(timer);
@@ -253,6 +240,8 @@ export function recordProbeBatch(state, results, nowIso, { consecutiveThreshold 
   state.updated_at = nowIso;
 
   for (const res of results) {
+    const svc = DEFAULT_SERVICES.find((s) => s.id === res.id);
+    const label = svc ? svc.name : res.id;
     const existing = state.components[res.id] || {
       current_status: "no_data",
       last_checked_at: null,
@@ -280,20 +269,18 @@ export function recordProbeBatch(state, results, nowIso, { consecutiveThreshold 
       existing.days[day] = b;
     }
 
-    // Prune days outside rolling 90-day window
     for (const dk of Object.keys(existing.days)) {
       if (!keepDays.has(dk)) delete existing.days[dk];
     }
     state.components[res.id] = existing;
 
-    // Autonomous edge incident detection & auto-resolution (survives origin outage!)
     const autoId = `edge-auto-${res.id}`;
     const openAuto = state.incidents.find((inc) => inc.id === autoId && inc.status !== "resolved");
     if (!res.ok && existing.consecutive_failures >= consecutiveThreshold) {
       if (!openAuto) {
         state.incidents.unshift({
           id: autoId,
-          title: `${res.id} unreachable from Cloudflare Edge`,
+          title: `${label} is having trouble`,
           status: "investigating",
           impact: res.id === "llm-gateway" || res.id === "automagik-id" ? "major" : "minor",
           components: [res.id],
@@ -301,18 +288,17 @@ export function recordProbeBatch(state, results, nowIso, { consecutiveThreshold 
           created_at: nowIso,
           updated_at: nowIso,
           resolved_at: null,
-          updates: [{ at: nowIso, status: "investigating", message: `Edge probe failed (${res.detail || "unreachable"}) across ${existing.consecutive_failures} consecutive checks.` }],
+          updates: [{ at: nowIso, status: "investigating", message: `We noticed ${label} stopped responding and we're looking into it now.` }],
         });
       }
     } else if (res.ok && openAuto) {
       openAuto.status = "resolved";
       openAuto.updated_at = nowIso;
       openAuto.resolved_at = nowIso;
-      openAuto.updates.unshift({ at: nowIso, status: "resolved", message: `Edge probe recovered (${res.detail || "HTTP 200"} in ${res.latencyMs}ms).` });
+      openAuto.updates.unshift({ at: nowIso, status: "resolved", message: `${label} is back up and working normally.` });
     }
   }
 
-  // Keep bounded incident history (latest 50)
   state.incidents = state.incidents.slice(0, 50);
   return state;
 }
@@ -343,7 +329,7 @@ export function ingestIncident(state, payload, nowIso) {
       status,
       impact,
       components,
-      source: String(payload.source || "akasha_s7"),
+      source: String(payload.source || "status_doctor"),
       created_at: nowIso,
       updated_at: nowIso,
       resolved_at: status === "resolved" ? nowIso : null,
@@ -356,11 +342,111 @@ export function ingestIncident(state, payload, nowIso) {
   return existing;
 }
 
+export function upsertNotice(state, payload, nowIso) {
+  const id = String(payload.id || `pin-${Date.now()}`).trim();
+  const text = String(payload.message || payload.text || "").trim().slice(0, 400);
+  if (!text) throw new Error("Notice message is required");
+  const tone = ["info", "warn", "good"].includes(payload.tone) ? payload.tone : "info";
+  const author = String(payload.author || "Status Doctor").trim().slice(0, 60);
+  const pinned = payload.pinned !== false;
+
+  const list = Array.isArray(state.notices) ? state.notices : [];
+  const idx = list.findIndex((n) => n.id === id);
+  const notice = { id, message: text, tone, author, pinned, updated_at: nowIso };
+  if (idx >= 0) list[idx] = notice;
+  else list.unshift(notice);
+  state.notices = list.filter((n) => n.pinned).slice(0, 5);
+  state.updated_at = nowIso;
+  return notice;
+}
+
+export function removeNotice(state, id) {
+  const before = (state.notices || []).length;
+  state.notices = (state.notices || []).filter((n) => n.id !== id);
+  return state.notices.length < before;
+}
+
+export function recordUserReport(state, payload, nowIso) {
+  const app = String(payload.app || "Something else").trim().slice(0, 80);
+  const message = String(payload.message || "").trim().slice(0, 500);
+  if (message.length < 3) throw new Error("Please tell us briefly what happened.");
+  const id = `rep-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const report = {
+    id,
+    app,
+    message,
+    created_at: nowIso,
+    status: "open",
+  };
+  state.reports = [report, ...(state.reports || [])].slice(0, 50);
+  return report;
+}
+
+export function answerDoctorFallback(question, snapshot) {
+  const q = String(question || "").trim().toLowerCase();
+  const down = snapshot.components.filter((c) => c.current_status === "outage");
+  const slow = snapshot.components.filter((c) => c.current_status === "degraded");
+  const activeInc = (snapshot.incidents || []).filter((i) => i.status !== "resolved");
+  const latestResolved = (snapshot.incidents || []).find((i) => i.status === "resolved");
+
+  if (q.includes("sign") || q.includes("login") || q.includes("log in") || q.includes("account") || q.includes("entrar")) {
+    const idComp = snapshot.components.find((c) => c.id === "automagik-id");
+    if (idComp?.current_status === "outage") {
+      return {
+        mood: "fail",
+        reply: "Sign-In is having trouble right now, so logging in may fail. Our team is already working on it — try again in a few minutes, or tap Report a problem so we can track your case.",
+      };
+    }
+    return {
+      mood: "wave",
+      reply: "Sign-In is up and working right now. If your browser is stuck, try refreshing the page or signing in with a passkey. Still stuck? Tap Report a problem and tell me what you saw.",
+    };
+  }
+
+  if (q.includes("last") || q.includes("history") || q.includes("past") || q.includes("outage")) {
+    if (activeInc.length) {
+      const inc = activeInc[0];
+      return {
+        mood: "work",
+        reply: `We currently have one open issue: "${inc.title}". Latest note: ${inc.updates?.[0]?.message || "Our team is investigating."}`,
+      };
+    }
+    if (latestResolved) {
+      return {
+        mood: "wave",
+        reply: `Everything is up now. Our last resolved issue was "${latestResolved.title}" (${latestResolved.resolved_at?.slice(0, 10) || "recently"}).`,
+      };
+    }
+    return {
+      mood: "wave",
+      reply: "No recent outages have been recorded. Everything we monitor is up and running smoothly.",
+    };
+  }
+
+  if (down.length) {
+    const names = down.slice(0, 3).map((c) => c.name).join(", ");
+    return {
+      mood: "fail",
+      reply: `Right now ${names} ${down.length === 1 ? "is" : "are"} having trouble. We're actively working to bring ${down.length === 1 ? "it" : "them"} back. You can also send a quick report below if you're seeing something else.`,
+    };
+  }
+  if (slow.length) {
+    const names = slow.slice(0, 3).map((c) => c.name).join(", ");
+    return {
+      mood: "work",
+      reply: `${names} ${slow.length === 1 ? "is" : "are"} responding slower than usual right now, while everything else looks healthy. Hang tight — we're watching it closely.`,
+    };
+  }
+  return {
+    mood: "wave",
+    reply: "All Automagik apps — Alex AI, Sign-In, Arca Cloud, the website, and Realism Mark — are up and running normally right now. If something feels broken for you, tap Report a problem and tell me what happened!",
+  };
+}
+
 export async function runScheduledProbes(env, { fetchFn = fetch, services = DEFAULT_SERVICES, nowIso = new Date().toISOString() } = {}) {
   const state = await loadState(env?.STATUS_KV);
   const apiKey = env?.STATUS_PROBE_API_KEY || "";
 
-  // Batch fetch /v1/models (if probe API key present) or fallback to public /open.json
   let cachedModels = null;
   let cachedOpenJson = null;
   if (apiKey) {
@@ -429,7 +515,9 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
     return {
       id: svc.id,
       group: svc.group,
+      primary: Boolean(svc.primary),
       name: svc.name,
+      summary: svc.summary || "",
       current_status: rec.current_status || "no_data",
       uptime_90d_pct: uptime90d,
       last_latency_ms: rec.last_latency_ms ?? null,
@@ -440,13 +528,14 @@ export function buildPublicSnapshot(state, { groups = DEFAULT_GROUPS, services =
 
   const overall = computeOverallStatus(components, state.incidents);
   return {
-    schema_version: "1.0",
+    schema_version: "2.0",
     domain: "status.automagik.si",
     updated_at: state.updated_at || nowDate.toISOString(),
     overall,
     groups,
+    notices: (state.notices || []).filter((n) => n.pinned !== false),
     components,
-    incidents: state.incidents,
+    incidents: state.incidents || [],
   };
 }
 
@@ -459,14 +548,14 @@ export function renderBadgeSvg(overall) {
     initializing: "#475569",
   };
   const bg = colorMap[overall.code] || "#475569";
-  const label = escapeHtml(overall.label);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="248" height="24" role="img" aria-label="Automagik Status: ${label}">
-  <rect width="104" height="24" rx="4" fill="#1e1923"/>
-  <rect x="100" width="148" height="24" rx="4" fill="${bg}"/>
-  <rect x="100" width="4" height="24" fill="${bg}"/>
-  <g fill="#f3e9dd" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600">
-    <text x="10" y="16">Automagik</text>
-    <text x="112" y="16">${label}</text>
+  const label = escapeHtml(overall.shortLabel || overall.label);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="216" height="24" role="img" aria-label="Automagik Status: ${label}">
+  <rect width="102" height="24" rx="5" fill="#3c3049"/>
+  <rect x="98" width="118" height="24" rx="5" fill="${bg}"/>
+  <rect x="98" width="4" height="24" fill="${bg}"/>
+  <g fill="#fffdf9" font-family="system-ui,-apple-system,sans-serif" font-size="11" font-weight="600">
+    <text x="12" y="16">Automagik</text>
+    <text x="110" y="16">${label}</text>
   </g>
 </svg>`;
 }
@@ -486,7 +575,7 @@ export function renderAtomFeed(snapshot) {
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Automagik Status — Incident Feed</title>
+  <title>Automagik Status</title>
   <id>https://status.automagik.si/feed.xml</id>
   <updated>${updated}</updated>
   <link href="https://status.automagik.si/" rel="alternate"/>
@@ -495,150 +584,413 @@ ${entries}
 </feed>`;
 }
 
-export function renderStatusHtml(snapshot) {
-  const statusLabels = {
-    operational: "Operational",
-    degraded: "Degraded",
-    outage: "Outage",
-    no_data: "No data yet",
+function renderStatusRow(c) {
+  const labels = {
+    operational: { text: "Working", icon: "✓" },
+    degraded: { text: "Slow", icon: "!" },
+    outage: { text: "Down", icon: "×" },
+    no_data: { text: "Checking", icon: "·" },
   };
-  const bannerClass = `banner-${escapeHtml(snapshot.overall.code)}`;
+  const st = labels[c.current_status] || labels.no_data;
+  const bars = c.history.map((d) => {
+    const tip = d.uptime_pct === null
+      ? `${d.date} · No data yet`
+      : `${d.date} · ${d.uptime_pct}% up`;
+    return `<span class="bar bar-${escapeHtml(d.status)}" title="${escapeHtml(tip)}"></span>`;
+  }).join("");
+  const uptimeText = c.uptime_90d_pct === null ? "New monitor" : `${c.uptime_90d_pct.toFixed(c.uptime_90d_pct === 100 ? 0 : 2)}% up`;
 
-  const groupsHtml = snapshot.groups.map((grp) => {
-    const comps = snapshot.components.filter((c) => c.group === grp.id);
-    const rows = comps.map((c) => {
-      const bars = c.history.map((d) => {
-        const tip = d.uptime_pct === null
-          ? `${d.date} — No probe data recorded`
-          : `${d.date} — ${d.uptime_pct}% uptime (${d.avg_latency_ms ?? "—"}ms avg, ${d.samples} probes)`;
-        return `<span class="bar bar-${escapeHtml(d.status)}" title="${escapeHtml(tip)}"></span>`;
-      }).join("");
-      const uptimeText = c.uptime_90d_pct === null ? "Collecting…" : `${c.uptime_90d_pct.toFixed(2)}% uptime`;
-      const latText = c.last_latency_ms === null ? "" : `${c.last_latency_ms} ms`;
-      return `<div class="component">
-        <div class="comp-head">
-          <span class="comp-name">${escapeHtml(c.name)}</span>
-          <span class="comp-meta">
-            ${latText ? `<span class="lat">${escapeHtml(latText)}</span>` : ""}
-            <span class="pill pill-${escapeHtml(c.current_status)}">${escapeHtml(statusLabels[c.current_status] || c.current_status)}</span>
-          </span>
-        </div>
-        <div class="bars" aria-label="90-day uptime history for ${escapeHtml(c.name)}">${bars}</div>
-        <div class="bar-legend"><span>90 days ago</span><span class="uptime-num">${escapeHtml(uptimeText)}</span><span>Today</span></div>
-      </div>`;
-    }).join("\n");
-
-    return `<section class="group-card">
-      <div class="group-head">
-        <h2>${escapeHtml(grp.name)}</h2>
-        <p>${escapeHtml(grp.description)}</p>
+  return `<div class="service-row">
+    <div class="service-head">
+      <div>
+        <div class="service-name">${escapeHtml(c.name)}</div>
+        ${c.summary ? `<div class="service-sub">${escapeHtml(c.summary)}</div>` : ""}
       </div>
-      ${rows}
-    </section>`;
+      <span class="pill pill-${escapeHtml(c.current_status)}"><span aria-hidden="true">${st.icon}</span> ${escapeHtml(st.text)}</span>
+    </div>
+    <div class="bars" role="img" aria-label="${escapeHtml(c.name)} 90-day uptime: ${escapeHtml(uptimeText)}">${bars}</div>
+    <div class="bar-legend"><span>90 days ago</span><span class="uptime-num">${escapeHtml(uptimeText)}</span><span>Today</span></div>
+  </div>`;
+}
+
+export function renderStatusHtml(snapshot) {
+  const genieByCode = {
+    operational: { mood: "wave", tone: "calm", say: "All good! Everything is running smoothly." },
+    degraded: { mood: "work", tone: "oops", say: "A few things feel slow. We're on it." },
+    partial_outage: { mood: "fail", tone: "oops", say: "Some apps are having trouble. We're fixing it." },
+    major_outage: { mood: "fail", tone: "oops", say: "Something broke — we're fixing it right now." },
+    initializing: { mood: "wait", tone: "calm", say: "Checking everything right now…" },
+  };
+  const genie = genieByCode[snapshot.overall.code] || genieByCode.initializing;
+
+  const primaryServices = snapshot.components.filter((c) => c.primary);
+  const alexSubModels = snapshot.components.filter((c) => c.group === "alex_ai" && !c.primary && c.id !== "llm-auth-gate");
+
+  const primaryRowsHtml = primaryServices.map((c) => {
+    if (c.id === "llm-gateway") {
+      const subRows = alexSubModels.map((m) => {
+        const stText = m.current_status === "operational" ? "Working" : m.current_status === "degraded" ? "Slow" : m.current_status === "outage" ? "Down" : "Ready";
+        const pillCls = m.current_status === "no_data" ? "no_data" : m.current_status;
+        return `<div class="sub-row"><span><strong>${escapeHtml(m.name)}</strong> <span class="sub-note">${escapeHtml(m.summary)}</span></span><span class="pill pill-${escapeHtml(pillCls)}">${escapeHtml(stText)}</span></div>`;
+      }).join("");
+      return `${renderStatusRow(c)}
+      <details class="sub-models">
+        <summary>See individual Alex AI models (${alexSubModels.length})</summary>
+        <div class="sub-list">${subRows}</div>
+      </details>`;
+    }
+    return renderStatusRow(c);
   }).join("\n");
 
+  const noticesHtml = (snapshot.notices || []).length
+    ? snapshot.notices.map((n) => `
+        <div class="pin-item pin-${escapeHtml(n.tone)}">
+          <p class="pin-text">${escapeHtml(n.message)}</p>
+          <span class="pin-meta">${escapeHtml(n.author)} · ${escapeHtml(String(n.updated_at || "").slice(0, 16).replace("T", " "))} UTC</span>
+        </div>`).join("")
+    : `<p class="pin-empty">No special notices right now — everything is running normally.</p>`;
+
   const incidentsHtml = (snapshot.incidents || []).length
-    ? snapshot.incidents.slice(0, 10).map((inc) => {
-        const updates = (inc.updates || []).slice(0, 5).map((u) =>
-          `<li><span class="inc-tag">${escapeHtml(u.status)}</span> <span class="inc-time">${escapeHtml(u.at)}</span> — ${escapeHtml(u.message)}</li>`
+    ? snapshot.incidents.slice(0, 8).map((inc) => {
+        const updates = (inc.updates || []).slice(0, 4).map((u) =>
+          `<li><span class="inc-tag">${escapeHtml(u.status)}</span> ${escapeHtml(u.message)} <span class="inc-time">${escapeHtml(String(u.at || "").slice(0, 16).replace("T", " "))} UTC</span></li>`
         ).join("");
+        const resolved = inc.status === "resolved";
         return `<article class="incident" id="incident-${escapeHtml(inc.id)}">
           <div class="inc-head">
             <h3>${escapeHtml(inc.title)}</h3>
-            <span class="pill pill-${inc.status === "resolved" ? "operational" : "outage"}">${escapeHtml(inc.status)}</span>
+            <span class="pill pill-${resolved ? "operational" : "outage"}">${escapeHtml(resolved ? "Fixed" : "Fixing")}</span>
           </div>
           <ul class="inc-updates">${updates}</ul>
         </article>`;
       }).join("\n")
-    : `<p class="empty-incidents">No incidents reported in the current window. Independent 60-second edge probes are active.</p>`;
+    : `<p class="empty-incidents">No recent outages.</p>`;
+
+  const checkedPretty = String(snapshot.updated_at || "").slice(0, 16).replace("T", " ") + " UTC";
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>Automagik Status — ${escapeHtml(snapshot.overall.label)}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="theme-color" content="#d3eff4" media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content="#173840" media="(prefers-color-scheme: dark)"/>
+  <title>Automagik Status · ${escapeHtml(snapshot.overall.label)}</title>
+  <link rel="icon" type="image/png" href="/assets/icon.png"/>
+  <link rel="preload" href="/assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="/assets/genie-faces.webp" as="image" type="image/webp"/>
   <link rel="alternate" type="application/atom+xml" title="Automagik Status Feed" href="/feed.xml"/>
   <style>
-    :root{color-scheme:dark light;--bg:#1e1923;--paper:#2b2431;--sunk:#18141c;--ink:#f3e9dd;--muted:rgba(243,233,221,.72);--line:rgba(243,233,221,.12);--accent:#7fd8ea;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--nodata:rgba(243,233,221,.16);--head:Manrope,"DM Sans",system-ui,-apple-system,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
-    @media (prefers-color-scheme:light){:root{--bg:#f6eee2;--paper:#fffdf9;--sunk:#efe5d6;--ink:#3c3049;--muted:rgba(60,48,73,.72);--line:rgba(60,48,73,.14);--accent:#007087;--ok:#2E6B4B;--warn:#b45309;--bad:#c53030;--nodata:rgba(60,48,73,.14)}}
+    @font-face{font-family:"DM Sans";font-style:normal;font-weight:100 1000;font-display:swap;src:url("/assets/dm-sans-latin.woff2") format("woff2")}
+    @font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url("/assets/manrope-latin.woff2") format("woff2")}
+    :root{color-scheme:light;
+      --bg:#f6eee2;--paper:#fffdf9;--sunk:#efe5d6;--ink:#3c3049;--accent:#007087;
+      --muted:rgba(60,48,73,.72);
+      --stage:linear-gradient(170deg,#d3eff4 0%,#e4dcf5 52%,#f7d9ea 100%);--spot:rgba(255,253,249,.7);
+      --line:rgba(60,48,73,.12);--line-2:rgba(60,48,73,.22);--hover:rgba(60,48,73,.05);
+      --cyan:#8fdcec;--cyan-ink:#1d4753;--lilac:#e6dcf6;--lilac-ink:#4b3a73;--rose:#f6d8ec;--rose-ink:#3c3049;
+      --ring:#a73d83;--ok:#256f4c;--warn:#a65e00;--bad:#a8322b;--nodata:rgba(60,48,73,.14);
+      --sky:rgba(60,48,73,.26);--sky-arc:rgba(167,61,131,.42);--node-cyan:#3fc1e0;--node-lilac:#9d72ee;--node-pink:#e5488f;
+      --clay:inset 2px 2px 3px rgba(255,255,255,.6),inset -2px -3px 5px rgba(91,59,34,.14),0 2px 0 rgba(91,59,34,.12),0 10px 22px -8px rgba(111,81,53,.32);
+      --window:0 1px 0 rgba(91,59,34,.06),0 24px 60px -28px rgba(60,48,73,.38);
+      --press:inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 rgba(0,0,0,.18),0 10px 20px -10px rgba(60,48,73,.6);
+      --head:Manrope,"DM Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;
+      --body:"DM Sans",ui-sans-serif,system-ui,-apple-system,sans-serif}
+    @media (prefers-color-scheme:dark){:root{color-scheme:dark;
+      --bg:#1e1923;--paper:#2b2431;--sunk:#18141c;--ink:#f3e9dd;--accent:#7fd8ea;--muted:rgba(243,233,221,.72);
+      --stage:linear-gradient(170deg,#173840 0%,#2a2440 52%,#3d2234 100%);--spot:rgba(255,245,235,.1);
+      --line:rgba(243,233,221,.12);--line-2:rgba(243,233,221,.22);--hover:rgba(255,240,225,.06);
+      --cyan:#5cbdd1;--cyan-ink:#0d262c;--lilac:#413556;--lilac-ink:#f1e9ff;--rose:#5c3556;--rose-ink:#fdf0f8;
+      --ring:#f2a6dc;--ok:#4ade80;--warn:#fbbf24;--bad:#ff9a8f;--nodata:rgba(243,233,221,.15);
+      --sky:rgba(243,233,221,.22);--sky-arc:rgba(242,166,220,.42);
+      --clay:inset 2px 2px 3px rgba(255,255,255,.22),inset -2px -3px 5px rgba(0,0,0,.35),0 2px 0 rgba(0,0,0,.35),0 10px 22px -8px rgba(0,0,0,.55);
+      --window:0 1px 0 rgba(0,0,0,.4),0 24px 60px -24px rgba(0,0,0,.72);
+      --press:inset 0 1px 0 rgba(255,255,255,.45),0 2px 0 rgba(0,0,0,.4),0 10px 20px -10px rgba(0,0,0,.75)}}
     *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--head);-webkit-font-smoothing:antialiased}
-    .wrap{max-width:920px;margin:0 auto;padding:34px 20px 64px}
-    header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
-    .brand{font-size:20px;font-weight:700;letter-spacing:-.02em}
-    .brand span{color:var(--accent);font-weight:500}
-    nav{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
-    nav a{color:var(--muted);text-decoration:none;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
-    nav a:hover{color:var(--ink);border-color:var(--accent)}
-    .banner{padding:20px 24px;border-radius:14px;border:1px solid var(--line);margin-bottom:28px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--paper)}
-    .banner h1{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
-    .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
-    .banner-operational .dot{background:var(--ok)}
-    .banner-degraded .dot{background:var(--warn)}
-    .banner-partial_outage .dot,.banner-major_outage .dot{background:var(--bad)}
-    .banner-initializing .dot{background:var(--accent)}
-    .updated{font:500 12px/1 var(--mono);color:var(--muted)}
-    .group-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:18px}
-    .group-head{margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:12px}
-    .group-head h2{margin:0 0 2px;font-size:16px}
-    .group-head p{margin:0;font-size:13px;color:var(--muted)}
-    .component{padding:12px 0;border-bottom:1px solid var(--line)}
-    .component:last-child{border-bottom:0;padding-bottom:0}
-    .comp-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
-    .comp-name{font-weight:600;font-size:14px}
-    .comp-meta{display:flex;align-items:center;gap:10px}
-    .lat{font:500 12px/1 var(--mono);color:var(--muted)}
-    .pill{font:600 11px/1 var(--mono);padding:4px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
-    .pill-operational{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+    [hidden]{display:none !important}
+    body{position:relative;margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    :focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+    .stage{position:fixed;inset:0;height:460px;overflow:hidden;background:var(--stage);pointer-events:none;z-index:0}
+    .stage::after{content:"";position:absolute;inset:auto 0 0;height:55%;background:linear-gradient(transparent,var(--bg))}
+    .sky{display:none;position:absolute;top:24px;width:320px;height:420px;overflow:visible}
+    .sky-left{right:calc(50% + 360px)}
+    .sky-right{left:calc(50% + 360px)}
+    .sky-line{fill:none;stroke:var(--sky);stroke-width:1.4}
+    .sky-arc{fill:none;stroke:var(--sky-arc);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 11}
+    .node{stroke:rgba(255,255,255,.5);stroke-width:1.4}
+    .node-cyan{fill:var(--node-cyan)}.node-lilac{fill:var(--node-lilac)}.node-pink{fill:var(--node-pink)}
+    @media (min-width:1080px){.sky{display:block}}
+    .wrap{position:relative;z-index:1;max-width:740px;margin:0 auto;padding:28px 18px 56px}
+    .brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px}
+    .brand img{display:block;height:28px;width:auto}
+    .brand-tag{font:700 12px/1 var(--head);letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--muted)}
+    /* Genie host sitting on top of the main card */
+    .host{position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:10px;margin:0 8px -14px}
+    .pet-spot{position:relative;display:grid;place-items:center}
+    .pet-spot::before{content:"";position:absolute;inset:-14% -24% 0;border-radius:50%;background:radial-gradient(closest-side,var(--spot),transparent);pointer-events:none}
+    .pet{position:relative;z-index:1;width:116px;aspect-ratio:192/208;background:url("/assets/genie-faces.webp") 0 0/700% 100% no-repeat}
+    [data-mood="wave"] .pet{background-position-x:16.6667%}
+    [data-mood="jump"] .pet{background-position-x:33.3333%}
+    [data-mood="work"] .pet{background-position-x:50%}
+    [data-mood="hmm"] .pet{background-position-x:66.6667%}
+    [data-mood="wait"] .pet{background-position-x:83.3333%}
+    [data-mood="fail"] .pet{background-position-x:100%}
+    .bubble{position:relative;justify-self:start;align-self:center;max-width:34ch;margin:0 0 22px;padding:11px 16px;border-radius:18px;background:var(--cyan);color:var(--cyan-ink);font:600 .95rem/1.38 var(--head);box-shadow:var(--clay);text-wrap:balance}
+    .bubble::after{content:"";position:absolute;left:-6px;top:50%;width:13px;height:13px;margin-top:-6.5px;background:inherit;transform:rotate(45deg);border-radius:3px}
+    .bubble[data-tone="oops"]{background:var(--rose);color:var(--rose-ink)}
+    .card{position:relative;z-index:1;border-radius:26px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--window);padding:26px 24px}
+    .card + .card{margin-top:16px}
+    .hero-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+    h1{margin:0;font:800 clamp(1.5rem,1.25rem + 1vw,1.85rem)/1.15 var(--head);letter-spacing:-.03em}
+    .updated{font:500 12px/1 var(--body);color:var(--muted)}
+    /* Top Pinned Board */
+    .board{padding:14px 16px;border-radius:16px;background:var(--lilac);color:var(--lilac-ink);margin-bottom:16px}
+    .board-head{display:flex;align-items:center;gap:6px;font:800 11px/1 var(--head);letter-spacing:.12em;text-transform:uppercase;opacity:.8;margin-bottom:6px}
+    .pin-item + .pin-item{margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent)}
+    .pin-text{margin:0;font:600 14px/1.45 var(--body)}
+    .pin-meta{display:block;margin-top:4px;font-size:12px;opacity:.75}
+    .pin-empty{margin:0;font-size:14px;opacity:.9}
+    /* Embedded Status Doctor */
+    .doctor{padding:16px;border-radius:18px;background:var(--sunk);border:1px solid var(--line)}
+    .doctor-top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
+    .omni{width:56px;height:56px;background:url("/assets/omni-faces.webp") 16.6667% 0/700% 100% no-repeat;flex:none}
+    .omni[data-mood="jump"]{background-position-x:33.3333%}
+    .omni[data-mood="work"]{background-position-x:50%}
+    .omni[data-mood="hmm"]{background-position-x:66.6667%}
+    .omni[data-mood="fail"]{background-position-x:100%}
+    .doctor h2{margin:0;font:800 15px/1.2 var(--head)}
+    .doctor p{margin:3px 0 0;font-size:13.5px;color:var(--muted)}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;border-radius:12px;border:1px solid transparent;font:700 13.5px/1.2 var(--head);cursor:pointer;transition:transform .14s ease,border-color .14s ease}
+    .btn.primary{background:var(--ink);color:var(--bg);box-shadow:var(--press)}
+    .btn.secondary{background:var(--paper);color:var(--ink);border-color:var(--line-2)}
+    .btn:hover:not(:disabled){transform:translateY(-1px)}
+    .btn:disabled{opacity:.55;cursor:default}
+    .panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+    .chip{appearance:none;padding:6px 11px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:600 12px/1.2 var(--body);cursor:pointer}
+    .chip:hover{border-color:var(--ring)}
+    .row-form{display:grid;gap:10px}
+    .input,select{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line-2);background:var(--paper);color:var(--ink);font:400 14px/1.4 var(--body)}
+    .answer{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--paper);border:1px solid var(--line);font-size:14px;line-height:1.5}
+    .answer.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+    /* Services list */
+    .section-title{margin:0 0 12px;font:800 15px/1.2 var(--head)}
+    .service-row{padding:14px 0;border-bottom:1px solid var(--line)}
+    .service-row:last-of-type{border-bottom:0;padding-bottom:0}
+    .service-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+    .service-name{font:700 15px/1.25 var(--head)}
+    .service-sub{font-size:13px;color:var(--muted)}
+    .pill{display:inline-flex;align-items:center;gap:5px;font:700 12px/1 var(--head);padding:5px 10px;border-radius:999px;white-space:nowrap}
+    .pill-operational{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
     .pill-degraded{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
-    .pill-outage{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+    .pill-outage{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
     .pill-no_data{background:var(--nodata);color:var(--muted)}
-    .bars{display:grid;grid-template-columns:repeat(90,1fr);gap:2px;height:28px}
+    .bars{display:grid;grid-template-columns:repeat(90,1fr);gap:2px;height:24px}
     .bar{border-radius:2px;background:var(--nodata)}
-    .bar-operational{background:var(--ok)}
-    .bar-degraded{background:var(--warn)}
-    .bar-outage{background:var(--bad)}
-    .bar-legend{display:flex;justify-content:space-between;font:400 11px/1 var(--mono);color:var(--muted);margin-top:6px}
-    .incidents-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-top:24px}
-    .incidents-card h2{margin:0 0 12px;font-size:16px}
+    .bar-operational{background:var(--ok)}.bar-degraded{background:var(--warn)}.bar-outage{background:var(--bad)}
+    .bar-legend{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:5px}
+    .sub-models{margin:2px 0 12px;padding:8px 12px;border-radius:12px;background:var(--sunk);border:1px solid var(--line)}
+    .sub-models summary{font:700 12.5px/1.3 var(--head);color:var(--muted);cursor:pointer;list-style:none}
+    .sub-models summary::-webkit-details-marker{display:none}
+    .sub-models summary::before{content:"▸ "}
+    .sub-models[open] summary::before{content:"▾ "}
+    .sub-list{margin-top:8px;display:grid;gap:6px}
+    .sub-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}
+    .sub-note{color:var(--muted);font-size:12px;margin-left:4px}
+    /* Incidents */
     .incident{padding:12px 0;border-bottom:1px solid var(--line)}
-    .incident:last-child{border-bottom:0}
+    .incident:last-child{border-bottom:0;padding-bottom:0}
     .inc-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-    .inc-head h3{margin:0;font-size:14px}
-    .inc-updates{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
-    .inc-tag{font:600 11px/1 var(--mono);text-transform:uppercase;color:var(--ink)}
-    .inc-time{font:400 11px/1 var(--mono)}
-    .empty-incidents{margin:0;font-size:13px;color:var(--muted)}
-    footer{margin-top:28px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-    footer a{color:var(--accent);text-decoration:none}
+    .inc-head h3{margin:0;font:700 14.5px/1.3 var(--head)}
+    .inc-updates{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted)}
+    .inc-tag{font:700 11px/1 var(--head);text-transform:uppercase;color:var(--ink);margin-right:4px}
+    .inc-time{font-size:11.5px;opacity:.75;margin-left:4px}
+    .empty-incidents{margin:0;font-size:14px;color:var(--muted)}
+    footer{margin-top:22px;text-align:center;font-size:12.5px;color:var(--muted);display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+    footer a{color:var(--muted);text-decoration:none}
+    footer a:hover{color:var(--accent);text-decoration:underline}
+    @media (prefers-reduced-motion:reduce){.btn{transition:none}}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand">automagik <span>status</span></div>
-      <nav>
-        <a href="/api/v1/status.json">JSON API</a>
-        <a href="/feed.xml">RSS / Atom</a>
-        <a href="/badge.svg">Badge SVG</a>
-        <a href="https://arca.automagik.si/open.json">Open Ledger</a>
-      </nav>
+  <div class="stage" aria-hidden="true">
+    <svg class="sky sky-left" viewBox="0 0 360 520" focusable="false"><path class="sky-line" d="M34 96 150 212 60 318M150 212l150 60"/><path class="sky-arc" d="M96 36c92 60 132 150 118 262"/><circle class="node node-cyan" cx="34" cy="96" r="7"/><circle class="node node-lilac" cx="150" cy="212" r="15"/><circle class="node node-pink" cx="60" cy="318" r="8"/><circle class="node node-cyan" cx="300" cy="272" r="6"/></svg>
+    <svg class="sky sky-right" viewBox="0 0 360 520" focusable="false"><path class="sky-line" d="M326 120 214 196l72 132M214 196 70 150"/><path class="sky-arc" d="M300 470C190 430 120 350 110 250"/><circle class="node node-pink" cx="326" cy="120" r="9"/><circle class="node node-cyan" cx="214" cy="196" r="13"/><circle class="node node-lilac" cx="286" cy="328" r="8"/><circle class="node node-pink" cx="70" cy="150" r="5"/></svg>
+  </div>
+  <main class="wrap">
+    <header class="brand">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="/assets/automagik-lockup-three-colours-cream-header.svg"/>
+        <img src="/assets/automagik-lockup-three-colours-ink-header.svg" width="174" height="28" alt="Automagik"/>
+      </picture>
+      <span class="brand-tag">Status</span>
     </header>
-    <div class="banner ${bannerClass}">
-      <h1><span class="dot"></span>${escapeHtml(snapshot.overall.label)}</h1>
-      <div class="updated">Updated ${escapeHtml(snapshot.updated_at)} · Sovereign Edge Probe</div>
+
+    <div class="host" data-mood="${escapeHtml(genie.mood)}">
+      <div class="pet-spot" aria-hidden="true"><div class="pet"></div></div>
+      <p class="bubble" data-tone="${escapeHtml(genie.tone)}" role="status">${escapeHtml(genie.say)}</p>
     </div>
-    ${groupsHtml}
-    <section class="incidents-card">
-      <h2>Incident History</h2>
+
+    <section class="card" aria-labelledby="overall-title">
+      <div class="hero-row">
+        <h1 id="overall-title">${escapeHtml(snapshot.overall.label)}</h1>
+        <span class="updated">Checked ${escapeHtml(checkedPretty)}</span>
+      </div>
+
+      <div class="board" aria-label="Pinned updates">
+        <div class="board-head">📌 Pinned updates</div>
+        ${noticesHtml}
+      </div>
+
+      <div class="doctor" aria-label="Status Doctor">
+        <div class="doctor-top">
+          <div class="omni" id="omni-face" data-mood="wave" aria-hidden="true"></div>
+          <div>
+            <h2>Status Doctor</h2>
+            <p>Ask what's going on in plain words, or tell us if something broke.</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btn-ask" type="button">Ask Status Doctor</button>
+          <button class="btn secondary" id="btn-report" type="button">Report a problem</button>
+        </div>
+
+        <div class="panel" id="panel-ask" hidden>
+          <div class="chips">
+            <button class="chip" type="button" data-q="Is everything working?">Is everything working?</button>
+            <button class="chip" type="button" data-q="Why can't I sign in?">Why can't I sign in?</button>
+            <button class="chip" type="button" data-q="What was the last outage?">What was the last outage?</button>
+          </div>
+          <form class="row-form" id="form-ask">
+            <input class="input" id="ask-input" type="text" maxlength="300" placeholder="Ask anything, e.g. Is Alex AI working right now?" required/>
+            <div><button class="btn primary" id="ask-submit" type="submit">Ask</button></div>
+          </form>
+          <div class="answer" id="ask-answer" hidden></div>
+        </div>
+
+        <div class="panel" id="panel-report" hidden>
+          <form class="row-form" id="form-report">
+            <select id="rep-app" aria-label="Which app?">
+              <option value="Alex AI">Alex AI</option>
+              <option value="Sign-In">Sign-In</option>
+              <option value="Arca Cloud">Arca Cloud</option>
+              <option value="Automagik Website">Automagik Website</option>
+              <option value="Realism Mark">Realism Mark</option>
+              <option value="Something else">Something else</option>
+            </select>
+            <input class="input" id="rep-msg" type="text" maxlength="500" placeholder="What happened? (e.g. page won't load, login timed out)" required/>
+            <div><button class="btn primary" id="rep-submit" type="submit">Send report</button></div>
+          </form>
+          <div class="answer ok" id="rep-answer" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Services">
+      <h2 class="section-title">Services</h2>
+      ${primaryRowsHtml}
+    </section>
+
+    <section class="card" aria-label="Recent updates">
+      <h2 class="section-title">Recent updates</h2>
       ${incidentsHtml}
     </section>
+
     <footer>
-      <span>Independent Cloudflare Edge monitor · Unprobed days honestly shown as no-data.</span>
-      <span><a href="https://automagik.si">automagik.si</a> · <a href="https://llm.automagik.si">llm.automagik.si</a> · <a href="https://id.automagik.si">id.automagik.si</a></span>
+      <a href="https://automagik.si">automagik.si</a>
+      <a href="https://llm.automagik.si">Alex AI</a>
+      <a href="/feed.xml">RSS</a>
+      <a href="/api/v1/status.json">JSON</a>
+      <a href="/badge.svg">Badge</a>
     </footer>
-  </div>
+  </main>
+  <script>
+  (() => {
+    const omni = document.getElementById("omni-face");
+    const btnAsk = document.getElementById("btn-ask");
+    const btnRep = document.getElementById("btn-report");
+    const pAsk = document.getElementById("panel-ask");
+    const pRep = document.getElementById("panel-report");
+    const askIn = document.getElementById("ask-input");
+    const askAns = document.getElementById("ask-answer");
+    const repAns = document.getElementById("rep-answer");
+
+    btnAsk.addEventListener("click", () => {
+      const open = pAsk.hidden;
+      pAsk.hidden = !open;
+      pRep.hidden = true;
+      if (open) askIn.focus();
+    });
+    btnRep.addEventListener("click", () => {
+      const open = pRep.hidden;
+      pRep.hidden = !open;
+      pAsk.hidden = true;
+      if (open) document.getElementById("rep-msg").focus();
+    });
+
+    async function runAsk(q) {
+      askAns.hidden = false;
+      askAns.textContent = "Checking…";
+      omni.dataset.mood = "work";
+      try {
+        const res = await fetch("/api/v1/doctor/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q })
+        });
+        const data = await res.json();
+        askAns.textContent = data.reply || "Everything looks good right now.";
+        omni.dataset.mood = data.mood || "wave";
+      } catch {
+        askAns.textContent = "Couldn't reach Status Doctor just now — please try again in a moment.";
+        omni.dataset.mood = "hmm";
+      }
+    }
+
+    document.querySelectorAll(".chip").forEach((el) => {
+      el.addEventListener("click", () => {
+        askIn.value = el.dataset.q || "";
+        runAsk(askIn.value);
+      });
+    });
+
+    document.getElementById("form-ask").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (askIn.value.trim()) runAsk(askIn.value.trim());
+    });
+
+    document.getElementById("form-report").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const app = document.getElementById("rep-app").value;
+      const msg = document.getElementById("rep-msg").value.trim();
+      if (!msg) return;
+      repAns.hidden = false;
+      repAns.textContent = "Sending…";
+      omni.dataset.mood = "work";
+      try {
+        const res = await fetch("/api/v1/reports", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ app, message: msg })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          repAns.textContent = data.message || "Got it! Status Doctor logged your report and alerted the team.";
+          omni.dataset.mood = "jump";
+          document.getElementById("rep-msg").value = "";
+        } else {
+          repAns.textContent = data.error || "Please add a short note about what happened.";
+          omni.dataset.mood = "hmm";
+        }
+      } catch {
+        repAns.textContent = "Couldn't send that just now — please try again.";
+        omni.dataset.mood = "hmm";
+      }
+    });
+  })();
+  </script>
 </body>
 </html>`;
 }
@@ -648,7 +1000,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
   const path = url.pathname;
   const cors = {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
   };
 
@@ -656,6 +1008,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
     return new Response(null, { status: 204, headers: cors });
   }
 
+  // Authenticated internal endpoints (Akasha S7 + Status Doctor coworker)
   if (path === "/internal/incidents" && request.method === "POST") {
     if (!authorizeInternal(request, env?.STATUS_INGEST_SECRET)) {
       return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
@@ -671,12 +1024,119 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
     }
   }
 
+  if (path === "/internal/notices" && request.method === "POST") {
+    if (!authorizeInternal(request, env?.STATUS_INGEST_SECRET)) {
+      return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+    try {
+      const payload = await request.json();
+      const state = await loadState(env?.STATUS_KV);
+      const notice = upsertNotice(state, payload, nowDate.toISOString());
+      await saveState(env?.STATUS_KV, state);
+      return new Response(JSON.stringify({ ok: true, notice }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: String(err?.message || err) }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+  }
+
+  if (path.startsWith("/internal/notices/") && request.method === "DELETE") {
+    if (!authorizeInternal(request, env?.STATUS_INGEST_SECRET)) {
+      return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+    const id = decodeURIComponent(path.slice("/internal/notices/".length));
+    const state = await loadState(env?.STATUS_KV);
+    const removed = removeNotice(state, id);
+    await saveState(env?.STATUS_KV, state);
+    return new Response(JSON.stringify({ ok: true, removed }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+
+  if (path === "/internal/reports" && request.method === "GET") {
+    if (!authorizeInternal(request, env?.STATUS_INGEST_SECRET)) {
+      return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+    const state = await loadState(env?.STATUS_KV);
+    return new Response(JSON.stringify({ ok: true, reports: state.reports || [] }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+
   if (path === "/internal/probe-now" && request.method === "POST") {
     if (!authorizeInternal(request, env?.STATUS_INGEST_SECRET)) {
       return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
     }
     const { results } = await runScheduledProbes(env, { fetchFn, nowIso: nowDate.toISOString() });
     return new Response(JSON.stringify({ ok: true, probed: results.length, results }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+
+  // Public interactive Status Doctor endpoints
+  if (path === "/api/v1/doctor/ask" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const question = String(body?.question || "").trim().slice(0, 300);
+      if (!question) {
+        return new Response(JSON.stringify({ error: "Ask a short question first." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      const state = await loadState(env?.STATUS_KV);
+      const snapshot = buildPublicSnapshot(state, { nowDate });
+
+      // If Akasha's Status Doctor coworker endpoint is configured, delegate live and fall back gracefully if origin is down
+      if (env?.STATUS_DOCTOR_API_URL) {
+        try {
+          const upstreamHeaders = { "Content-Type": "application/json", "User-Agent": USER_AGENT };
+          if (env.STATUS_DOCTOR_API_TOKEN) upstreamHeaders.Authorization = `Bearer ${env.STATUS_DOCTOR_API_TOKEN}`;
+          const up = await fetchFn(env.STATUS_DOCTOR_API_URL, {
+            method: "POST",
+            headers: upstreamHeaders,
+            body: JSON.stringify({ question, overall: snapshot.overall, incidents: snapshot.incidents.slice(0, 5), notices: snapshot.notices }),
+          });
+          if (up.ok) {
+            const data = await up.json();
+            if (data && typeof data.reply === "string" && data.reply.trim()) {
+              return new Response(JSON.stringify({ ok: true, source: "akasha_status_doctor", mood: data.mood || "wave", reply: data.reply.trim() }), {
+                status: 200,
+                headers: { ...cors, "Content-Type": "application/json" },
+              });
+            }
+          }
+        } catch {
+          // Graceful edge fallback below when origin is unreachable
+        }
+      }
+
+      const fallback = answerDoctorFallback(question, snapshot);
+      return new Response(JSON.stringify({ ok: true, source: "edge_status_doctor", ...fallback }), {
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid request." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+  }
+
+  if (path === "/api/v1/reports" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const state = await loadState(env?.STATUS_KV);
+      const report = recordUserReport(state, body, nowDate.toISOString());
+      await saveState(env?.STATUS_KV, state);
+
+      // Best-effort forward to Akasha's Status Doctor coworker webhook
+      if (env?.STATUS_REPORT_WEBHOOK_URL) {
+        try {
+          const whHeaders = { "Content-Type": "application/json", "User-Agent": USER_AGENT };
+          if (env.STATUS_DOCTOR_API_TOKEN) whHeaders.Authorization = `Bearer ${env.STATUS_DOCTOR_API_TOKEN}`;
+          await fetchFn(env.STATUS_REPORT_WEBHOOK_URL, { method: "POST", headers: whHeaders, body: JSON.stringify(report) });
+        } catch {
+          // Already safely persisted in edge STATUS_KV
+        }
+      }
+
+      return new Response(JSON.stringify({
+        ok: true,
+        report_id: report.id,
+        message: "Got it! Status Doctor logged your report and alerted the team.",
+      }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: String(err?.message || "Invalid report") }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    }
   }
 
   const state = await loadState(env?.STATUS_KV);
@@ -688,6 +1148,7 @@ export async function handleRequest(request, env, { fetchFn = fetch, nowDate = n
       domain: snapshot.domain,
       updated_at: snapshot.updated_at,
       overall: snapshot.overall,
+      notices: snapshot.notices,
       groups: snapshot.groups,
       components: snapshot.components.map(({ history, ...rest }) => rest),
       incidents: snapshot.incidents,

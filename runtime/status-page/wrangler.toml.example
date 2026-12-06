@@ -6,6 +6,9 @@ routes = [
   { pattern = "status.automagik.si", custom_domain = true }
 ]
 
+[assets]
+directory = "./public"
+
 [triggers]
 crons = ["*/2 * * * *"]
 
@@ -14,5 +17,8 @@ binding = "STATUS_KV"
 id = "REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID"
 
 # Configure secrets with `wrangler secret put`:
-#   wrangler secret put STATUS_INGEST_SECRET   # Shared secret for Akasha S7 incident webhook
-#   wrangler secret put STATUS_PROBE_API_KEY   # Optional read-only Alex key to probe /v1/models live
+#   wrangler secret put STATUS_INGEST_SECRET     # Shared secret for Akasha S7 & Status Doctor notices/incidents
+#   wrangler secret put STATUS_PROBE_API_KEY     # Optional read-only Alex key to probe /v1/models live
+#   wrangler secret put STATUS_DOCTOR_API_URL    # Optional Akasha Status Doctor chat endpoint
+#   wrangler secret put STATUS_REPORT_WEBHOOK_URL # Optional Akasha Status Doctor outage-report intake webhook
+#   wrangler secret put STATUS_DOCTOR_API_TOKEN  # Optional bearer token for Akasha Status Doctor endpoints
