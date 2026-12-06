@@ -56,4 +56,6 @@ Enforce these defaults directly in LiteLLM / Arca proxy for model alias `qwen4-v
 - Scale-up SLA: **`ttft_p95 > 250 ms`** OR **`queue_depth >= 2`** OR **`per_stream_tps < 80`** sustained `30 s`
 
 ## 4. Reference Pipecat Configuration
-See [`pipecat_qwen4_voice.py`](pipecat_qwen4_voice.py) in this directory for a drop-in Pipecat `OpenAILLMService` setup with HTTP/2 keep-alive, `enable_thinking: False`, and delegation tools.
+See [`pipecat_qwen4_voice.py`](pipecat_qwen4_voice.py) in this directory for:
+- `create_qwen4_voice_llm(...)` — drop-in Pipecat `OpenAILLMService` with HTTP/2 keep-alive, `enable_thinking: False`, and delegation tools.
+- `create_alex_tts_service(...)` / `build_alex_tts_config(...)` — pluggable OpenAI-compatible `/v1/audio/speech` TTS wiring for [`models/tts/`](../../../tts/README.md) (`alex-tts-qwen3` Apache-2.0 PT-BR+EN, `alex-tts-spero1` Apache-2.0 EN, and fail-closed internal-only `alex-tts-fish-demo`).

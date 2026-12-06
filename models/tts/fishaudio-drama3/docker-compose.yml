@@ -1,0 +1,72 @@
+# INTERNAL-DEMO-ONLY Compose Stack for FishAudio Drama 3 (`fishaudio/drama-3` / `drama-3-int4`)
+# HARD RULE: Gateway binds ONLY to 127.0.0.1 and enforces ALEX_INTERNAL_DEMO_ONLY=1 / ALEX_PUBLIC_BILLING=0.
+services:
+  fishaudio-drama3-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: sglang-omni-engine
+    image: alexandria/fishaudio-drama3-engine:internal-only
+    container_name: alex-internal-fishaudio-drama3-engine
+    restart: unless-stopped
+    # Intentionally NO published host ports: reachable ONLY through fail-closed gateway on internal network.
+    command:
+      - "--model-path"
+      - "${FISH_MODEL_PATH:-fishaudio/drama-3-int4}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+    environment:
+      HF_HOME: "/cache/huggingface"
+      HF_TOKEN: "${HF_TOKEN:-}"
+    volumes:
+      - fish_huggingface_cache:/cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - internal_demo_net
+
+  fishaudio-drama3-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: openai-guard-gateway
+    image: alexandria/fishaudio-drama3-gateway:internal-only
+    container_name: alex-internal-fishaudio-drama3-gateway
+    restart: unless-stopped
+    depends_on:
+      - fishaudio-drama3-engine
+    # Loopback-only binding prevents accidental public internet exposure.
+    ports:
+      - "127.0.0.1:${FISH_GATEWAY_PORT:-8102}:8102"
+    environment:
+      ALEX_INTERNAL_DEMO_ONLY: "${ALEX_INTERNAL_DEMO_ONLY:?Set ALEX_INTERNAL_DEMO_ONLY=1 in .env for internal demo}"
+      ALEX_PUBLIC_BILLING: "${ALEX_PUBLIC_BILLING:-0}"
+      ALEX_PUBLIC_API_ENABLED: "0"
+      ALEX_TTS_MODEL_ID: "alex-tts-fish-demo"
+      FISH_MODEL_PATH: "${FISH_MODEL_PATH:-fishaudio/drama-3-int4}"
+      FISH_BACKEND: "${FISH_BACKEND:-sglang_omni}"
+      FISH_UPSTREAM_URL: "http://fishaudio-drama3-engine:8000"
+      FISH_GATEWAY_HOST: "0.0.0.0"
+      FISH_GATEWAY_PORT: "8102"
+    networks:
+      - internal_demo_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8102/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+networks:
+  internal_demo_net:
+    internal: false
+
+volumes:
+  fish_huggingface_cache:
