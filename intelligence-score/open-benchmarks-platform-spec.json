@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-06",
+  "spec_id": "alexandria-open-benchmarks-platform",
+  "mission": "Replace opaque benchmark walls with Open Intelligence benchmarks anyone can understand and real verified humans can judge — combining Realism Mark's visual proof with Artificial Analysis-grade open parity receipts, directly inside the Alexandria website.",
+  "design_principles": [
+    "Simple for non-technical people first: plain human labels and clear visual proof by default; full engineering telemetry (quant, KV precision, tok/s, Wh/1M, raw receipts) one click away.",
+    "Human-judgeable truth: dumb models cannot fake lifelike visuals, warm natural voice, clear human explanations, or working interactive apps — humans can tell immediately.",
+    "Verified human contribution via Automagik ID (id.automagik.si WebAuthn passkeys): Sybil-resistant real-human votes with anonymized public voter hashes and zero PII in open datasets.",
+    "Creator model card parity: run the exact open benchmarks model creators publish (e.g. Alibaba/Qwen's GPQA, DeepSWE, Terminal Bench, NL2Repo, HealthBench, Chartography, VideoIndex) on our actual served endpoints so users never get silent degraded inference.",
+    "Zero broken or stale benchmarks: every legacy pre-Full-Think or rejected run is purged fail-closed."
+  ],
+  "site_surface": {
+    "primary_route": "/alexandria/benchmarks/",
+    "inspired_by": [
+      "https://realism.automagik.si/ (human-judgeable visual proof + blind A/B voting)",
+      "https://artificialanalysis.ai/ (clean speed, quality, and price comparison charts)"
+    ],
+    "default_view_mode": "for_everyone_simple",
+    "secondary_view_mode": "for_engineers_full_telemetry",
+    "simple_card_dimensions": [
+      {
+        "id": "how_smart",
+        "label": "How smart is it?",
+        "explainer": "Real human votes plus open parity checks against the creator's official model card."
+      },
+      {
+        "id": "how_fast",
+        "label": "How fast does it feel?",
+        "explainer": "Wait time for the first word and real reading speed (words/sec and tok/s)."
+      },
+      {
+        "id": "fair_cost_and_energy",
+        "label": "Fair cost & energy",
+        "explainer": "Transparent Fair Economics price per 1M tokens and real measured Wh/1M energy."
+      }
+    ]
+  },
+  "human_friendly_labels": {
+    "realism_mark_v2": {
+      "plain_label": "3D Visual Craft",
+      "plain_question": "Can it build a lifelike interactive 3D world from scratch?",
+      "judged_by": "Verified humans (blind A/B) + Gemini 4 Neon Medium rubric"
+    },
+    "unfold_voice_expression": {
+      "plain_label": "Natural Human Voice",
+      "plain_question": "Does it speak warmly and naturally in English and Portuguese?",
+      "judged_by": "Unfold Bench 160 bilingual cases + planned blind human listening arena"
+    },
+    "status_doctor_helpfulness": {
+      "plain_label": "Real-World Helpfulness",
+      "plain_question": "Did it actually help real people solve a problem? (0.0-5.0 rating)",
+      "judged_by": "Live visitor thumbs up/down on https://status.automagik.si"
+    },
+    "GPQA": {
+      "plain_label": "Hard Science & Logic",
+      "plain_question": "Can it reason through PhD-level physics, chemistry, and biology questions?",
+      "creator_card_ref": 86.9
+    },
+    "AIME 2025": {
+      "plain_label": "Competition Math",
+      "plain_question": "Can it solve tough multi-step math problems without slipping up?"
+    },
+    "IFBench": {
+      "plain_label": "Following Exact Instructions",
+      "plain_question": "Does it follow strict rules and formatting without ignoring constraints?"
+    },
+    "DeepSWE v1.1": {
+      "plain_label": "Real Software Fixes",
+      "plain_question": "Can it read a real codebase and fix real bugs end-to-end?",
+      "creator_card_ref": 61.8
+    },
+    "Terminal Bench 4.1": {
+      "plain_label": "Computer & Terminal Tasks",
+      "plain_question": "Can it use real command-line tools to complete multi-step jobs?",
+      "creator_card_ref": 21.2
+    },
+    "NL2Repo": {
+      "plain_label": "Building Whole Projects",
+      "plain_question": "Can it turn a plain description into a complete working repository?",
+      "creator_card_ref": 51.7
+    },
+    "HealthBench Professional": {
+      "plain_label": "Medical & Clinical Reasoning",
+      "plain_question": "Does it give careful, accurate clinical reasoning under physician rubrics?",
+      "creator_card_ref": 47.4
+    },
+    "Chartography": {
+      "plain_label": "Reading Charts & Graphs",
+      "plain_question": "Can it accurately read numbers and trends out of complex charts?",
+      "creator_card_ref": 27.8
+    },
+    "VideoIndex": {
+      "plain_label": "Understanding Video",
+      "plain_question": "Can it watch a video and accurately follow what happened?",
+      "creator_card_ref": 52.9
+    }
+  },
+  "creator_parity_suites": {
+    "target_model": "Qwen/Qwen4-35B-A3B",
+    "creator": "Alibaba / Qwen",
+    "creator_card_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "quant_curve_feed": "intelligence-score/quant_benchmarks.json",
+    "reproducible_open_suites": [
+      { "id": "gpqa-diamond", "creator_benchmark": "GPQA", "creator_score": 86.9, "status": "running_now_4bit_fp8_bf16" },
+      { "id": "aime-2025", "creator_benchmark": null, "creator_score": null, "status": "4bit_done_73.3pct_fp8_bf16_running" },
+      { "id": "ifbench", "creator_benchmark": null, "creator_score": null, "status": "running_now_4bit_fp8_bf16" },
+      { "id": "deepswe-v1.1", "creator_benchmark": "DeepSWE v1.1", "creator_score": 61.8, "status": "queued_next_wave" },
+      { "id": "terminal-bench-4.1", "creator_benchmark": "Terminal Bench 4.1", "creator_score": 21.2, "status": "queued_next_wave" },
+      { "id": "nl2repo", "creator_benchmark": "NL2Repo", "creator_score": 51.7, "status": "queued_next_wave" },
+      { "id": "healthbench-pro", "creator_benchmark": "HealthBench Professional", "creator_score": 47.4, "status": "queued_next_wave" },
+      { "id": "chartography", "creator_benchmark": "Chartography", "creator_score": 27.8, "status": "queued_multimodal_wave" },
+      { "id": "videoindex", "creator_benchmark": "VideoIndex", "creator_score": 52.9, "status": "queued_multimodal_wave" }
+    ],
+    "external_closed_references_only": [
+      { "benchmark": "FrontierCode-AA 2.0", "creator_score": 16.1, "source": "Artificial Analysis" },
+      { "benchmark": "AA-Briefcase v1.1", "creator_score": 1486, "unit": "elo", "source": "Artificial Analysis" },
+      { "benchmark": "AutomationBench-AA", "creator_score": 57.9, "source": "Artificial Analysis" },
+      { "benchmark": "APEX Agents v1.1", "creator_score": 59.0, "source": "Mercor" },
+      { "benchmark": "Work360", "creator_score": 42.9, "source": "Alibaba / Qwen internal" }
+    ]
+  },
+  "human_verified_arenas": {
+    "identity_provider": "https://id.automagik.si",
+    "sybil_resistance": "Verified Automagik ID WebAuthn passkey required for official human leaderboard votes (1 verified human = 1 weighted vote; anonymous one-way salted voter hash in public dumps; zero PII).",
+    "shared_voting_backbone": "Reuse Realism Mark's proven blind A/B pairing, Bradley-Terry / Elo ranking, and Wilson 95% confidence intervals rather than building a second voting engine.",
+    "arenas": [
+      {
+        "id": "visual-realism",
+        "title": "Visual Realism",
+        "plain_prompt": "Watch two blind 3D scenes side-by-side. Which one looks genuinely real?",
+        "status": "live_now",
+        "live_source": "https://realism.automagik.si/",
+        "modality": "interactive_3d_video"
+      },
+      {
+        "id": "helpful-support",
+        "title": "Real Helpfulness (0.0-5.0)",
+        "plain_prompt": "Was this autonomous support answer actually helpful?",
+        "status": "live_now",
+        "live_source": "https://status.automagik.si/api/v1/status.json",
+        "modality": "live_customer_support"
+      },
+      {
+        "id": "natural-voice",
+        "title": "Natural Human Voice (EN + PT-BR)",
+        "plain_prompt": "Listen to two blind voice replies. Which one sounds more warm and human?",
+        "status": "next_arena",
+        "backed_by": "Unfold Bench bilingual voice-expression dataset",
+        "modality": "audio_ab"
+      },
+      {
+        "id": "plain-clarity",
+        "title": "Clear Explanations (Zero Slop)",
+        "plain_prompt": "Read two blind answers to an everyday question. Which one actually makes sense?",
+        "status": "planned",
+        "modality": "text_ab"
+      },
+      {
+        "id": "live-app-craft",
+        "title": "Working Apps & Interfaces",
+        "plain_prompt": "Try two live interactive pages built from the same request. Which one would you actually use?",
+        "status": "planned",
+        "modality": "sandboxed_web_ab"
+      }
+    ]
+  }
+}

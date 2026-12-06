@@ -301,6 +301,7 @@ def build_alex_bench(
         "name": "Alex-Bench",
         "updated_at_utc": datetime.now(timezone.utc).isoformat(),
         "canonical_repo": "https://github.com/automagik-si/alexandria",
+        "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
         "reference_gpu_default": "rtx-5090-32gb",
         "reference_benchmark_policy": {
             "reference_gpu": "rtx-5090-32gb",

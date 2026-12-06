@@ -57,6 +57,16 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(m0["official_model_card_reference"]["benchmarks"]["GPQA"]["score"], 86.9)
         self.assertEqual(m0["official_model_card_reference"]["benchmarks"]["DeepSWE v1.1"]["score"], 61.8)
 
+        platform = json.loads((SCORE_DIR / "open-benchmarks-platform-spec.json").read_text(encoding="utf-8"))
+        self.assertEqual(platform["site_surface"]["primary_route"], "/alexandria/benchmarks/")
+        self.assertEqual(platform["human_verified_arenas"]["identity_provider"], "https://id.automagik.si")
+        arena_ids = [a["id"] for a in platform["human_verified_arenas"]["arenas"]]
+        self.assertIn("visual-realism", arena_ids)
+        self.assertIn("helpful-support", arena_ids)
+        self.assertIn("natural-voice", arena_ids)
+        self.assertIn("plain-clarity", arena_ids)
+        self.assertIn("live-app-craft", arena_ids)
+
         # Ensure zero legacy Opus runs leak into alex-bench
         serialized = json.dumps(doc) + render_markdown(doc)
         self.assertNotIn("opus_rubric", serialized.lower())
