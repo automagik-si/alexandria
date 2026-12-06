@@ -25,7 +25,24 @@
         "Display verified user display name and avatar picture (never generic 'Automagik user' when profile claims exist).",
         "Display requesting client name/version (e.g. alex-cli, alex-dsh, arca) and human-readable CLI user_code.",
         "Offer explicit Approve and Deny actions with CSRF protection and instant server-side virtual-key provisioning."
-      ]
+      ],
+      "post_approval_success_screen": {
+        "title_template": "Authorization granted to {client_name}",
+        "subtitle": "You can run Alex models and tools directly from your terminal.",
+        "agent_quickstart_card": {
+          "heading": "Build with your favorite AI agent",
+          "description": "Paste into any AI coding agent to install Automagik Alex tooling:",
+          "cta_label": "Copy prompt",
+          "agent_icons": ["claude", "omp", "dsh", "codex", "cursor"],
+          "guide_link_label": "Or follow a step-by-step guide for your agent",
+          "guide_url": "https://automagik.si/alexandria/"
+        },
+        "footer_links": [
+          { "label": "Dashboard", "url": "https://llm.automagik.si" },
+          { "label": "Alex Docs", "url": "https://automagik.si/alexandria/" },
+          { "label": "Status", "url": "https://status.automagik.si" }
+        ]
+      }
     }
   },
   "dsh_provider_plugin": {
