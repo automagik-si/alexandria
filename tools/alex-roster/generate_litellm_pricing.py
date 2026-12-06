@@ -386,6 +386,7 @@ def build_headroom_guardrail(
         "mode": "pre_call",
         "api_base": clean_base,
         "default_on": bool(default_on),
+        "unreachable_fallback": "fail_open",
     }
     if api_key_env:
         params["api_key"] = f"os.environ/{api_key_env.strip()}"

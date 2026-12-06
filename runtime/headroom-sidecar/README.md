@@ -1,6 +1,8 @@
 # Sovereign Headroom Prompt-Compression Sidecar (`LiteLLM Cost Optimization`)
 
-Self-hosted **`headroom-ai`** (`Apache-2.0`, `HEADROOM_TELEMETRY=off`) sidecar for LiteLLM Proxy (`>= v1.92.0`) that compresses oversized `role: "tool"` payloads (file reads, `grep` dumps, DB/RAG outputs) during LiteLLM's `pre_call` hook and reports per-request `tokens_before` / `tokens_after` straight into LiteLLM's **Cost Optimization → Compression savings** panel (`https://llm.automagik.si/ui/cost-optimization/`).
+Self-hosted **`headroom-ai`** (`Apache-2.0`, official multi-arch OCI image `ghcr.io/chopratejas/headroom:0.27.0` or local [`Dockerfile`](Dockerfile), `HEADROOM_TELEMETRY=off`) sidecar for LiteLLM Proxy (`>= v1.92.0`) that compresses oversized `role: "tool"` payloads (file reads, `grep` dumps, DB/RAG outputs) during LiteLLM's `pre_call` hook and reports per-request `tokens_before` / `tokens_after` straight into LiteLLM's **Cost Optimization → Compression savings** panel (`https://llm.automagik.si/ui/cost-optimization/`).
+
+Verified on `2026-12-06` (`ghcr.io/chopratejas/headroom:0.27.0`, `rust_core=loaded`, `Telemetry=DISABLED`, `HEADROOM_COMPRESS_USER_MESSAGES=0`): `6s` cold boot, `597 MiB` RSS, `POST /v1/compress` saved `959 / 8,698` tokens while keeping `system` and `user` messages **byte-identical**.
 
 ## Circuit Safety & Radix Cache Rules
 
@@ -29,7 +31,10 @@ guardrails:
       mode: pre_call
       api_base: http://127.0.0.1:8787
       default_on: false
+      unreachable_fallback: fail_open
 ```
+
+LiteLLM `>= v1.112` also supports DB-backed `POST /guardrails` registration with zero proxy restart (always keep `unreachable_fallback: fail_open` so a sidecar restart never breaks live inference).
 
 ## Opt-In Verification (Per Key or Per Request)
 
