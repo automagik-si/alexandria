@@ -1103,7 +1103,7 @@ export function renderStatusHtml(snapshot) {
     <footer>
       <a href="https://automagik.si">automagik.si</a>
       <a href="https://llm.automagik.si">Alex AI</a>
-      <a href="https://automagik.si/privacy">Privacy</a>
+      <a href="https://automagik.si/privacy/">Privacy</a>
       <a href="/feed.xml">RSS</a>
       <a href="/api/v1/status.json">JSON</a>
       <a href="/badge.svg">Badge</a>
@@ -1118,7 +1118,7 @@ export function renderStatusHtml(snapshot) {
       </div>
       <p>No tracking cookies. We don&rsquo;t store your private chats, and AI replies are always labeled.</p>
       <div class="p-toast-foot">
-        <a class="p-toast-link" href="https://automagik.si/privacy" target="_blank" rel="noopener">Privacy policy</a>
+        <a class="p-toast-link" href="https://automagik.si/privacy/" target="_blank" rel="noopener">Privacy policy</a>
         <button class="p-toast-ok" id="privacy-ok" type="button">Got it</button>
       </div>
     </aside>
