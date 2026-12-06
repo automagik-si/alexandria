@@ -65,3 +65,14 @@ Every entry below was observed firsthand during live Alexandria hardware and rou
 - **Guardrail:**
   1. When visual verification gates ship-critical output (UI layouts, WebGL scenes, charts, OCR tables), route directly to **inline native vision** (`alex-vision`, Thesis 1 vision upgrade) so the coding model inspects pixels directly rather than second-guessing a proxy summary.
   2. When a sidecar vision critic must be used, pair its critique with deterministic structural assertions (e.g., verifying `canvas.width >= 1280` / DOM bounding boxes) so the coding agent cannot wave away concrete pixel-level defects.
+
+---
+
+### `scroll:warnings/tqllm-multiturn-toolcall-loop-cf524@1` — `tqLLM 2.0.0` Multi-Turn Tool-Call Degeneracy (94× Loop → Cloudflare `524`) & WebP Decode Failure
+- **Observed (`2026-12-06`, Realism Mark v2.0 Wave 2B):**
+  1. Running `r-glass-counter` directly on `tqLLM 2.0.0` (`vision-bf16`) as a long-horizon multi-turn coding agent worked through Phase 1–2, then entered a **94× degenerate malformed tool-call loop (`bash({"command": true})`)** until hitting Cloudflare's `100 s` idle origin timeout (`HTTP 524`).
+  2. Separately, sending `image/webp` attachments to `tqLLM`'s `stb_image` vision loader returns `HTTP 500` (`cannot decode image`), whereas PNG inputs succeed reliably in `1.8–12 s` (`OMP_NO_WEBP=1`).
+- **Architectural Verdict:** Keep **strict engine specialization** — use `tqLLM 2.0.0` (`mmproj-BF16`) strictly as a **stateless vision sidecar** (`1.8–12 s` PNG inspection, which drove `+15.0 pts` on `r-rain-window`), and keep **multi-turn agentic coding loops** on **`Strata Pure FP16 KV`** or **`SGLang SM80`**.
+- **Guardrail:**
+  1. Enforce **`10 s` `: ping` SSE keepalives** and **schema-valid tool-call delta buffering + `bad_tool_call` contract-violation circuit-breaking** ([`runtime/network-resilience-spec.json`](../../runtime/network-resilience-spec.json)) so degenerate tool loops terminate immediately instead of burning 100 s into a Cloudflare `524`.
+  2. Transcode `image/webp` → `image/png` at the gateway (or set `OMP_NO_WEBP=1` in harnesses) before forwarding images to `stb_image`-backed vision workers.

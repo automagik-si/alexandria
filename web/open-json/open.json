@@ -85,8 +85,11 @@
   "commons_datasets": {
     "status": "None yet",
     "user_datasets_published": 0,
-    "operational_seed_traces_count": 4,
-    "operational_seed_traces_path": "tools/finops/seed_traces_2026_12_05.jsonl",
+    "operational_seed_traces_count": 8,
+    "operational_seed_traces_paths": [
+      "tools/finops/seed_traces_2026_12_05.jsonl",
+      "tools/finops/seed_traces_2026_12_06.jsonl"
+    ],
     "zero_user_data_in_operational_traces": true,
     "note": "No user-submitted Commons datasets have been published yet; only sanitized operational FinOps telemetry traces exist."
   },

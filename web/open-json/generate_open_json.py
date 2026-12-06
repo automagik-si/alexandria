@@ -45,9 +45,15 @@ def build_open_json(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     pops = json.loads((repo_root / "runtime" / "global-pops.json").read_text(encoding="utf-8"))
     scrolls = json.loads((repo_root / "scrolls.json").read_text(encoding="utf-8"))
 
-    # Count sanitized operational FinOps seed traces (zero user data)
-    seed_path = repo_root / "tools" / "finops" / "seed_traces_2026_12_05.jsonl"
-    seed_count = sum(1 for ln in seed_path.read_text(encoding="utf-8").splitlines() if ln.strip())
+    # Count sanitized operational FinOps seed traces across all dated JSONL shards (zero user data)
+    seed_paths = sorted((repo_root / "tools" / "finops").glob("seed_traces_*.jsonl"))
+    seed_count = sum(
+        1
+        for sp in seed_paths
+        for ln in sp.read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    )
+    seed_rel_paths = [str(sp.relative_to(repo_root)) for sp in seed_paths]
 
     # Summarize live saturation sweep cleanly from canonical totals & sweep levels
     sat_totals = capacity.get("totals") or {}
@@ -95,7 +101,7 @@ def build_open_json(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             "status": "None yet",
             "user_datasets_published": 0,
             "operational_seed_traces_count": seed_count,
-            "operational_seed_traces_path": "tools/finops/seed_traces_2026_12_05.jsonl",
+            "operational_seed_traces_paths": seed_rel_paths,
             "zero_user_data_in_operational_traces": True,
             "note": "No user-submitted Commons datasets have been published yet; only sanitized operational FinOps telemetry traces exist.",
         },

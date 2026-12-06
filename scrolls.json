@@ -200,8 +200,16 @@
     {
       "id": "scroll:commons/finops-seed-traces@1",
       "area": "commons",
-      "title": "Sanitized Operational FinOps RLVR Seed Traces (Zero User Data)",
+      "title": "Sanitized Operational FinOps RLVR Seed Traces (2026-12-05, Zero User Data)",
       "path": "tools/finops/seed_traces_2026_12_05.jsonl",
+      "status": "live_verified",
+      "format": "jsonl"
+    },
+    {
+      "id": "scroll:commons/finops-seed-traces-2026-12-06@1",
+      "area": "commons",
+      "title": "Sanitized Operational FinOps RLVR Seed Traces (2026-12-06: Cache Report, Wave 1 20/20, Wave 2A/2B, Hygiene)",
+      "path": "tools/finops/seed_traces_2026_12_06.jsonl",
       "status": "live_verified",
       "format": "jsonl"
     },

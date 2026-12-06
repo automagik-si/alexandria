@@ -191,7 +191,12 @@ def main() -> int:
     )
     run_step(
         "Validate FinOps RLVR seed traces (zero PII/IP/secret/host leak)",
-        [sys.executable, "tools/finops/validate_trace.py", "tools/finops/seed_traces_2026_12_05.jsonl"],
+        [
+            sys.executable,
+            "tools/finops/validate_trace.py",
+            "tools/finops/seed_traces_2026_12_05.jsonl",
+            "tools/finops/seed_traces_2026_12_06.jsonl",
+        ],
     )
     run_step("Fail-closed public privacy check", [sys.executable, "scripts/privacy-check.py"])
 
