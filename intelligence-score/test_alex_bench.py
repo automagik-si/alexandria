@@ -53,6 +53,9 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(m0["pillars"]["unfold_bench"]["memory_decide"]["decisions_ok"], 24)
         self.assertEqual(m0["pillars"]["artificial_analysis"]["intelligence_index_0_100"], 25.0)
         self.assertEqual(m0["pillars"]["artificial_analysis"]["open_aa_mirror"]["completed_receipts"][0]["solved"], 22)
+        self.assertEqual(m0["official_model_card_reference"]["creator"], "Alibaba / Qwen")
+        self.assertEqual(m0["official_model_card_reference"]["benchmarks"]["GPQA"]["score"], 86.9)
+        self.assertEqual(m0["official_model_card_reference"]["benchmarks"]["DeepSWE v1.1"]["score"], 61.8)
 
         # Ensure zero legacy Opus runs leak into alex-bench
         serialized = json.dumps(doc) + render_markdown(doc)

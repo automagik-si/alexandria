@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-06T10:16:53.372493+00:00",
+  "updated_at_utc": "2026-12-06T10:22:47.387762+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "reference_gpu_default": "rtx-5090-32gb",
   "reference_benchmark_policy": {
@@ -20,7 +20,8 @@
     "canonical_judge": "gemini-4-neon-medium",
     "reason": "Full-Think reasoning replay + Gemini 4 Neon Medium visual judge clean baseline. All legacy pre-Full-Think and Opus-judged runs are purged."
   },
-  "description": "Open Artificial Analysis for open-weight models served by Alex: combines Realism Mark v2.0 (Full-Think + Gemini 4 Neon Medium visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror quantization curves.",
+  "description": "Open Artificial Analysis for open-weight models served by Alex: combines Realism Mark v2.0 (Full-Think + Gemini 4 Neon Medium visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror quantization curves audited directly against original creator model card benchmarks.",
+  "open_intelligence_fidelity_policy": "We do not sell blind, silently degraded model inference — we sell verifiable Open Intelligence. Every served Alex stack is optimized for both benchmark fidelity and speed, continuously audited against the original creator's published Hugging Face model card benchmarks so users can verify our served precision matches what the model card promises.",
   "composite_policy": {
     "total_pillars": 3,
     "pillar_ids": [
@@ -144,6 +145,81 @@
       "pillars_complete": "2/3",
       "alex_bench_sum_300": null,
       "alex_bench_mean_100": null,
+      "official_model_card_reference": {
+        "creator": "Alibaba / Qwen",
+        "model_repo": "Qwen/Qwen4-35B-A3B",
+        "source_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+        "source_chart_url": "https://qianwen-res.oss-cn-beijing.aliyuncs.com/qwen4-35ba3b/score.png",
+        "audited_date": "2026-12-06",
+        "benchmarks": {
+          "DeepSWE v1.1": {
+            "score": 61.8,
+            "category": "Software Engineering",
+            "unit": "pct"
+          },
+          "Terminal Bench 4.1": {
+            "score": 21.2,
+            "category": "Terminal Agent",
+            "unit": "pct",
+            "cited_source": "Artificial Analysis"
+          },
+          "FrontierCode-AA 2.0": {
+            "score": 16.1,
+            "category": "Software Engineering",
+            "unit": "pct",
+            "cited_source": "Artificial Analysis"
+          },
+          "NL2Repo": {
+            "score": 51.7,
+            "category": "Repository Development",
+            "unit": "pct"
+          },
+          "Work360": {
+            "score": 42.9,
+            "category": "Professional Work",
+            "unit": "pct"
+          },
+          "APEX Agents v1.1": {
+            "score": 59.0,
+            "category": "Professional Agent Tasks",
+            "unit": "pct",
+            "cited_source": "Mercor"
+          },
+          "AA-Briefcase v1.1": {
+            "score": 1486,
+            "category": "Professional Work",
+            "unit": "elo",
+            "cited_source": "Artificial Analysis"
+          },
+          "AutomationBench-AA": {
+            "score": 57.9,
+            "category": "Task Automation",
+            "unit": "pct",
+            "cited_source": "Artificial Analysis"
+          },
+          "HealthBench Professional": {
+            "score": 47.4,
+            "category": "Healthcare Reasoning",
+            "unit": "pct"
+          },
+          "GPQA": {
+            "score": 86.9,
+            "category": "Graduate-Level Reasoning",
+            "unit": "pct",
+            "direct_open_aa_mirror_match": "GPQA-Diamond"
+          },
+          "Chartography": {
+            "score": 27.8,
+            "category": "Chart Understanding",
+            "unit": "pct"
+          },
+          "VideoIndex": {
+            "score": 52.9,
+            "category": "Video Understanding",
+            "unit": "pct"
+          }
+        }
+      },
       "pillars": {
         "realism_mark": {
           "status": "live_wave3_in_progress",

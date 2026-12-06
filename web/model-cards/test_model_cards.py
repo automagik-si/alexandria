@@ -76,6 +76,8 @@ class OpenIntelligenceModelCardsTests(unittest.TestCase):
             self.assertGreater(receipt["median_decode_tps"], 50.0)
 
         self.assertEqual(by_id["alex-guard"]["current_open_choice"]["repo"], "Qwen/Qwen3Guard-Gen-0.6B")
+        self.assertEqual(by_id["alex"]["creator_model_card_reference"]["benchmarks"]["GPQA"]["score"], 86.9)
+        self.assertIn("verifiable Open Intelligence", self.cards_doc["open_intelligence_pledge"])
 
     def test_committed_model_cards_json_matches_fresh_generator_output(self) -> None:
         fresh = build_model_cards_document(

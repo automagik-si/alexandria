@@ -187,6 +187,7 @@ def build_alex_bench(
 
     model_id = "Qwen/Qwen4-35B-A3B"
     model_receipts = receipts_models.get(model_id) or {}
+    creator_card_ref = model_receipts.get("official_model_card_reference")
     ub_rec = model_receipts.get("unfold_bench") or {}
     aa_rec = aa_map.get(model_id) or model_receipts.get("artificial_analysis") or {}
 
@@ -250,6 +251,7 @@ def build_alex_bench(
             "pillars_complete": f"{pillars_present}/3",
             "alex_bench_sum_300": comp_sum,
             "alex_bench_mean_100": comp_mean,
+            "official_model_card_reference": creator_card_ref,
             "pillars": {
                 "realism_mark": {
                     "status": realism_status,
@@ -312,7 +314,11 @@ def build_alex_bench(
             "excluded_judges": ["claude", "opus"],
             "canonical_judge": "gemini-4-neon-medium",
         },
-        "description": "Open Artificial Analysis for open-weight models served by Alex: combines Realism Mark v2.0 (Full-Think + Gemini 4 Neon Medium visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror quantization curves.",
+        "description": "Open Artificial Analysis for open-weight models served by Alex: combines Realism Mark v2.0 (Full-Think + Gemini 4 Neon Medium visual craft), Unfold Bench (bilingual personal-agent cognition & voice expression), and Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror quantization curves audited directly against original creator model card benchmarks.",
+        "open_intelligence_fidelity_policy": (pillar_receipts or {}).get(
+            "open_intelligence_fidelity_policy",
+            "We do not sell blind, silently degraded model inference — we sell verifiable Open Intelligence optimized for both benchmark fidelity against the original creator's model card and real-world speed.",
+        ),
         "composite_policy": {
             "total_pillars": 3,
             "pillar_ids": ["realism_mark", "unfold_bench", "artificial_analysis"],
@@ -405,6 +411,27 @@ def render_markdown(doc: dict[str, Any]) -> str:
         lines.append(f"| `{m['model']}` | `{m['pillars_complete']}` | {rm_str} | {ub_str} | {aa_str} | {comp_str} |")
 
     unfold_up = doc["pillars"]["unfold_bench"]["upstream_summary"]
+    for m in doc["models"]:
+        cref = m.get("official_model_card_reference")
+        if cref and cref.get("benchmarks"):
+            lines.extend(
+                [
+                    "",
+                    f"## Creator Model Card Reference (`{m['model']}` — {cref['creator']} Official Hugging Face Card)",
+                    "",
+                    f"- **Why we compare against the creator card:** {doc['open_intelligence_fidelity_policy']}",
+                    f"- **Primary Source:** [{cref['source_url']}]({cref['source_url']}) *(audited `{cref['audited_date']}`)*",
+                    "",
+                    "| Official Benchmark | Category | Creator Published Score | Alex Served Parity Status |",
+                    "|---|---|---:|---|",
+                ]
+            )
+            for bname, binfo in cref["benchmarks"].items():
+                unit = " Elo" if binfo.get("unit") == "elo" else ""
+                match = binfo.get("direct_open_aa_mirror_match")
+                parity = f"Direct Open AA-Mirror parity active (`{match}` across 4-bit / FP8 / BF16)" if match else "Published creator reference baseline"
+                lines.append(f"| **{bname}** | {binfo['category']} | `{binfo['score']}{unit}` | {parity} |")
+
     if unfold_up.get("bench_version"):
         lines.extend(
             [

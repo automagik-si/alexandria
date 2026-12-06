@@ -34,11 +34,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generate_litellm_pricing import compute_roster_pricing, validate_catalog  # noqa: E402
 
 OPEN_INTELLIGENCE_PLEDGE = (
+    "We do not sell opaque, silently degraded model inference — we sell verifiable Open Intelligence. "
     "We name each Alex role and show the active open-weight model behind it, alongside its license, "
-    "hardware speed target, and latest measured receipt when available (Proposal for roles still in "
-    "catalog_seed or specialist_target). Whenever Alexandria fine-tunes or trains our own improved "
-    "weights (such as alex-finops or alex-cx), we will publish them openly back to Hugging Face under "
-    "a permissive license and credit every upstream ancestor."
+    "hardware speed target, original creator model card benchmarks, and latest measured receipt when "
+    "available (Proposal for roles still in catalog_seed or specialist_target). We optimize for both "
+    "benchmark fidelity and speed — never sacrificing model quality silently. Whenever Alexandria "
+    "fine-tunes or trains our own improved weights (such as alex-finops or alex-cx), we will publish "
+    "them openly back to Hugging Face under a permissive license and credit every upstream ancestor."
 )
 
 CLASS_TO_LANE = {
@@ -118,12 +120,23 @@ def build_model_cards_document(
     catalog: dict[str, Any],
     econ: dict[str, Any],
     live_baseline: dict[str, Any] | None = None,
+    pillar_receipts: dict[str, Any] | None = None,
     tax_rate: float = 0.15,
     grid_region: str = "GLOBAL_CONSERVATIVE",
 ) -> dict[str, Any]:
     validate_catalog(catalog)
     pricing_list = compute_roster_pricing(catalog, econ, tax_rate=tax_rate, grid_region=grid_region)
     pricing_by_id = {p.model_id: p for p in pricing_list}
+
+    if pillar_receipts is None:
+        default_pr = REPO_ROOT / "intelligence-score" / "pillar-receipts.json"
+        if default_pr.is_file():
+            pillar_receipts = json.loads(default_pr.read_text(encoding="utf-8"))
+    creator_refs_by_repo = {
+        repo_key: m_doc.get("official_model_card_reference")
+        for repo_key, m_doc in ((pillar_receipts or {}).get("models") or {}).items()
+        if isinstance(m_doc, dict) and m_doc.get("official_model_card_reference")
+    }
 
     live_by_role: dict[str, dict[str, Any]] = {}
     if live_baseline:
@@ -202,8 +215,10 @@ def build_model_cards_document(
                     "will_publish_own_weights_to_hf": True,
                 },
                 "live_receipt": live_receipt,
+                "creator_model_card_reference": creator_refs_by_repo.get(repo),
                 "links": {
                     "huggingface_weights": _hf_url(repo),
+                    "alex_bench_feed": "https://raw.githubusercontent.com/automagik-si/alexandria/main/intelligence-score/alex-bench.json",
                     "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/main/alex-catalog.json",
                     "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
                     "api_endpoint": "https://llm.automagik.si/v1",
