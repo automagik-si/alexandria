@@ -204,11 +204,12 @@ def apply_asymmetric_ratchet(
         rel_drop = (prev - target) / prev
         candidate, action = (target, "drop_immediate") if rel_drop >= policy.drop_trigger_pct else (prev, "hold_deadband")
     elif target > prev:
-        smoothed = policy.spike_ema_alpha * target + (1.0 - policy.spike_ema_alpha) * prev
-        rel_rise = (smoothed - prev) / prev
-        candidate, action = (
-            (smoothed, "spike_smoothed") if rel_rise >= policy.drop_trigger_pct else (prev, "hold_deadband")
-        )
+        rel_target_rise = (target - prev) / prev
+        if rel_target_rise >= policy.drop_trigger_pct:
+            smoothed = policy.spike_ema_alpha * target + (1.0 - policy.spike_ema_alpha) * prev
+            candidate, action = smoothed, "spike_smoothed"
+        else:
+            candidate, action = prev, "hold_deadband"
     else:
         candidate, action = prev, "hold_deadband"
 

@@ -251,6 +251,28 @@ class DynamicFleetPricingTests(unittest.TestCase):
         self.assertAlmostEqual(res.input_usd_per_1m, 0.05, places=6)
         self.assertEqual(res.ratchet_action, "ceiling_clamped")
 
+        # Sustained moderate rise (+10%) must NOT get stuck in hold_deadband — it converges smoothly!
+        moderate_pol = DynamicRatchetPolicy(spike_ema_alpha=0.15, drop_trigger_pct=0.02, max_ceiling_output_usd_per_1m=0.50)
+        cur = 0.10
+        for _ in range(15):
+            cur, act = apply_asymmetric_ratchet(
+                observed_raw_usd_per_1m=0.11,
+                previous_published_usd_per_1m=cur,
+                ceiling_usd_per_1m=0.50,
+                policy=moderate_pol,
+            )
+        self.assertGreater(cur, 0.107)
+        self.assertLessEqual(cur, 0.11)
+        # Sub-deadband jitter (+1%) stays cleanly held
+        held, act_jitter = apply_asymmetric_ratchet(
+            observed_raw_usd_per_1m=0.101,
+            previous_published_usd_per_1m=0.10,
+            ceiling_usd_per_1m=0.50,
+            policy=moderate_pol,
+        )
+        self.assertEqual(held, 0.10)
+        self.assertEqual(act_jitter, "hold_deadband")
+
         # Checkout integer pico-USD ledger fields align exactly
         chk = compute_checkout_total(10.0, payment_rail="credit_card_intl_br")
         self.assertEqual(chk["subtotal_pico_usd"], 10 * 10**12)
