@@ -495,7 +495,8 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
 
         fish_df = (TTS_DIR / "fishaudio-drama3/Dockerfile").read_text(encoding="utf-8")
         self.assertIn("FROM hongccc/sglang-omni:dev", fish_df)
-        self.assertIn("/opt/sglang/bin/python3", fish_df)
+        self.assertIn('PATH="/opt/sglang/bin:/usr/local/bin:${PATH}"', fish_df)
+        self.assertIn('uv pip install --python /opt/sglang/bin/python3 --prerelease=allow -e ".[fishaudio]"', fish_df)
         self.assertIn("/opt/sglang/bin/sgl-omni", fish_df)
         self.assertIn("ffmpeg", fish_df.split("AS openai-guard-gateway", 1)[1])
         self.assertIn("ALEX_FISH_LICENSE_SCOPE=product-assistant-voice", fish_df)

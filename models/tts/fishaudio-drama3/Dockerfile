@@ -14,7 +14,7 @@ FROM hongccc/sglang-omni:dev AS sglang-omni-engine
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/cache/huggingface \
-    PATH="/opt/sglang/bin:${PATH}"
+    PATH="/opt/sglang/bin:/usr/local/bin:${PATH}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       git \
@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN git clone --depth 1 https://github.com/sgl-project/sglang-omni.git /opt/sglang-omni \
     && cd /opt/sglang-omni \
-    && /opt/sglang/bin/python3 -m pip install --no-cache-dir --prerelease=allow -e ".[fishaudio]"
+    && uv pip install --python /opt/sglang/bin/python3 --prerelease=allow -e ".[fishaudio]"
 
 EXPOSE 8000
 
