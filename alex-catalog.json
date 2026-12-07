@@ -19,6 +19,7 @@
     "economics_feed_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/gpu-economics.json",
     "pools_spec_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/jerry-pools.json",
     "canaries_spec_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/canaries.json",
+    "harness_serving_contract_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/runtime/harness-serving-contract.json",
     "scrolls_index_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/scrolls.json",
     "canonical_raw_base_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev",
     "live_audit_window": {
@@ -266,6 +267,41 @@
         "max_input_tokens": 131072,
         "max_output_tokens": 32768
       },
+      "harness_hints": {
+        "user_facing_tier": true,
+        "default_tier": true,
+        "contract_ref": "runtime/harness-serving-contract.json",
+        "parent_serving_context_window": 131072,
+        "default_max_output_tokens": 16384,
+        "hard_max_output_tokens": 32768,
+        "compaction_trigger_tokens": {
+          "min": 92000,
+          "max": 98000
+        },
+        "verbatim_tail_landing_tokens": 36700,
+        "max_turns_policy": "flexible_while_progressing",
+        "fast_mode_allowed": true,
+        "speed_header": "X-Alex-Speed",
+        "fast_parent_pool": "alex-fast",
+        "task_subagent": {
+          "tool_name": "task",
+          "telemetry_section": "Task Bench",
+          "single_window_only": true,
+          "compaction_allowed": false,
+          "soft_context_cap": 49152,
+          "hard_context_cap": 65536,
+          "default_max_output_tokens": 16384,
+          "hard_max_output_tokens": 32768,
+          "standard_pool": "alex-swarm",
+          "fast_pool": "alex-swarm",
+          "concurrency": {
+            "standard_default": 4,
+            "standard_burst_max": 6,
+            "fast_default": 6,
+            "fast_burst_max_dedicated_pool": 8
+          }
+        }
+      },
       "speed_sla": {
         "min_per_stream_tps": 35.0,
         "max_ttft_p95_ms": 4000,
@@ -311,6 +347,41 @@
         "max_input_tokens": 131072,
         "max_output_tokens": 8192
       },
+      "harness_hints": {
+        "user_facing_tier": true,
+        "default_tier": false,
+        "contract_ref": "runtime/harness-serving-contract.json",
+        "parent_serving_context_window": 131072,
+        "default_max_output_tokens": 8192,
+        "hard_max_output_tokens": 8192,
+        "compaction_trigger_tokens": {
+          "min": 92000,
+          "max": 98000
+        },
+        "verbatim_tail_landing_tokens": 36700,
+        "max_turns_policy": "flexible_while_progressing",
+        "fast_mode_allowed": false,
+        "speed_header": "X-Alex-Speed",
+        "fast_parent_pool": null,
+        "task_subagent": {
+          "tool_name": "task",
+          "telemetry_section": "Task Bench",
+          "single_window_only": true,
+          "compaction_allowed": false,
+          "soft_context_cap": 49152,
+          "hard_context_cap": 65536,
+          "default_max_output_tokens": 8192,
+          "hard_max_output_tokens": 8192,
+          "standard_pool": "alex-eco-spare",
+          "fast_pool": null,
+          "concurrency": {
+            "standard_default": 2,
+            "standard_burst_max": 2,
+            "fast_default": 2,
+            "fast_burst_max_dedicated_pool": 2
+          }
+        }
+      },
       "speed_sla": {
         "min_per_stream_tps": 35.0,
         "max_ttft_p95_ms": 4000,
@@ -348,6 +419,41 @@
       "limits": {
         "max_input_tokens": 131072,
         "max_output_tokens": 32768
+      },
+      "harness_hints": {
+        "user_facing_tier": true,
+        "default_tier": false,
+        "contract_ref": "runtime/harness-serving-contract.json",
+        "parent_serving_context_window": 131072,
+        "default_max_output_tokens": 16384,
+        "hard_max_output_tokens": 32768,
+        "compaction_trigger_tokens": {
+          "min": 92000,
+          "max": 98000
+        },
+        "verbatim_tail_landing_tokens": 36700,
+        "max_turns_policy": "flexible_while_progressing",
+        "fast_mode_allowed": true,
+        "speed_header": "X-Alex-Speed",
+        "fast_parent_pool": "alex-fast",
+        "task_subagent": {
+          "tool_name": "task",
+          "telemetry_section": "Task Bench",
+          "single_window_only": true,
+          "compaction_allowed": false,
+          "soft_context_cap": 49152,
+          "hard_context_cap": 65536,
+          "default_max_output_tokens": 16384,
+          "hard_max_output_tokens": 32768,
+          "standard_pool": "alex-eco",
+          "fast_pool": "alex-swarm",
+          "concurrency": {
+            "standard_default": 4,
+            "standard_burst_max": 6,
+            "fast_default": 6,
+            "fast_burst_max_dedicated_pool": 8
+          }
+        }
       },
       "speed_sla": {
         "min_per_stream_tps": 35.0,

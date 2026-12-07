@@ -209,63 +209,64 @@ def build_model_cards_document(
                     "receipt_path": "intelligence-score/power-trio-bench.json",
                 }
 
-        cards.append(
-            {
-                "model_id": mid,
-                "display_name": entry["display_name"],
-                "lane": lane,
-                "lane_label": LANE_LABELS[lane],
-                "class": cls,
-                "modality": entry["modality"],
-                "stage": entry["stage"],
-                "immutable_version": bool(entry.get("immutable_version", False)),
-                "access": entry.get("access", "public"),
-                "router_pool": entry.get("router_pool"),
-                "current_open_choice": {
-                    "repo": repo,
-                    "huggingface_url": _hf_url(repo),
-                    "license": weights["license"],
-                    "active_params_b": weights.get("active_params_b"),
-                    "total_params_b": weights.get("total_params_b"),
-                    "origin": _origin_for_repo(repo),
-                },
-                "speed_sla": entry.get("speed_sla") or {},
-                "limits": entry.get("limits") or {},
-                "economics": {
-                    "billing_mode": p.billing_mode,
-                    "input_usd_per_1m": round(p.input_usd_per_1m, 6),
-                    "cache_read_usd_per_1m": round(p.cache_read_usd_per_1m, 6),
-                    "output_usd_per_1m": round(p.output_usd_per_1m, 6),
-                    "dedicated_usd_per_gpu_hr": (
-                        round((p.dedicated_gpu_sec_pico_usd / 1_000_000_000_000) * 3600, 4)
-                        if p.dedicated_gpu_sec_pico_usd is not None
-                        else None
-                    ),
-                    "wh_per_1m_out": round(p.wh_per_1m_out, 2),
-                    "gco2e_per_1m_out": round(p.gco2e_per_1m_out, 2),
-                    "carbon_2x_usd_per_1m_out": round(p.carbon_usd_per_1m_out, 6),
-                    "carbon_status": catalog["economics"]["carbon_credits"]["status"],
-                },
-                "evolution": {
-                    "held_out_eval": research.get("held_out_eval"),
-                    "promotion_rule": research.get(
-                        "promotion_rule",
-                        "Must carry an allowlisted permissive license and beat the incumbent on BOTH held-out quality AND hardware speed_sla.",
-                    ),
-                    "challengers": _normalize_challengers(research.get("challengers") or []),
-                    "will_publish_own_weights_to_hf": True,
-                },
-                "live_receipt": live_receipt,
-                "creator_model_card_reference": creator_refs_by_repo.get(repo),
-                "links": {
-                    "huggingface_weights": _hf_url(repo),
-                    "alex_bench_feed": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/intelligence-score/alex-bench.json",
-                    "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json",
-                    "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
-                    "api_endpoint": "https://llm.automagik.si/v1",
-                },
-            }
-        )
+        card: dict[str, Any] = {
+            "model_id": mid,
+            "display_name": entry["display_name"],
+            "lane": lane,
+            "lane_label": LANE_LABELS[lane],
+            "class": cls,
+            "modality": entry["modality"],
+            "stage": entry["stage"],
+            "immutable_version": bool(entry.get("immutable_version", False)),
+            "access": entry.get("access", "public"),
+            "router_pool": entry.get("router_pool"),
+            "current_open_choice": {
+                "repo": repo,
+                "huggingface_url": _hf_url(repo),
+                "license": weights["license"],
+                "active_params_b": weights.get("active_params_b"),
+                "total_params_b": weights.get("total_params_b"),
+                "origin": _origin_for_repo(repo),
+            },
+            "speed_sla": entry.get("speed_sla") or {},
+            "limits": entry.get("limits") or {},
+            "economics": {
+                "billing_mode": p.billing_mode,
+                "input_usd_per_1m": round(p.input_usd_per_1m, 6),
+                "cache_read_usd_per_1m": round(p.cache_read_usd_per_1m, 6),
+                "output_usd_per_1m": round(p.output_usd_per_1m, 6),
+                "dedicated_usd_per_gpu_hr": (
+                    round((p.dedicated_gpu_sec_pico_usd / 1_000_000_000_000) * 3600, 4)
+                    if p.dedicated_gpu_sec_pico_usd is not None
+                    else None
+                ),
+                "wh_per_1m_out": round(p.wh_per_1m_out, 2),
+                "gco2e_per_1m_out": round(p.gco2e_per_1m_out, 2),
+                "carbon_2x_usd_per_1m_out": round(p.carbon_usd_per_1m_out, 6),
+                "carbon_status": catalog["economics"]["carbon_credits"]["status"],
+            },
+            "evolution": {
+                "held_out_eval": research.get("held_out_eval"),
+                "promotion_rule": research.get(
+                    "promotion_rule",
+                    "Must carry an allowlisted permissive license and beat the incumbent on BOTH held-out quality AND hardware speed_sla.",
+                ),
+                "challengers": _normalize_challengers(research.get("challengers") or []),
+                "will_publish_own_weights_to_hf": True,
+            },
+            "live_receipt": live_receipt,
+            "creator_model_card_reference": creator_refs_by_repo.get(repo),
+            "links": {
+                "huggingface_weights": _hf_url(repo),
+                "alex_bench_feed": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/intelligence-score/alex-bench.json",
+                "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json",
+                "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
+                "api_endpoint": "https://llm.automagik.si/v1",
+            },
+        }
+        if isinstance(entry.get("harness_hints"), dict):
+            card["harness_hints"] = entry["harness_hints"]
+        cards.append(card)
 
     return {
         "schema_version": "1.0",
