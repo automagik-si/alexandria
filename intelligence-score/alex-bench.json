@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-07T20:42:32.449180+00:00",
+  "updated_at_utc": "2026-12-07T21:08:24.939551+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -70,7 +70,7 @@
     "schema_version": "1.0",
     "section_id": "alex-bench-ptbr-v1",
     "title": "Alex-Bench PT-BR — Dedicated Brazilian Portuguese Open Intelligence Benchmark",
-    "updated_at_utc": "2026-12-07T20:42:00Z",
+    "updated_at_utc": "2026-12-07T21:05:00Z",
     "status": "live_partial_verified",
     "global_composite_policy": {
       "zero_ptbr_bias_in_global_score": true,
@@ -87,7 +87,7 @@
         "metric": "exact_match_accuracy_pct",
         "status": "live_verified",
         "latest_measured_score": 86.0,
-        "receipt_note": "Clean Power-Trio (model: alex) 172/200 = 86.0% (0 errors); GLM-5.3-Flash 320.8B MIT 192/200 = 96.0%; Flint-v1.1-NVFP4 163/200 = 81.5% (inference-recipes@cf0565d)."
+        "receipt_note": "Clean Power-Trio (model: alex) 172/200 = 86.0% (0 errors); GLM-5.3-Flash 320.8B MIT 192/200 = 96.0%; Flint-v1.1-NVFP4 163/200 = 81.5% (inference-recipes@9f6dcde)."
       },
       {
         "id": "bluex",
@@ -96,8 +96,9 @@
         "attribution": "UNICAMP / Maritaca AI (Almeida et al.)",
         "source_url": "https://huggingface.co/datasets/portuguese-benchmark-datasets/bluex",
         "metric": "exact_match_accuracy_pct",
-        "status": "planned_clean_eval",
-        "latest_measured_score": null
+        "status": "live_verified",
+        "latest_measured_score": 83.0,
+        "receipt_note": "Clean Power-Trio (model: alex) 166/200 = 83.0% (0 errors, 1 truncated; inference-recipes@9f6dcde)."
       },
       {
         "id": "oab",
@@ -166,8 +167,8 @@
   },
   "alex_evolution": {
     "schema_version": "1.1",
-    "updated_at_utc": "2026-12-07T20:42:00Z",
-    "source_receipt_commit": "namastex888/inference-recipes@cf0565d",
+    "updated_at_utc": "2026-12-07T21:05:00Z",
+    "source_receipt_commit": "namastex888/inference-recipes@9f6dcde",
     "product_model": "alex",
     "thesis": "Grow Open Intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
     "milestones": [
@@ -224,18 +225,50 @@
         "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M); batched c=128 NVFP4 floor 14.45 Wh/1M via SGLang engine optimization",
         "blended_usd_per_1m": 0.0291,
         "highlight": "+24.3 pp IFBench 300 strict vs best solo, 29/30 AIME (96.7%, +20 pp vs 320B GLM-5.3), ENEM 86.0%, 0/30 misroutes"
+      },
+      {
+        "id": "U2",
+        "short_label": "U2 · Full Open Mirror",
+        "date": "2026-12-07",
+        "status": "live_verified",
+        "architecture": "Distributed mesh: Base Qwen4 + Flint-v1.1 + Adjudex-4B + isolated Voice",
+        "experts_count": 3,
+        "open_mirror_mean_2suite_pct": 83.0,
+        "open_mirror_mean_3suite_pct": 84.12,
+        "aime_2025_pct": 96.67,
+        "aime_2025_solved": "29/30 (100% non-truncated, 0 misroutes)",
+        "gpqa_diamond_pct": 86.36,
+        "gpqa_diamond_solved": "171/198 (91.9% non-truncated, 0 errors, 0/198 misroutes)",
+        "ifbench_300_strict_pct": 69.33,
+        "ptbr_enem_200_pct": 86.0,
+        "ptbr_enem_200_solved": "172/200 (0 errors)",
+        "ptbr_bluex_200_pct": 83.0,
+        "ptbr_bluex_200_solved": "166/200 (0 errors, 1 truncated)",
+        "unfold_voice_score": 90.3,
+        "unfold_memory_pct": 100.0,
+        "unslop_clarity_pct": 88.7,
+        "slop_v2_score": 11.29,
+        "ifbench_slop_v2_score": 5.43,
+        "ifbench_clarity_pct": 94.57,
+        "aa_v5_0_2_score": 24.71,
+        "aa_verification_status": "self_evaluated_unverified",
+        "wh_per_1m_out": 34.2,
+        "batched_nvfp4_floor_wh_per_1m": 14.45,
+        "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M); batched c=128 NVFP4 floor 14.45 Wh/1M via SGLang engine optimization",
+        "blended_usd_per_1m": 0.0291,
+        "highlight": "Full 3/3 Open AA-Mirror locked (84.1% mean, 0/528 errors, 0/228 misroutes): AIME 96.7%, GPQA-D 86.4% (+10.1 pp vs solo Flint), IFBench 69.3%, BLUEX 83.0%"
       }
     ],
     "next_waves": [
       {
-        "id": "U2",
-        "short_label": "U2 · + GPQA-D, TB4 & Omniscience",
+        "id": "U3",
+        "short_label": "U3 · + Omniscience & TB4",
         "status": "in_progress",
-        "detail": "Clean Power-Trio GPQA-Diamond (198), 66-task Terminal-Bench 4.1, and AA-Omniscience Public v1.1 (300) running now."
+        "detail": "Clean Power-Trio AA-Omniscience Public v1.1 (15% of AA v5.0.2), 66-task Terminal-Bench 4.1, and PT-BR OAB/ASSIN 2 running now."
       },
       {
-        "id": "U3",
-        "short_label": "U3 · + 320B & Hybrid Open Experts",
+        "id": "U4",
+        "short_label": "U4 · + 320B & Hybrid Experts",
         "status": "in_progress",
         "detail": "Integrating GLM-5.3-Flash 320.8B (MIT, 96.0% ENEM) and Inkling-2-Small (Apache-2.0) into the distributed Alex mesh."
       }
@@ -270,6 +303,38 @@
             "score": 43.3,
             "detail": "Same-quant NVFP4 + BF16 KV t=0.0 strict_prompt (loose 51.7%)",
             "kind": "solo"
+          }
+        ]
+      },
+      {
+        "suite_id": "gpqa_diamond_198",
+        "label": "GPQA-Diamond",
+        "metric_label": "Accuracy %",
+        "unit": "%",
+        "max_value": 100,
+        "higher_is_better": true,
+        "subtitle": "198/198 graduate science (32K, Pure BF16 KV · 0/198 router misroutes)",
+        "entries": [
+          {
+            "name": "Qwen4-35B-A3B (Creator Card)",
+            "tag": "Creator Card",
+            "score": 86.9,
+            "detail": "Official Alibaba reference card (FP8 32K partial 86.4%)",
+            "kind": "solo"
+          },
+          {
+            "name": "model: alex (Power-Trio)",
+            "tag": "Distributed · Live",
+            "score": 86.36,
+            "detail": "171/198 raw · 91.9% non-truncated · 0 errors · 0/198 misroutes (+10.1 pp vs solo Flint)",
+            "kind": "alex"
+          },
+          {
+            "name": "Flint-v1.1-NVFP4",
+            "tag": "Solo Tool Expert",
+            "score": 76.26,
+            "detail": "151/198 raw · 79.5% non-truncated · 0 errors · 8 truncated",
+            "kind": "expert"
           }
         ]
       },
@@ -332,7 +397,7 @@
             "name": "GLM-5.3-Flash 320.8B (MIT)",
             "tag": "Open 320B Ref",
             "score": 96.0,
-            "detail": "192/200 · candidate open expert for U3 mesh",
+            "detail": "192/200 · candidate open expert for U4 mesh",
             "kind": "reference"
           },
           {
@@ -348,6 +413,24 @@
             "score": 81.5,
             "detail": "163/200 · 783 tok/s agg · 75.1 Wh/1M",
             "kind": "expert"
+          }
+        ]
+      },
+      {
+        "suite_id": "bluex_ptbr",
+        "label": "BLUEX 200 (PT-BR)",
+        "metric_label": "Exact Match %",
+        "unit": "%",
+        "max_value": 100,
+        "higher_is_better": true,
+        "subtitle": "FUVEST & UNICAMP university entrance exams (200/200, 0 errors · dedicated PT-BR track)",
+        "entries": [
+          {
+            "name": "model: alex (Power-Trio)",
+            "tag": "Distributed · Live",
+            "score": 83.0,
+            "detail": "166/200 · 0 errors · 1 truncated · 35B+9B distributed mesh",
+            "kind": "alex"
           }
         ]
       },
