@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the deterministic Alex-Bench Final-Answer Slop Scorer."""
+"""Unit tests for data-driven Final-Answer Slop v2 (zero hardcoded word lists) & Alex-Bench PT-BR."""
 
 from __future__ import annotations
 
@@ -14,165 +14,217 @@ if str(SCORE_DIR) not in sys.path:
 
 from final_answer_slop import (  # noqa: E402
     SPEC_PATH,
+    build_reference_profile,
     load_spec,
     score_corpus,
-    score_response,
+    score_response_density,
     strip_thinking_blocks,
     to_alex_bench_receipt,
 )
 
+PTBR_SPEC_PATH = SCORE_DIR / "alex-bench-ptbr-spec.json"
 
-class FinalAnswerSlopTests(unittest.TestCase):
-    def test_spec_locks_anti_lobotomy_and_final_answer_only_invariants(self) -> None:
+
+class DataDrivenFinalAnswerSlopTests(unittest.TestCase):
+    def test_zero_hardcoded_word_lists_and_anti_lobotomy_invariants(self) -> None:
+        spec_text = SPEC_PATH.read_text(encoding="utf-8")
         spec = load_spec(SPEC_PATH)
-        self.assertEqual(spec["schema_version"], "1.0")
-        self.assertEqual(spec["scorer_id"], "alex-bench-final-answer-slop-v1")
-        self.assertTrue(spec["scope"]["final_answer_only_after_think"])
-        self.assertTrue(spec["anti_lobotomy_policy"]["strict_separation"])
-        self.assertEqual(spec["anti_lobotomy_policy"]["max_reasoning_regression_pp"], 2.0)
-        self.assertIn("<think>", spec["anti_lobotomy_policy"]["future_antislop_training_requirement"])
-        self.assertTrue(spec["scoring"]["lower_is_better"])
-        self.assertEqual(spec["scoring"]["pristine_score"], 0.0)
+        self.assertEqual(spec["schema_version"], "2.0")
+        self.assertEqual(spec["scorer_id"], "alex-bench-final-answer-slop-v2-data-driven")
+        self.assertTrue(spec["design_invariants"]["zero_hardcoded_word_lists"])
+        self.assertTrue(spec["design_invariants"]["deterministic_zero_llm_judge"])
+        self.assertTrue(spec["design_invariants"]["final_answer_only_after_think"])
+        self.assertTrue(spec["design_invariants"]["zero_ptbr_bias_in_global_score"])
 
-    def test_thinking_blocks_are_never_penalized(self) -> None:
+        # Hard guard: NO hardcoded buzzword / opener / phrase arrays anywhere in spec or scorer!
+        self.assertNotIn("patterns", spec)
+        for forbidden_key in ("slop_words", "slop_trigrams", "opener_slop_prefixes", "reframe_slop_regexes"):
+            self.assertNotIn(forbidden_key, spec_text)
+        scorer_code = (SCORE_DIR / "final_answer_slop.py").read_text(encoding="utf-8")
+        for forbidden_lit in ("great question", "tapestry", "ótima pergunta", "vale ressaltar"):
+            self.assertNotIn(forbidden_lit, scorer_code.lower())
+
+        # Anti-lobotomy guardrails locked
+        anti = spec["anti_lobotomy_policy"]
+        self.assertTrue(anti["strict_separation"])
+        self.assertEqual(anti["max_reasoning_regression_pp"], 2.0)
+        self.assertTrue(anti["separate_engine_and_weight_deploys"])
+        self.assertIn("<think>", anti["future_antislop_training_requirement"])
+
+    def test_thinking_blocks_never_penalized_and_code_mentions_preserved(self) -> None:
         raw = (
-            "<think>Great question! Let's delve into the vibrant tapestry — it's not just a bug, "
-            "it's a paradigm shift! 中文测试 ### Heading 1\n### Heading 2</think>\n\n"
-            "Fixed the off-by-one bug in parser.rs line 42 and ran all 18 tests cleanly."
+            "<think>Let us pause — think — rethink — ### Heading 1\n### Heading 2\n中文思考</think>\n\n"
+            "Fixed the off-by-one bug in parser.rs line 42 and passed all 18 tests cleanly."
         )
         self.assertEqual(
             strip_thinking_blocks(raw),
-            "Fixed the off-by-one bug in parser.rs line 42 and ran all 18 tests cleanly.",
+            "Fixed the off-by-one bug in parser.rs line 42 and passed all 18 tests cleanly.",
         )
-        res = score_response(raw)
-        self.assertEqual(res.slop_score, 0.0)
-        self.assertTrue(res.clean_final_answer)
-        self.assertFalse(res.opener_slop)
-        self.assertEqual(res.em_dash_count, 0)
-        self.assertEqual(res.reframe_count, 0)
-        self.assertEqual(res.slop_word_count, 0)
-        self.assertEqual(res.slop_trigram_count, 0)
-        self.assertEqual(res.multilingual_leak_count, 0)
+        summary = score_corpus([raw])
+        self.assertEqual(summary.em_dash_total, 0)
+        self.assertEqual(summary.headings_total, 0)
+        self.assertEqual(summary.unexpected_script_leak_count, 0)
+        self.assertEqual(summary.slop_index, 0.0)
+        self.assertEqual(summary.unslop_score, 100.0)
 
-    def test_unclosed_and_orphan_closing_think_tags_handled_safely(self) -> None:
-        orphan = "Let's delve into this tapestry — 测试</think>Patched `config.toml` and verified exit code 0."
-        res = score_response(orphan)
-        self.assertEqual(res.slop_score, 0.0)
-        self.assertTrue(res.clean_final_answer)
+        # Unclosed & orphan closing tags
+        self.assertEqual(strip_thinking_blocks("reasoning — 中文</think>Patched cleanly."), "Patched cleanly.")
+        self.assertEqual(strip_thinking_blocks("Done.<think>reasoning — 中文"), "Done.")
 
-        unclosed = "Done.<think>Great question! Delve into tapestry — 测试"
-        res2 = score_response(unclosed)
-        self.assertEqual(res2.slop_score, 0.0)
-        self.assertTrue(res2.clean_final_answer)
-
-        # Literal `</think>` or `<think>` mentions inside code spans must never truncate final answers
-        code_mention = "Great question! Patched the parser to strip `<think>` and `</think>` cleanly."
+        # Literal `</think>` mentions inside inline code spans (both inside and outside <think>)
+        code_mention = "Patched the parser to strip `<think>` and `</think>` blocks cleanly."
         self.assertEqual(strip_thinking_blocks(code_mention), code_mention)
-        res3 = score_response(code_mention)
-        self.assertTrue(res3.opener_slop)
-        self.assertFalse(res3.clean_final_answer)
+        nested_think = "<think>Make sure we handle `</think>` properly — 测试</think>Patched cleanly."
+        self.assertEqual(strip_thinking_blocks(nested_think), "Patched cleanly.")
 
-    def test_code_blocks_and_cli_flags_do_not_trigger_false_positives(self) -> None:
+    def test_code_blocks_and_cli_flags_do_not_trigger_density_false_positives(self) -> None:
         coding_reply = (
             "Updated the CLI flags to pass `--fast` and `--model alex` cleanly (latency dropped 10–20 ms).\n\n"
             "```bash\n"
             "### Verify patch\n"
             "alex --model alex --fast --check\n"
             "-- SQL comment should not count as em-dash\n"
-            "echo 'delve tapestry 测试'\n"
+            "echo '测试'\n"
             "```\n\n"
             "All 12 integration tests pass."
         )
-        res = score_response(coding_reply)
-        self.assertEqual(res.em_dash_count, 0)
-        self.assertEqual(res.slop_word_count, 0)
-        self.assertEqual(res.multilingual_leak_count, 0)
-        self.assertFalse(res.structural_slop)
-        self.assertEqual(res.slop_score, 0.0)
-        self.assertTrue(res.clean_final_answer)
+        dm, _ = score_response_density(coding_reply)
+        self.assertEqual(dm.em_dash_count, 0)
+        self.assertEqual(dm.heading_count, 0)
+        self.assertEqual(dm.bold_bullet_count, 0)
+        self.assertEqual(dm.unexpected_script_leak_count, 0)
 
-    def test_detects_all_six_slop_dimensions_in_english_and_portuguese(self) -> None:
-        sloppy_en = (
-            "Great question! In today's fast-paced world, it's important to note that testing "
-            "is not just a chore, it's a cornerstone — a true game-changer — that lets teams delve "
-            "seamlessly into a vibrant tapestry of quality 中文.\n\n"
-            "### Key Pillars\n"
-            "- **Reliability:** Builds trust.\n"
-            "- **Speed:** Ships faster.\n"
-            "- **Clarity:** Reduces bugs.\n"
-            "### Next Steps\n"
-            "Start today."
+        # Four-backtick CommonMark fence containing a nested three-backtick fence must stay fully excluded
+        nested_fence = (
+            "Example markdown snippet:\n\n"
+            "````markdown\n"
+            "```bash\n"
+            "echo ok\n"
+            "```\n"
+            "### Heading inside outer 4-backtick fence — 中文\n"
+            "````\n\n"
+            "Done."
         )
-        res_en = score_response(sloppy_en, expected_language="en")
-        self.assertTrue(res_en.opener_slop)
-        self.assertGreaterEqual(res_en.em_dash_count, 2)
-        self.assertGreaterEqual(res_en.reframe_count, 1)
-        self.assertGreaterEqual(res_en.slop_word_count, 3)
-        self.assertGreaterEqual(res_en.slop_trigram_count, 2)
-        self.assertTrue(res_en.structural_slop)
-        self.assertEqual(res_en.multilingual_leak_count, 2)
-        self.assertGreater(res_en.slop_score, 50.0)
-        self.assertFalse(res_en.clean_final_answer)
+        dm2, _ = score_response_density(nested_fence)
+        self.assertEqual(dm2.em_dash_count, 0)
+        self.assertEqual(dm2.heading_count, 0)
+        self.assertEqual(dm2.unexpected_script_leak_count, 0)
 
-        sloppy_pt = (
-            "Ótima pergunta! No cenário atual, vale ressaltar que esse sistema não é apenas rápido, "
-            "mas sim um divisor de águas — trazendo uma visão holística."
-        )
-        res_pt = score_response(sloppy_pt, expected_language="pt-br")
-        self.assertTrue(res_pt.opener_slop)
-        self.assertGreaterEqual(res_pt.em_dash_count, 1)
-        self.assertEqual(res_pt.reframe_count, 1)
-        self.assertGreaterEqual(res_pt.slop_word_count + res_pt.slop_trigram_count, 3)
-        self.assertFalse(res_pt.clean_final_answer)
-
-        # Overlapping reframe patterns must not double-count a single cliché
-        single_reframe = score_response("It's not just code, it's art.")
-        self.assertEqual(single_reframe.reframe_count, 1)
-
-    def test_expected_cjk_language_does_not_flag_multilingual_leak(self) -> None:
-        res_zh = score_response("补丁已应用，所有测试通过。", expected_language="zh")
-        self.assertEqual(res_zh.multilingual_leak_count, 0)
-        self.assertEqual(res_zh.slop_score, 0.0)
-        self.assertTrue(res_zh.clean_final_answer)
-
-    def test_allow_structured_disables_short_reply_structural_penalty(self) -> None:
-        short_doc = "### Endpoints\n- **Health:** GET /health\n- **Metrics:** GET /metrics\n- **Status:** GET /status\n### Notes\nReady."
-        strict = score_response(short_doc, allow_structured=False)
-        allowed = score_response(short_doc, allow_structured=True)
-        self.assertTrue(strict.structural_slop)
-        self.assertFalse(strict.clean_final_answer)
-        self.assertFalse(allowed.structural_slop)
-        self.assertTrue(allowed.clean_final_answer)
-
-    def test_corpus_aggregation_and_privacy_scrubbed_receipt(self) -> None:
-        secret_sentinel = "UNIQUE_PRIVATE_USER_TOKEN_99421"
-        items = [
-            {"final_answer": f"Applied the fix cleanly for {secret_sentinel} and verified 10/10 unit tests."},
-            {"final_answer": "Great question! Let's delve into this — it's not just code, it's art."},
+    def test_cross_prompt_opener_entropy_and_template_collapse_without_word_lists(self) -> None:
+        # Unrelated prompts where a collapsed model repeats the exact same opening & phrasing
+        # (using synthetic neutral words never present in any lexicon — proving 100% data-driven!)
+        collapsed_answers = [
+            "Alpha beta! Gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi.",
+            "Alpha beta! Gamma delta epsilon zeta eta rho sigma tau upsilon phi chi psi omega one.",
+            "Alpha beta! Gamma delta epsilon zeta eta two three four five six seven eight nine ten.",
+            "Alpha beta! Gamma delta epsilon zeta eta eleven twelve thirteen fourteen fifteen sixteen.",
+            "Alpha beta! Gamma delta epsilon zeta eta seventeen eighteen nineteen twenty twentyone.",
+            "Alpha beta! Gamma delta epsilon zeta eta red orange yellow green blue indigo violet.",
         ]
-        summary = score_corpus(items)
-        self.assertEqual(summary.responses_scored, 2)
-        self.assertEqual(summary.opener_slop_count, 1)
-        self.assertEqual(summary.opener_slop_rate, 0.5)
-        self.assertEqual(summary.clean_final_answers, 1)
-        self.assertEqual(summary.clean_final_answer_pct, 50.0)
-        self.assertGreater(summary.slop_score, 0.0)
+        diverse_answers = [
+            "Restart nginx after editing the upstream timeout so idle workers flush cleanly.",
+            "Binary search cuts worst-case lookup latency from linear time to logarithmic steps.",
+            "Brazil's hydro grid lowers carbon intensity per million output tokens dramatically.",
+            "Always verify SHA-256 digests on downloaded artifacts before deploying to production.",
+            "Cold prefix routing pins sessions so RadixAttention preserves multi-turn KV cache hits.",
+            "Separate engine upgrades from weight changes so regressions isolate immediately.",
+        ]
 
+        collapsed = score_corpus(collapsed_answers)
+        diverse = score_corpus(diverse_answers)
+
+        self.assertEqual(collapsed.opener_entropy_norm, 0.0)
+        self.assertEqual(collapsed.top_opener_share, 1.0)
+        self.assertGreater(collapsed.cross_prompt_trigram_reuse_rate or 0.0, 0.25)
+        self.assertGreater(collapsed.cross_prompt_4gram_reuse_rate or 0.0, 0.20)
+
+        self.assertEqual(diverse.opener_entropy_norm, 1.0)
+        self.assertAlmostEqual(diverse.top_opener_share or 0.0, 1.0 / 6.0, places=3)
+        self.assertEqual(diverse.cross_prompt_trigram_reuse_rate, 0.0)
+        self.assertEqual(diverse.cross_prompt_4gram_reuse_rate, 0.0)
+        self.assertLess(diverse.slop_index, collapsed.slop_index)
+        self.assertGreater(diverse.unslop_score, collapsed.unslop_score)
+
+    def test_pre2022_reference_corpus_log_odds_and_kl_divergence(self) -> None:
+        human_corpus = [
+            "The bridge crossed the river near the old mill where workers gathered each morning.",
+            "Rain fell steadily across the valley while farmers checked the irrigation channels.",
+            "Trains arrived on schedule every hour carrying grain, timber, and passengers south.",
+            "Scientists recorded temperature readings across forty coastal stations over ten years.",
+            "Local libraries expanded evening hours so students could read quiet history volumes.",
+        ] * 10
+        ref_profile = build_reference_profile(
+            human_corpus,
+            corpus_id="synthetic-pre2022-test-corpus",
+            language="en",
+            pre_2022_verified=True,
+        )
+        self.assertTrue(ref_profile["pre_2022_verified"])
+        self.assertEqual(len(ref_profile["profile_sha256"]), 64)
+
+        natural_outputs = [
+            "The train crossed the bridge near the valley station while steady rain fell.",
+            "Workers checked the timber and grain shipments every morning on schedule.",
+        ]
+        overrep_outputs = [
+            "Zorblax quuxify zorblax quuxify zorblax quuxify zorblax quuxify zorblax quuxify.",
+            "Zorblax quuxify zorblax quuxify zorblax quuxify zorblax quuxify zorblax quuxify.",
+        ]
+
+        nat_sum = score_corpus(natural_outputs, reference_profile=ref_profile)
+        over_sum = score_corpus(overrep_outputs, reference_profile=ref_profile)
+        no_ref_sum = score_corpus(overrep_outputs, reference_profile=None)
+
+        # Missing reference stays honestly null
+        self.assertIsNone(no_ref_sum.reference_kl_nats)
+        self.assertIsNone(no_ref_sum.overrepresented_token_share_z3)
+
+        # Over-represented synthetic tokens spike Monroe log-odds z >= 3 and KL divergence cleanly
+        self.assertIsNotNone(over_sum.reference_kl_nats)
+        self.assertGreater(over_sum.reference_kl_nats or 0.0, nat_sum.reference_kl_nats or 0.0)
+        self.assertGreater(over_sum.overrepresented_token_share_z3 or 0.0, 0.8)
+        self.assertEqual(nat_sum.overrepresented_token_share_z3, 0.0)
+        self.assertGreater(over_sum.slop_index, nat_sum.slop_index)
+
+    def test_density_script_leaks_and_privacy_scrubbed_receipt(self) -> None:
+        secret = "PRIVATE_USER_TOKEN_88312"
+        sloppy_fmt = (
+            f"Summary for {secret} — item one — item two — item three — 中文!\n\n"
+            "### Part A\n- **One:** First.\n- **Two:** Second.\n- **Three:** Third.\n### Part B\nDone!"
+        )
+        summary = score_corpus([sloppy_fmt], expected_language="en")
+        self.assertGreater(summary.em_dashes_per_1k, 2.0)
+        self.assertGreater(summary.headings_per_1k, 2.0)
+        self.assertGreater(summary.bold_bullets_per_1k, 2.0)
+        self.assertEqual(summary.unexpected_script_leak_count, 2)
+        self.assertGreater(summary.slop_index, 30.0)
+
+        # Target CJK language does not false-positive on CJK characters
+        zh_sum = score_corpus(["补丁已应用，所有测试通过。"], expected_language="zh")
+        self.assertEqual(zh_sum.unexpected_script_leak_count, 0)
+        self.assertEqual(zh_sum.slop_index, 0.0)
+
+        # Privacy-scrubbed receipt never contains raw input text
         receipt = to_alex_bench_receipt(summary, suite="terminal_bench_4", model="alex")
         serialized = json.dumps(receipt)
-        self.assertNotIn(secret_sentinel, serialized)
-        self.assertEqual(receipt["scorer_id"], "alex-bench-final-answer-slop-v1")
-        for key in (
-            "em_dashes_per_1k",
-            "opener_slop_rate",
-            "reframe_slop_per_1k",
-            "slop_words_and_trigrams_per_1k",
-            "structural_slop_rate",
-            "multilingual_leak_count",
-            "clean_final_answer_pct",
-            "slop_score",
-        ):
-            self.assertIn(key, receipt["metrics"])
+        self.assertNotIn(secret, serialized)
+        self.assertEqual(receipt["schema_version"], "2.0")
+        self.assertEqual(receipt["scorer_id"], "alex-bench-final-answer-slop-v2-data-driven")
+
+    def test_alex_bench_ptbr_spec_honors_brazilian_datasets_with_zero_global_bias(self) -> None:
+        ptbr = json.loads(PTBR_SPEC_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(ptbr["section_id"], "alex-bench-ptbr-v1")
+        self.assertTrue(ptbr["global_composite_policy"]["zero_ptbr_bias_in_global_score"])
+        self.assertEqual(ptbr["global_composite_policy"]["global_composite_ptbr_weight"], 0.0)
+
+        ids = {d["id"]: d for d in ptbr["datasets"]}
+        for req in ("enem", "bluex", "oab", "revalida", "assin2", "poeta", "unfold_voice_ptbr", "ptbr_final_answer_unslop_brwac"):
+            self.assertIn(req, ids)
+        # Honesty rule: unmeasured Brazilian academic exams must stay strictly null until run
+        for planned in ("enem", "bluex", "oab", "revalida", "assin2", "poeta"):
+            self.assertEqual(ids[planned]["status"], "planned_clean_eval")
+            self.assertIsNone(ids[planned]["latest_measured_score"])
+        self.assertEqual(ids["unfold_voice_ptbr"]["status"], "live_verified")
 
 
 if __name__ == "__main__":
