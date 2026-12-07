@@ -136,26 +136,29 @@ def classify_intent_heuristic(
 
     if has_image:
         proposed = "alex-vision"
-        gain = 0.08  # Modality capability jump justifies cache recompute
+        gain_tokens = None  # Modality capability jump justifies cache recompute
         conf = 0.99
     elif CYBER_RE.search(latest_user):
         proposed = "alex-cyber-blue"
-        gain = 0.0025
+        gain_tokens = 12_000
         conf = 0.85
     elif CODE_RE.search(latest_user):
         proposed = "alex-code"
-        gain = 0.0020
+        gain_tokens = 10_000
         conf = 0.85
     elif TRANSLATE_RE.search(latest_user):
         proposed = "alex-translate"
-        gain = 0.0012
+        gain_tokens = 8_000
         conf = 0.82
     else:
         proposed = "alex-eco"
-        gain = 0.0010
+        gain_tokens = 6_000
         conf = 0.78
 
     p = pricing_by_id.get(proposed, pricing_by_id["alex-eco"])
+    # Scale soft specialist gains in prefill-equivalent tokens so Thesis 1 hysteresis remains
+    # invariant as compute prices drop (e.g., $0.15/1M -> $0.03/1M at-cost launch).
+    gain = 0.08 if gain_tokens is None else (gain_tokens / 1_000_000.0) * p.input_usd_per_1m
     return CandidateDecision(
         proposed_model=proposed,
         confidence=conf,

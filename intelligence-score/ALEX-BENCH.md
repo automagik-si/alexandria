@@ -1,6 +1,6 @@
 # Alex-Bench — 3-Pillar Open Intelligence Benchmark
 
-- **Updated (UTC):** `2026-12-06T15:38:53.442355+00:00`
+- **Updated (UTC):** `2026-12-07T02:13:33.641684+00:00`
 - **Canonical Feed:** [`alex-bench.json`](alex-bench.json)
 - **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.
 - **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.
@@ -34,7 +34,7 @@
 | Claude Sonnet 5.5 (xhigh) | Anthropic | Closed | **50.0** | — | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
 | Claude Haiku 5.5 (xhigh) | Anthropic | Closed | **35.0** | — | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
 | DeepSeek V4.1 Flash (high) | DeepSeek | Open | **29.0** | ~230 tok/s | $0.3 / $1.2 | **$0.525** | AA + Official *(unverified by Alexandria)* |
-| **Qwen/Qwen4-35B-A3B (Alex Open Weight)** | Alexandria / Automagik (Alibaba Apache-2.0 weights) | Apache 2.0 | **25.0** | 391–568 tok/s solo (1x RTX 5090) · 4,681 tok/s cluster | $0.156 / $0.126 | **$0.148** | **Alexandria Verified ✓** |
+| **Qwen/Qwen4-35B-A3B (Alex Open Weight)** | Alexandria / Automagik (Alibaba Apache-2.0 weights) | Apache 2.0 | **25.0** | 391–568 tok/s solo (1x RTX 5090) · 4,681 tok/s cluster | $0.0232 / $0.0466 | **$0.0291** | **Alexandria Verified ✓** |
 | GPT-6 Luna (xhigh) | OpenAI | Closed | **23.0** | ~119 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
 | GPT-6 Luna (high) | OpenAI | Closed | **21.0** | ~112–127 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
 | Qwen3.8-27B | Alibaba / Qwen | Apache 2.0 | **20.0** | — | — | — | AA + Official *(unverified by Alexandria)* |

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-06",
   "brand": {
     "movement": "we unfold",
     "movement_principle": "Open Intelligence",
@@ -59,8 +59,11 @@
   "economics": {
     "currency": "USD",
     "internal_unit": "pico_usd_per_token",
-    "target_utilization": 0.50,
-    "fair_margin_rate": 0.15,
+    "pricing_phase": "launch_at_cost",
+    "use_market_floor_rent": true,
+    "target_utilization": 1.0,
+    "fair_margin_rate": 0.0,
+    "steady_state_fair_margin_cap": 0.15,
     "fair_margin_split": {
       "infrastructure_reserve_rate": 0.10,
       "reserve_cap_months_runway": 6,
@@ -71,13 +74,14 @@
       "user_price_cut_share_before_reserve_full": 0.50,
       "reserve_share_before_reserve_full": 0.50,
       "user_price_cut_share_when_reserve_full": 1.00,
-      "note": "Applied strictly to our own measured cost reductions, never pegged to competitor pricing."
+      "note": "Applied strictly to our own measured cost reductions, never pegged to competitor pricing. Launch phase runs at raw GPU compute floor (0% launch margin) so switching is effortless; steady-state fair-margin cap remains 15% with 30-day advance notice."
     },
     "tax_policy": {
-      "mode": "por_dentro_gross_up",
-      "formula": "gross = net / (1 - tax_rate)",
-      "default_tax_rate": 0.15,
-      "note": "Brazilian ISS / PIS / COFINS gross-up model; override via ALEX_TAX_RATE after accountant confirmation."
+      "mode": "itemized_at_checkout",
+      "formula": "list_price_before_checkout_taxes; optional por_dentro gross = net / (1 - tax_rate)",
+      "default_tax_rate": 0.0,
+      "brazil_international_card_iof_rate": 0.0638,
+      "note": "Published token list prices are pure at-cost compute before payment-time taxes. Applicable taxes and international payment fees (including Brazil 6.38% IOF on international credit cards) are itemized transparently at checkout when payment is implemented."
     },
     "cache_read_input_discount_ratio": 0.10,
     "free_tier_accounting": "marginal_energy_and_carbon_only",
@@ -184,10 +188,11 @@
         "total_params_b": 35.0
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "dynamic_routed_pass_through",
-        "note": "Billed transparently at the exact cost+margin+carbon+tax rate of the downstream Alex tier actually selected per request; table shows alex-eco baseline."
+        "note": "Billed transparently at the exact at-cost launch rate of the downstream Alex tier actually selected per request (applicable taxes and Brazil 6.38% international card IOF itemized at payment checkout); table shows alex-eco baseline."
       },
       "limits": {
         "max_input_tokens": 131072,
@@ -252,9 +257,9 @@
         "total_params_b": 35.0
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "burst_recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "token_cost_plus_fair_economics"
       },
       "limits": {
@@ -427,8 +432,9 @@
         "promotion_rule": "Must beat baseline Qwen4-35B-A3B on BOTH human-naturalness score AND speed_sla."
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "token_cost_plus_fair_economics"
       },
       "limits": {
@@ -471,8 +477,9 @@
         ]
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "token_cost_plus_fair_economics"
       },
       "limits": {
@@ -510,8 +517,9 @@
         ]
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "token_cost_plus_fair_economics"
       },
       "limits": {
@@ -555,8 +563,9 @@
         ]
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "token_cost_plus_fair_economics"
       },
       "limits": {
@@ -606,8 +615,9 @@
         ]
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "token_cost_plus_fair_economics"
       },
       "limits": {
@@ -648,8 +658,9 @@
         "promotion_rule": "Must beat baseline Qwen4-35B-A3B on verified RLVR financial/SLA reward AND pass speed_sla with zero privacy or downtime violations."
       },
       "economics_ref": {
-        "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
-        "operating_concurrency": "64",
+        "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+        "fallback_recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+        "operating_concurrency": "128",
         "billing_mode": "token_cost_plus_fair_economics"
       },
       "limits": {

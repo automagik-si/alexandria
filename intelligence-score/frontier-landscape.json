@@ -14,9 +14,9 @@
       "alex_solo_peak_tok_s": 568,
       "comparator_median_tok_s": 119,
       "solo_speed_ratio": 4.77,
-      "alex_blended_usd_per_1m": 0.1485,
+      "alex_blended_usd_per_1m": 0.0291,
       "comparator_blended_usd_per_1m": 0.2,
-      "cost_savings_pct": 25.75
+      "cost_savings_pct": 85.45
     },
     "vs_gpt_6_luna_high": {
       "alex_aa_index": 25.0,
@@ -25,9 +25,9 @@
       "alex_solo_peak_tok_s": 568,
       "comparator_median_tok_s": 119,
       "solo_speed_ratio": 4.77,
-      "alex_blended_usd_per_1m": 0.1485,
+      "alex_blended_usd_per_1m": 0.0291,
       "comparator_blended_usd_per_1m": 0.2,
-      "cost_savings_pct": 25.75
+      "cost_savings_pct": 85.45
     }
   },
   "models": [
@@ -199,11 +199,11 @@
       "aa_score_note": "Xhigh on AA v5.0.2 (beats GPT-6 Luna xhigh 23 & high 21) · Plus Alexandria-verified 3/3 Alex-Bench 52.97/100 (Realism Mark 41.6 #1 on 1x RTX 5090, Unfold 92.3, AIME 2025 32K 83.3%)",
       "speed_tok_s": "391–568 tok/s solo (1x RTX 5090) · 4,681 tok/s cluster",
       "pricing_usd_per_1m": {
-        "input": 0.1561,
-        "output": 0.1255,
-        "blended_3_to_1": 0.1485,
-        "cache_read": 0.0156,
-        "notes": "Fair Economics paid tier (`alex-eco` / `alex`); $0.00 on `alex-free` idle capacity; self-hostable on 1x GPU."
+        "input": 0.0232,
+        "output": 0.0466,
+        "blended_3_to_1": 0.0291,
+        "cache_read": 0.0023,
+        "notes": "At-cost launch floor (`alex-eco` / `alex`, 0% launch margin on measured RTX PRO 6000 96GB $0.89/h compute floor; applicable taxes & Brazil 6.38% international card IOF itemized transparently at payment checkout); $0.00 on `alex-free` spare capacity; self-hostable on 1x GPU."
       },
       "verification_status": "alexandria_verified",
       "alexandria_audit_status": "verified_3_of_3_pillars_plus_open_aa_mirror",
@@ -218,7 +218,7 @@
       "tier": "fast_mid",
       "effort": "xhigh",
       "aa_intelligence_index_v5_0_2": 23.0,
-      "aa_score_note": "Xhigh: 23 on AA v5.0.2 (~119 tok/s median; Alex scores +2 pts higher at 26% lower cost and up to 4.8x solo speed)",
+      "aa_score_note": "Xhigh: 23 on AA v5.0.2 (~119 tok/s median; Alex scores +2 pts higher at 85% lower at-cost launch price and up to 4.8x solo speed)",
       "effort_variants": {
         "xhigh": 23.0,
         "high": 21.0,
