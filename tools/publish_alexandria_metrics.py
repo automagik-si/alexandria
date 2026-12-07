@@ -116,7 +116,7 @@ def js_stringify(value: Any) -> str:
         for key in value:
             if not isinstance(key, str):
                 raise TypeError(f"JSON object keys must be str, got {type(key).__name__}")
-            if key.isdigit() and (key == "0" or not key.startswith("0")) and int(key) < 4294967295:
+            if key.isascii() and key.isdigit() and (key == "0" or not key.startswith("0")) and int(key) < 4294967295:
                 int_keys.append((int(key), key))
             else:
                 str_keys.append(key)

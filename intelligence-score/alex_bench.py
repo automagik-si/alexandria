@@ -37,6 +37,7 @@ DEFAULT_FRONTIER_LANDSCAPE = REPO_ROOT / "intelligence-score" / "frontier-landsc
 DEFAULT_QUANT_BENCHMARKS = REPO_ROOT / "intelligence-score" / "quant_benchmarks.json"
 DEFAULT_SLOP_SPEC = REPO_ROOT / "intelligence-score" / "final-answer-slop-spec.json"
 DEFAULT_PTBR_SPEC = REPO_ROOT / "intelligence-score" / "alex-bench-ptbr-spec.json"
+DEFAULT_EVOLUTION_SPEC = REPO_ROOT / "intelligence-score" / "alex-evolution.json"
 DEFAULT_OUT_JSON = REPO_ROOT / "intelligence-score" / "alex-bench.json"
 DEFAULT_OUT_MD = REPO_ROOT / "intelligence-score" / "ALEX-BENCH.md"
 USER_AGENT = "alexandria-alex-bench/2.0 (+https://github.com/automagik-si/alexandria)"
@@ -368,6 +369,20 @@ def build_alex_bench(
         "alex_bench_ptbr": (
             json.loads(DEFAULT_PTBR_SPEC.read_text(encoding="utf-8"))
             if DEFAULT_PTBR_SPEC.is_file()
+            else None
+        ),
+        "alex_evolution": (
+            {
+                k: v
+                for k, v in json.loads(DEFAULT_EVOLUTION_SPEC.read_text(encoding="utf-8")).items()
+                if k != "aa_v502_self_eval"
+            }
+            if DEFAULT_EVOLUTION_SPEC.is_file()
+            else None
+        ),
+        "aa_v502_self_eval": (
+            json.loads(DEFAULT_EVOLUTION_SPEC.read_text(encoding="utf-8")).get("aa_v502_self_eval")
+            if DEFAULT_EVOLUTION_SPEC.is_file()
             else None
         ),
         "pillars": {

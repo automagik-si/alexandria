@@ -356,6 +356,14 @@
       "path": "intelligence-score/alex-bench-ptbr-spec.json",
       "status": "active_spec",
       "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/alex-evolution@1",
+      "area": "intelligence-score",
+      "title": "Alex Evolution — Chronological Multi-Model Intelligence Climb, Alex Rankings & Self-Evaluated AA v5.0.2 Tracker",
+      "path": "intelligence-score/alex-evolution.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }
