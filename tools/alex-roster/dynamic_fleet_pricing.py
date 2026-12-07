@@ -37,9 +37,23 @@ PAYMENT_RAIL_IOF_RATES: dict[str, float] = {
     "credit_card_intl_br": BRAZIL_INTL_CARD_IOF_RATE,
 }
 
+_RATCHET_PRIORITY: dict[str, int] = {
+    "ceiling_clamped": 4,
+    "drop_immediate": 3,
+    "spike_smoothed": 2,
+    "cold_init": 1,
+    "hold_deadband": 0,
+}
+
 
 class FleetPricingError(ValueError):
     """Raised when fleet telemetry inputs violate safety or honesty bounds."""
+
+
+def _require_finite(name: str, value: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+        raise FleetPricingError(f"Non-finite numeric value for {name}: {value!r}")
+    return float(value)
 
 
 @dataclass(frozen=True)
@@ -56,15 +70,27 @@ class ActiveFleetNode:
     pue_overhead: float = 1.15
     healthy: bool = True
 
-    def effective_hourly_usd(self) -> float:
-        if self.hourly_rent_usd < 0 or self.avg_watts < 0 or self.kwh_rate_usd < 0:
+    def __post_init__(self) -> None:
+        rent = _require_finite("hourly_rent_usd", self.hourly_rent_usd)
+        watts = _require_finite("avg_watts", self.avg_watts)
+        kwh = _require_finite("kwh_rate_usd", self.kwh_rate_usd)
+        pue = _require_finite("pue_overhead", self.pue_overhead)
+        pre = _require_finite("measured_prefill_tps", self.measured_prefill_tps)
+        dec = _require_finite("measured_decode_tps", self.measured_decode_tps)
+        if rent < 0 or watts < 0 or kwh < 0:
             raise FleetPricingError(f"Negative cost or power telemetry on node {self.node_id!r}")
+        if pue < 1.0:
+            raise FleetPricingError(f"pue_overhead must be >= 1.0 on node {self.node_id!r}, got {pue}")
+        if pre < 0 or dec < 0:
+            raise FleetPricingError(f"Negative throughput telemetry on node {self.node_id!r}")
+        if self.ownership not in ("rented_cloud", "owned_self_hosted", "community_contributor"):
+            raise FleetPricingError(f"Unsupported ownership class {self.ownership!r} on node {self.node_id!r}")
+
+    def effective_hourly_usd(self) -> float:
         if self.ownership == "rented_cloud":
             return float(self.hourly_rent_usd)
-        if self.ownership in ("owned_self_hosted", "community_contributor"):
-            power_usd_hr = (self.avg_watts * self.pue_overhead / 1000.0) * self.kwh_rate_usd
-            return float(self.hourly_rent_usd) + power_usd_hr
-        raise FleetPricingError(f"Unsupported ownership class {self.ownership!r} on node {self.node_id!r}")
+        power_usd_hr = (self.avg_watts * self.pue_overhead / 1000.0) * self.kwh_rate_usd
+        return float(self.hourly_rent_usd) + power_usd_hr
 
 
 @dataclass(frozen=True)
@@ -77,6 +103,31 @@ class DynamicRatchetPolicy:
     max_ceiling_input_usd_per_1m: float = 0.12
     max_ceiling_output_usd_per_1m: float = 0.45
     min_floor_usd_per_1m: float = 0.001  # guard against divide-by-zero / negative noise
+
+    def __post_init__(self) -> None:
+        margin = _require_finite("global_margin_rate", self.global_margin_rate)
+        util = _require_finite("target_utilization", self.target_utilization)
+        cache_r = _require_finite("cache_read_discount_ratio", self.cache_read_discount_ratio)
+        drop_pct = _require_finite("drop_trigger_pct", self.drop_trigger_pct)
+        alpha = _require_finite("spike_ema_alpha", self.spike_ema_alpha)
+        ceil_in = _require_finite("max_ceiling_input_usd_per_1m", self.max_ceiling_input_usd_per_1m)
+        ceil_out = _require_finite("max_ceiling_output_usd_per_1m", self.max_ceiling_output_usd_per_1m)
+        floor = _require_finite("min_floor_usd_per_1m", self.min_floor_usd_per_1m)
+
+        if not (0.0 <= margin <= 0.15):
+            raise FleetPricingError(f"global_margin_rate {margin} exceeds Open Books 15% cap")
+        if not (0.0 < util <= 1.0):
+            raise FleetPricingError(f"target_utilization out of bounds: {util}")
+        if not (0.0 <= cache_r <= 1.0):
+            raise FleetPricingError(f"cache_read_discount_ratio out of bounds: {cache_r}")
+        if not (0.0 <= drop_pct < 1.0):
+            raise FleetPricingError(f"drop_trigger_pct out of bounds: {drop_pct}")
+        if not (0.0 < alpha <= 1.0):
+            raise FleetPricingError(f"spike_ema_alpha out of bounds (must be in (0, 1]): {alpha}")
+        if floor <= 0.0:
+            raise FleetPricingError(f"min_floor_usd_per_1m must be > 0: {floor}")
+        if ceil_in < floor or ceil_out < floor:
+            raise FleetPricingError("Safety ceilings must be >= min_floor_usd_per_1m")
 
 
 @dataclass(frozen=True)
@@ -112,9 +163,10 @@ class PoolLivePricing:
 
 
 def _to_pico_per_token(usd_per_1m: float) -> int:
-    if not math.isfinite(usd_per_1m) or usd_per_1m < 0:
-        raise FleetPricingError(f"Invalid usd_per_1m value: {usd_per_1m}")
-    return int(round(usd_per_1m * 1_000_000.0))
+    val = _require_finite("usd_per_1m", usd_per_1m)
+    if val < 0:
+        raise FleetPricingError(f"Negative usd_per_1m value: {val}")
+    return int(round(val * 1_000_000.0))
 
 
 def apply_asymmetric_ratchet(
@@ -124,39 +176,45 @@ def apply_asymmetric_ratchet(
     ceiling_usd_per_1m: float,
     policy: DynamicRatchetPolicy,
 ) -> tuple[float, str]:
-    """Apply asymmetric fair governance: immediate drops on efficiency gains, smoothed & capped spikes."""
-    if not (0.0 < policy.target_utilization <= 1.0):
-        raise FleetPricingError(f"target_utilization out of bounds: {policy.target_utilization}")
-    if not (0.0 <= policy.global_margin_rate <= 0.15):
-        raise FleetPricingError(
-            f"global_margin_rate {policy.global_margin_rate} exceeds Open Books 15% cap"
-        )
+    """Apply asymmetric fair governance: immediate drops on efficiency gains, smoothed & capped spikes.
 
-    target = (observed_raw_usd_per_1m / policy.target_utilization) * (1.0 + policy.global_margin_rate)
+    Hard ceiling invariant holds across ALL branches (including tightened ceilings when prev > ceiling).
+    """
+    obs = _require_finite("observed_raw_usd_per_1m", observed_raw_usd_per_1m)
+    if obs < 0:
+        raise FleetPricingError(f"Negative observed_raw_usd_per_1m: {obs}")
+    ceil = _require_finite("ceiling_usd_per_1m", ceiling_usd_per_1m)
+    if ceil < policy.min_floor_usd_per_1m:
+        raise FleetPricingError(f"ceiling_usd_per_1m {ceil} < min_floor {policy.min_floor_usd_per_1m}")
+
+    target = (obs / policy.target_utilization) * (1.0 + policy.global_margin_rate)
     target = max(policy.min_floor_usd_per_1m, target)
 
     if previous_published_usd_per_1m is None:
-        if target > ceiling_usd_per_1m:
-            return ceiling_usd_per_1m, "ceiling_clamped"
+        if target >= ceil:
+            return ceil, "ceiling_clamped"
         return target, "cold_init"
 
-    prev = max(policy.min_floor_usd_per_1m, float(previous_published_usd_per_1m))
+    prev_raw = _require_finite("previous_published_usd_per_1m", previous_published_usd_per_1m)
+    if prev_raw < 0:
+        raise FleetPricingError(f"Negative previous_published_usd_per_1m: {prev_raw}")
+    prev = max(policy.min_floor_usd_per_1m, prev_raw)
+
     if target < prev:
         rel_drop = (prev - target) / prev
-        if rel_drop >= policy.drop_trigger_pct:
-            return target, "drop_immediate"
-        return prev, "hold_deadband"
-
-    if target > prev:
+        candidate, action = (target, "drop_immediate") if rel_drop >= policy.drop_trigger_pct else (prev, "hold_deadband")
+    elif target > prev:
         smoothed = policy.spike_ema_alpha * target + (1.0 - policy.spike_ema_alpha) * prev
-        if smoothed >= ceiling_usd_per_1m:
-            return ceiling_usd_per_1m, "ceiling_clamped"
         rel_rise = (smoothed - prev) / prev
-        if rel_rise < policy.drop_trigger_pct:
-            return prev, "hold_deadband"
-        return smoothed, "spike_smoothed"
+        candidate, action = (
+            (smoothed, "spike_smoothed") if rel_rise >= policy.drop_trigger_pct else (prev, "hold_deadband")
+        )
+    else:
+        candidate, action = prev, "hold_deadband"
 
-    return prev, "hold_deadband"
+    if candidate >= ceil:
+        return ceil, "ceiling_clamped"
+    return candidate, action
 
 
 def compute_pool_live_pricing(
@@ -210,7 +268,7 @@ def compute_pool_live_pricing(
     out_pico = _to_pico_per_token(pub_out)
     blended = round((3.0 * (in_pico * 1e-6) + (out_pico * 1e-6)) / 4.0, 4)
 
-    action = act_out if act_out != "hold_deadband" else act_in
+    action = act_in if _RATCHET_PRIORITY[act_in] > _RATCHET_PRIORITY[act_out] else act_out
     ver_payload = json.dumps(
         {
             "pool": pool,
@@ -250,19 +308,22 @@ def compute_checkout_total(
     local_tax_rate: float = 0.0,
 ) -> dict[str, Any]:
     """Itemize payment-rail fees (e.g., Brazil 6.38% IOF on international cards) transparently at checkout."""
-    if subtotal_usd < 0 or not math.isfinite(subtotal_usd):
-        raise FleetPricingError(f"Invalid subtotal_usd: {subtotal_usd}")
+    sub = _require_finite("subtotal_usd", subtotal_usd)
+    if sub < 0:
+        raise FleetPricingError(f"Negative subtotal_usd: {sub}")
     if payment_rail not in PAYMENT_RAIL_IOF_RATES:
         raise FleetPricingError(
             f"Unsupported payment_rail {payment_rail!r}; choose from {sorted(PAYMENT_RAIL_IOF_RATES)}"
         )
-    if not (0.0 <= local_tax_rate < 0.90):
-        raise FleetPricingError(f"local_tax_rate out of bounds: {local_tax_rate}")
+    tax = _require_finite("local_tax_rate", local_tax_rate)
+    if not (0.0 <= tax < 0.90):
+        raise FleetPricingError(f"local_tax_rate out of bounds: {tax}")
 
     iof_rate = PAYMENT_RAIL_IOF_RATES[payment_rail]
-    iof_usd = round(subtotal_usd * iof_rate, 6)
-    local_tax_usd = round(subtotal_usd * local_tax_rate, 6)
-    total_usd = round(subtotal_usd + iof_usd + local_tax_usd, 6)
+    subtotal_pico = int(round(sub * PICO_PER_USD))
+    iof_pico = int(round(subtotal_pico * iof_rate))
+    local_tax_pico = int(round(subtotal_pico * tax))
+    total_pico = subtotal_pico + iof_pico + local_tax_pico
 
     disclosure = (
         f"Includes {iof_rate * 100:.2f}% Brazil IOF for international credit card rail (itemized at checkout, 0% on PIX)."
@@ -271,12 +332,16 @@ def compute_checkout_total(
     )
     return {
         "payment_rail": payment_rail,
-        "subtotal_usd": round(subtotal_usd, 6),
+        "subtotal_pico_usd": subtotal_pico,
+        "iof_pico_usd": iof_pico,
+        "local_tax_pico_usd": local_tax_pico,
+        "total_pico_usd": total_pico,
+        "subtotal_usd": round(subtotal_pico / PICO_PER_USD, 6),
         "iof_rate": iof_rate,
-        "iof_usd": iof_usd,
-        "local_tax_rate": local_tax_rate,
-        "local_tax_usd": local_tax_usd,
-        "total_usd": total_usd,
+        "iof_usd": round(iof_pico / PICO_PER_USD, 6),
+        "local_tax_rate": tax,
+        "local_tax_usd": round(local_tax_pico / PICO_PER_USD, 6),
+        "total_usd": round(total_pico / PICO_PER_USD, 6),
         "disclosure": disclosure,
     }
 

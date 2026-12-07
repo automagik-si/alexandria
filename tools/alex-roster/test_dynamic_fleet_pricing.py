@@ -165,6 +165,98 @@ class DynamicFleetPricingTests(unittest.TestCase):
         contract = json.loads((ROSTER_DIR / "pricing-feed-contract.json").read_text(encoding="utf-8"))
         self.assertEqual(contract["governance_invariants"]["payment_rail_iof_rates"]["credit_card_intl_br"], 0.0638)
 
+    def test_ceiling_clamps_downward_and_deadband_branches_and_rejects_nonfinite_telemetry(self) -> None:
+        from dynamic_fleet_pricing import apply_asymmetric_ratchet
+
+        pol = DynamicRatchetPolicy(max_ceiling_input_usd_per_1m=0.05, max_ceiling_output_usd_per_1m=0.08)
+        # Tightened ceiling below prev: downward drop (0.10 -> 0.09) MUST still clamp to 0.08!
+        val_drop, act_drop = apply_asymmetric_ratchet(
+            observed_raw_usd_per_1m=0.09,
+            previous_published_usd_per_1m=0.10,
+            ceiling_usd_per_1m=0.08,
+            policy=pol,
+        )
+        self.assertEqual(val_drop, 0.08)
+        self.assertEqual(act_drop, "ceiling_clamped")
+
+        # Deadband hold above tightened ceiling MUST still clamp to 0.08!
+        val_hold, act_hold = apply_asymmetric_ratchet(
+            observed_raw_usd_per_1m=0.099,
+            previous_published_usd_per_1m=0.10,
+            ceiling_usd_per_1m=0.08,
+            policy=pol,
+        )
+        self.assertEqual(val_hold, 0.08)
+        self.assertEqual(act_hold, "ceiling_clamped")
+
+        # Non-finite & negative PUE telemetry MUST fail closed
+        for bad_kwargs in (
+            {"pue_overhead": -1.5, "ownership": "owned_self_hosted"},
+            {"pue_overhead": 0.9, "ownership": "owned_self_hosted"},
+            {"measured_prefill_tps": float("inf")},
+            {"measured_decode_tps": float("nan")},
+            {"hourly_rent_usd": float("nan")},
+        ):
+            base = dict(
+                node_id="bad",
+                pool="alex-eco",
+                ownership="rented_cloud",
+                gpu_sku="rtx-5090-32gb",
+                hourly_rent_usd=0.5,
+                avg_watts=300.0,
+                measured_prefill_tps=5000.0,
+                measured_decode_tps=1200.0,
+            )
+            base.update(bad_kwargs)
+            with self.assertRaises(FleetPricingError):
+                ActiveFleetNode(**base)  # type: ignore[arg-type]
+
+        # Non-finite previous_published & out-of-range policy bounds MUST fail closed
+        with self.assertRaises(FleetPricingError):
+            apply_asymmetric_ratchet(
+                observed_raw_usd_per_1m=0.03,
+                previous_published_usd_per_1m=float("nan"),
+                ceiling_usd_per_1m=0.08,
+                policy=pol,
+            )
+        for bad_pol in (
+            {"spike_ema_alpha": 2.5},
+            {"spike_ema_alpha": 0.0},
+            {"global_margin_rate": 0.50},
+            {"drop_trigger_pct": 1.0},
+            {"cache_read_discount_ratio": 1.5},
+        ):
+            with self.assertRaises(FleetPricingError):
+                DynamicRatchetPolicy(**bad_pol)  # type: ignore[arg-type]
+
+        # Input ceiling_clamped MUST NOT be masked by output drop_immediate
+        node = ActiveFleetNode(
+            node_id="in-ceil",
+            pool="alex-eco",
+            ownership="rented_cloud",
+            gpu_sku="rtx-5090-32gb",
+            hourly_rent_usd=1.0,
+            avg_watts=300.0,
+            measured_prefill_tps=1000.0,  # raw_in = $0.2778 > 0.05 ceiling
+            measured_decode_tps=10000.0,  # raw_out = $0.0278 < 0.04 prev
+        )
+        res = compute_pool_live_pricing(
+            "alex-eco",
+            [node],
+            previous_input_usd_per_1m=0.04,
+            previous_output_usd_per_1m=0.04,
+            policy=pol,
+        )
+        self.assertEqual(res.input_pico_usd_per_token, 50_000)
+        self.assertAlmostEqual(res.input_usd_per_1m, 0.05, places=6)
+        self.assertEqual(res.ratchet_action, "ceiling_clamped")
+
+        # Checkout integer pico-USD ledger fields align exactly
+        chk = compute_checkout_total(10.0, payment_rail="credit_card_intl_br")
+        self.assertEqual(chk["subtotal_pico_usd"], 10 * 10**12)
+        self.assertEqual(chk["iof_pico_usd"], 638_000_000_000)
+        self.assertEqual(chk["total_pico_usd"], 10_638_000_000_000)
+
 
 if __name__ == "__main__":
     unittest.main()
