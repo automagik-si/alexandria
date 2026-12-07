@@ -251,7 +251,8 @@
         "active_params_b": 3.8,
         "total_params_b": 35.0,
         "power_trio_pools": {
-          "pool_a_core": "RadixArk/Qwen4-35B-A3B-NVFP4 + Sypher760/Qwen4-35B-A3B-AntiSlop-LoRA (0.75 lossless BF16 merge, Apache-2.0)",
+          "pool_a_core": "RadixArk/Qwen4-35B-A3B-NVFP4 (Pristine Base, Pure BF16 KV, Apache-2.0 — full unclipped <think> backtracking preserved)",
+          "pool_a_voice_prose_only": "Sypher760/Qwen4-35B-A3B-AntiSlop-LoRA (0.75, Apache-2.0 — strictly isolated to non-reasoning alex-voice / prose after catching -39.7 pp AIME 2025 <think> truncation; never merged onto reasoning/coding pools)",
           "pool_b_strict_if": "RecursiveSI/flint-v1.1 (NVFP4, 39.8B/2.5B active, Apache-2.0)",
           "router": "newsbang/adjudex-4b-v7 (4.5B, Apache-2.0, 97.6% live routing acc, 0% FP)"
         }
@@ -627,7 +628,7 @@
           {
             "repo": "Sypher760/Qwen4-35B-A3B-AntiSlop-LoRA",
             "license": "apache-2.0",
-            "note": "Anti-AI-slop specialist (scale=0.75, 0.00/1k slop, 0 STEM regression) for warm, natural human conversation; serve as merged NVFP4 pool under Thesis 1 hysteresis."
+            "note": "Anti-AI-slop specialist (scale=0.75, 0.00 em-dash/1k on Unfold Voice) strictly isolated to non-reasoning conversational CX/voice pools — blocked from deep reasoning/coding pools after catching -39.7 pp AIME 2025 <think> truncation."
           },
           {
             "repo": "LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA",
