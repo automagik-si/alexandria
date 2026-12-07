@@ -54,7 +54,7 @@ Humanity is standing in front of the greatest amplifier of human mind we have ev
 | **2× Verified Carbon Ledger** | **Proposal** | `proposal_until_first_public_receipt` (`0` tonnes retired to date); 2× removal calculator & zero-crypto receipt validator tested in CI | [`sustainability/carbon_ledger.py`](sustainability/carbon_ledger.py) · [`carbon-policy.md`](sustainability/carbon-policy.md) |
 | **`alex-free` Fair-Access Scheduler** | **Spec** | Tested `work_conserving_vtc_decay` reference scheduler (`100%` idle solo capacity, `1200s` decay, Sybil bucket hierarchy, AIMD paid `p95 TTFT` guard) | [`runtime/free_access_scheduler.py`](runtime/free_access_scheduler.py) |
 | **Tenant-Scoped Router Isolation** | **Spec** | Reference router with server-minted `HMAC(edge_secret, tenant \|\| session)` affinity and stripped client-forged `cache_salt` (PROMPTPEEK cross-tenant defense) | [`cognition/decide/router_proxy.py`](cognition/decide/router_proxy.py) |
-| **`alex` `v0.2.0` Rust CLI & Harness** | **Live** | [`automagik-si/alex v0.2.0`](https://github.com/automagik-si/alex/releases/tag/v0.2.0) (`200`): prebuilt Linux `x86_64` + macOS `arm64` (`stable` + `edge`, `SHA-256`), native `alex login`/`whoami`, TTFT/`decode_tok_s` telemetry (Plugin & CX = **Spec**; CRM = **Proposal**) | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/alex-plugin-spec.json`](runtime/alex-plugin-spec.json) · [`runtime/automagik-cx-role-spec.json`](runtime/automagik-cx-role-spec.json) |
+| **`alex` `v0.3.0` Rust CLI & Harness** | **Live** | [`automagik-si/alex v0.3.0`](https://github.com/automagik-si/alex/releases/tag/v0.3.0) (`200`): `8.57 MiB` Rust binary, serverless `alex app-server`, native OpenAI `/v1/*`, inline Ratatui TUI, `SHA256SUMS` (Linux `x86_64` + macOS `arm64`) | [`tools/alex-cli/`](tools/alex-cli/README.md) · [`runtime/alex-plugin-spec.json`](runtime/alex-plugin-spec.json) |
 
 ---
 
@@ -71,6 +71,7 @@ Every figure below was directly measured on hardware and carries its date and re
 | **Cluster Saturation Proof** | **`548/548`** HTTP `200` · **`0`** CoT leaks · **`>4,000 tok/s`** | `2026-12-05` | Live `llm.automagik.si` cluster sweep | [`2026-12-05-CLUSTER-SATURATION-REPORT.md`](intelligence-score/cluster-capacity/2026-12-05-CLUSTER-SATURATION-REPORT.md) |
 | **Radix Prefix Cache Proof** | **`99.4%`** warmed 8K hit · **`1,695 ms`** `c=64` p50 TTFT | `2026-12-06` | `134/134` HTTP `200`, `100%` quality pass | [`2026-12-06-RADIX-CACHE-PROOF-REPORT.md`](intelligence-score/cluster-capacity/2026-12-06-RADIX-CACHE-PROOF-REPORT.md) |
 | **Clean 3/3 Alex-Bench Composite** | **`52.97/100`** (`158.9/300`) on `Qwen4-35B-A3B` | `2026-12-06` | Realism `41.6` (`5/5` RTX 5090 #1) · Unfold `92.3` · AA `25.0` | [`ALEX-BENCH.md`](intelligence-score/ALEX-BENCH.md) |
+| **Assistant TTS (`Drama 3 INT4`)** | **`40.7 ms`** plain / **`52.1 ms`** cloned · **`50.4×` RT** | `2026-12-06` | `1× RTX 5090 32GB` (`$0.0151/hr`, `0.13 ms` barge-in, FACL III(c)(1)) | [`models/tts/README.md`](models/tts/README.md) |
 
 ---
 
@@ -92,7 +93,7 @@ Alex-Bench evaluates served open-weight models across **3 clean pillars** (`>= 2
 | Claude Sonnet 5.5 *(xhigh / high)* | Anthropic | Closed | **50.0** *(41H)* | — | `$2 / $10` | `$4.00` | AA + Official *(ext)* |
 | Claude Haiku 5.5 *(xhigh / high)* | Anthropic | Closed | **35.0** *(30H)* | — | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
 | DeepSeek V4.1 Flash *(high)* | DeepSeek | Open | **29.0** | `~230 tok/s` | `$0.30 / $1.20` | `$0.525` | AA + Official *(ext)* |
-| **Qwen/Qwen4-35B-A3B (Alex)** | **Alexandria** | **Apache-2.0** | **25.0** | **`568 tok/s` solo** | **`$0.1561 / $0.1255`** | **`$0.1485`** *(`$0` free)* | **Alexandria Verified ✓** |
+| **Qwen/Qwen4-35B-A3B (Alex)** | **Alexandria** | **Apache-2.0** | **25.0** | **`568 tok/s` solo** | **`$0.0232 / $0.0466`** | **`$0.0291`** *(`$0` free)* | **Alexandria Verified ✓** |
 | GPT-6 Luna *(xhigh)* | OpenAI | Closed | **23.0** | `~119 tok/s` | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
 | GPT-6 Luna *(high)* | OpenAI | Closed | **21.0** | `~112–127 tok/s` | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
 | Qwen3.8-27B | Alibaba | Apache-2.0 | **20.0** | — | — | — | AA + Official *(ref)* |
@@ -121,31 +122,31 @@ User Prompt / Audio / Document
    ┌──────────┼──────────┬──────────────┬──────────────┐
    ▼          ▼          ▼              ▼              ▼
 alex-free  alex-eco  alex-fast     alex-voice     Specialists (Spec)
- $0.00/1M  $0.1255   532.3/567.5   92.6ms 1st     alex-ocr (2B docling)
+ $0.00/1M  $0.029/1M 532.3/567.5   92.6ms 1st     alex-ocr (2B docling)
  spare GPU & cx/     tok/s c=1     sentence       alex-stt (776M ASR)
  capacity  code/     & swarm/      (no thinking)  alex-embed-v1 & omni-v1 (immutable)
            cyber     vision
 ```
 
-Every public role is **license hard-gated in CI** to permissive licenses (`Apache-2.0`, `MIT`, `BSD-2/3-Clause`, `CC-BY-4.0`). Research / non-commercial weights (`fishaudio/drama-3`) stay isolated in `internal_only_roster` and are blocked from public billing and model cards by unit tests.
+Every public role is **license hard-gated in CI** (`Apache-2.0`, `MIT`, `BSD-2/3`, `CC-BY-4.0`). `fishaudio/drama-3` serves first-party assistant voice under FACL v1.0 III(c)(1) (`< $500K/yr` rev + `"Built with Fish Audio"`) and stays isolated in `internal_only_roster` (public TTS resale blocked by CI).
 
 ---
 
 ## Fair Economics: Open Books to the Pico-Dollar
 
-Every public price is computed deterministically in integer pico-dollars (`10⁻¹² USD/token`) from measured GPU telemetry (`gpu-economics.json`, `2026-12-05`) by [`tools/alex-roster/generate_litellm_pricing.py`](tools/alex-roster/generate_litellm_pricing.py): `50%` realistic utilization, `15%` fair margin (`10%` 6-month-capped reserve + `5%` Commons & `alex-free` electricity), Half-Savings rule (`100%` of efficiency gains to users once reserve is full), Brazilian *por dentro* tax gross-up (`15%` default), and **2× Verified Carbon Removal (`Proposal` until first public receipt, `$150/tonne`, `0%` margin, zero crypto)** enforced by [`sustainability/carbon_ledger.py`](sustainability/carbon_ledger.py).
+Every public price is computed deterministically in integer pico-dollars (`10⁻¹² USD/token`) from measured GPU receipts (`gpu-economics.json`) by [`generate_litellm_pricing.py`](tools/alex-roster/generate_litellm_pricing.py). Launch runs **at cost (`0%` launch margin, `15%` steady-state cap)**; taxes & Brazil `6.38%` intl card IOF are **itemized at checkout**, and **2× Verified Carbon Removal (`Proposal`, `$150/t`, zero crypto)** is tracked transparently without billing until first public retirement ([`carbon_ledger.py`](sustainability/carbon_ledger.py)).
 
-### Core Public Tiers *(Price Version `alex-price-2026-12-05-fab08dba2d`, `tax=15%`, `GLOBAL_CONSERVATIVE 400 gCO2e/kWh`)*
+### Core Public Tiers *(Price Version `alex-price-2026-12-06-c92c144a5c`, at-cost launch, taxes/IOF itemized at checkout)*
 
 | Model ID | Role | Energy (`Wh/1M`) | 2× Carbon *(Proposal)* | Input / 1M | Cached / 1M | Output / 1M | Dedicated GPU |
 |---|---|---:|---:|---:|---:|---:|---:|
 | **`alex-free`** | Work-conserving spare GPU capacity | `25.46` | `$0.00351` *(Commons)* | **`$0.0000`** | **`$0.0000`** | **`$0.0000`** | — |
-| **`alex`** | Auto-routed core (`alex-decide` + Thesis 1) | `25.46` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
-| **`alex-eco`** | High-efficiency default (+ `cx`/`code`/`translate`/`cyber-*`/`finops`) | `25.46` | `$0.00351` | **`$0.1561`** | **`$0.0156`** | **`$0.1255`** | — |
-| **`alex-voice`** | Real-time voice (`enable_thinking=false`) | `109.96` | `$0.01517` | **`$0.0947`** | **`$0.0095`** | **`$0.4302`** | — |
-| **`alex-swarm`** | Multi-agent parallel coding swarm | `155.21` | `$0.02142` | **`$0.0642`** | **`$0.0064`** | **`$0.6664`** | `$0.827/h` |
-| **`alex-fast`** | High single-stream speed (`RTX 5090`) | `188.61` | `$0.02603` | **`$0.0635`** | **`$0.0063`** | **`$1.1717`** | `$0.808/h` |
-| **`alex-vision`** | Native multimodal vision + HiCache | `209.86` | `$0.02896` | **`$0.1869`** | **`$0.0187`** | **`$1.3744`** | — |
+| **`alex`** | Auto-routed core (`alex-decide` + Thesis 1) | `14.45` | `$0.00199` | **`$0.0232`** | **`$0.0023`** | **`$0.0466`** | — |
+| **`alex-eco`** | High-efficiency default (+ `cx`/`code`/`translate`/`cyber-*`/`finops`) | `14.45` | `$0.00199` | **`$0.0232`** | **`$0.0023`** | **`$0.0466`** | — |
+| **`alex-voice`** | Real-time voice (`enable_thinking=false`) | `109.96` | `$0.01517` | **`$0.0276`** | **`$0.0028`** | **`$0.1255`** | — |
+| **`alex-swarm`** | Multi-agent parallel coding swarm | `155.21` | `$0.02142` | **`$0.0188`** | **`$0.0019`** | **`$0.1952`** | `$0.467/h` |
+| **`alex-fast`** | High single-stream speed (`RTX 5090`) | `188.61` | `$0.02603` | **`$0.0188`** | **`$0.0019`** | **`$0.3473`** | `$0.467/h` |
+| **`alex-vision`** | Native multimodal vision + HiCache | `209.86` | `$0.02896` | **`$0.0583`** | **`$0.0058`** | **`$0.4287`** | — |
 
 All 25 public models (including specialist targets `alex-decide`, `alex-date`, `alex-memory-guard`, `alex-ocr-triage`, `alex-turn`, `alex-embed-v1`, `alex-embed-omni-v1`, `alex-rerank`, `alex-ocr`, `alex-stt`, `alex-guard`) live in [`alex-catalog.json`](alex-catalog.json) and [`web/model-cards/model-cards.json`](web/model-cards/model-cards.json), and recompute locally via:
 ```bash
