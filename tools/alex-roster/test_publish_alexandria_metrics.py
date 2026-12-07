@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -33,6 +35,43 @@ class PublishAlexandriaMetricsTests(unittest.TestCase):
         compact, digest = pub.compact_json_and_sha256(sample)
         self.assertEqual(compact, '{"z_key":1,"a_key":"café"}')
         self.assertEqual(digest, hashlib.sha256(compact.encode("utf-8")).hexdigest())
+
+    def test_ecma262_number_and_array_index_key_parity_with_v8(self) -> None:
+        cases = [
+            (0.0, "0"),
+            (-0.0, "0"),
+            (14.0, "14"),
+            (9.5e-5, "0.000095"),
+            (1e-6, "0.000001"),
+            (9.999999e-7, "9.999999e-7"),
+            (1.23e-7, "1.23e-7"),
+            (1e20, "100000000000000000000"),
+            (1e21, "1e+21"),
+            (-9.5e-5, "-0.000095"),
+            ({"10": 1, "2": 2, "a": 3, "0": 4, "01": 5}, '{"0":4,"2":2,"10":1,"a":3,"01":5}'),
+        ]
+        for value, expected in cases:
+            self.assertEqual(pub.js_stringify(value), expected, f"Mismatch for {value!r}")
+
+        for bad_float in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                pub.js_stringify({"x": bad_float})
+
+        node_bin = shutil.which("node")
+        if node_bin:
+            for fname, path in pub.FEED_FILES.items():
+                raw = path.read_text(encoding="utf-8")
+                _, py_digest = pub.compact_json_and_sha256(json.loads(raw))
+                js_compact = subprocess.check_output(
+                    [
+                        node_bin,
+                        "-e",
+                        'const fs=require("fs"); process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(0,"utf8"))));',
+                    ],
+                    input=raw.encode("utf-8"),
+                )
+                js_digest = hashlib.sha256(js_compact).hexdigest()
+                self.assertEqual(py_digest, js_digest, f"V8 SHA-256 mismatch on {fname}")
 
     def test_hygiene_gate_rejects_private_ips_paths_and_secrets(self) -> None:
         bad_payloads = [
