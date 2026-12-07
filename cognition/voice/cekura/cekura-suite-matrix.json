@@ -132,29 +132,45 @@
         "tts-bench/tts_bench/adapters/fish_audio_http.py"
       ],
       "alex_roles": [
+        "alex-tts-drama3",
         "alex-tts"
       ],
       "models": [
         {
+          "role": "alex-tts-drama3",
+          "role_priority": "primary_first_party_assistant_tts",
+          "repo": "fishaudio/drama-3",
+          "quant_repo": "fishaudio/drama-3-int4",
+          "license": "fish-audio-community-license-v1.0",
+          "license_scope": "product-assistant-voice",
+          "attribution_required": "Built with Fish Audio",
+          "public_track": false,
+          "public_billing_allowed": false,
+          "public_tts_resale_allowed": false,
+          "product_assistant_allowed": true,
+          "native_sample_rate_hz": 44100,
+          "supported_output_sample_rates_hz": [44100, 24000, 16000],
+          "pre_encoded_vq_codes": true
+        },
+        {
           "role": "alex-tts",
+          "role_priority": "optional_apache2_fallback_public_tts_resale_only",
           "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
           "license": "apache-2.0",
           "public_track": true,
-          "public_billing_allowed": true
+          "public_billing_allowed": true,
+          "public_tts_resale_allowed": true,
+          "product_assistant_allowed": true
         },
         {
           "role": "alex-tts",
+          "role_priority": "optional_apache2_fallback_public_tts_resale_only",
           "repo": "cloud0day3/spero-1",
           "license": "apache-2.0",
           "public_track": true,
-          "public_billing_allowed": true
-        },
-        {
-          "role": "alex-tts-internal-demo",
-          "repo": "fishaudio/drama-3",
-          "license": "fish-audio-research-license",
-          "public_track": false,
-          "public_billing_allowed": false
+          "public_billing_allowed": true,
+          "public_tts_resale_allowed": true,
+          "product_assistant_allowed": true
         }
       ],
       "wire_contract": {
@@ -164,15 +180,19 @@
           "prewarm_path": "/v1/models/{model}",
           "method": "POST",
           "path": "/v1/audio/speech",
-          "default_local_base_url": "http://127.0.0.1:8100/v1",
+          "default_local_base_url": "http://127.0.0.1:8102/v1",
           "request_fields": [
             "model",
             "voice",
             "input",
-            "response_format"
+            "response_format",
+            "sample_rate",
+            "vq_codes"
           ],
           "response_format": "pcm",
+          "native_sample_rate_hz": 44100,
           "sample_rate_hz": 24000,
+          "supported_output_sample_rates_hz": [44100, 24000, 16000],
           "encoding": "pcm_s16le",
           "channels": 1,
           "leading_silence_rule": "first_10ms_window_dc_removed_rms_gt_1pct_full_scale_1ms_hop",
@@ -220,14 +240,14 @@
       ],
       "upstream_commands": {
         "local_fake_smoke": "cd <cekura-dir>/tts-bench && uv sync --locked && uv run --locked bin/run-tts.py --provider fake --suite smoke",
-        "run_live": "cd <cekura-dir>/tts-bench && TTS_BENCH_SITE=<region-label> uv run --locked bin/run-tts.py --provider <alex-openai-tts-provider> --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --suite latency --repeats 3",
+        "run_live": "cd <cekura-dir>/tts-bench && TTS_BENCH_SITE=<region-label> uv run --locked bin/run-tts.py --provider <alex-openai-tts-provider> --model fishaudio/drama-3-int4 --suite latency --repeats 3",
         "score_offline": "cd <cekura-dir>/tts-bench && uv run --locked bin/score-tts.py <run-dir> --instrument deepgram --instrument openai-whisper",
         "report": "cd <cekura-dir>/tts-bench && uv run --locked python -m tts_bench.report <run-dir>"
       },
-      "readiness_status": "adapter_ready_awaiting_live_tts_gpu_endpoint",
+      "readiness_status": "rtx_5090_32gb_live_verified_awaiting_cekura_run",
       "live_prerequisites": [
-        "Deploy live Apache-2.0 alex-tts GPU server exposing OpenAI-compatible POST /v1/audio/speech (streamed 24kHz PCM) and GET /v1/models/<model>",
-        "Keep fishaudio/drama-3 strictly tagged internal_demo_only (never submitted as public billable track)"
+        "fishaudio/drama-3-int4 is live_verified on 1x RTX 5090 32GB (40.7ms plain / 52.1ms cloned TTFA, 50.37x RT, 0.19ms barge-in); attach Cekura tts-bench to the private product-assistant-voice gateway (POST /v1/audio/speech)",
+        "Keep public-tts-resale-api HARD BLOCKED for fishaudio/drama-3 (FACL v1.0 Section III(c)); use Apache-2.0 Qwen3-TTS / spero-1 only for standalone public TTS resale tracks"
       ]
     },
     "turn": {

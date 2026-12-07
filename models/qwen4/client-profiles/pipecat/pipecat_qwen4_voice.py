@@ -6,9 +6,13 @@ Features:
   - Persistent HTTP/2 connection pooling (eliminates per-turn TLS handshake jitter)
   - Strictly bounded 8K voice context with 3-layer rolling memory & compact delegation tools
   - Pluggable OpenAI-compatible `/v1/audio/speech` TTS selection:
-      * `alex-tts-qwen3`     — Apache-2.0 public commercial (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, PT-BR + EN)
-      * `alex-tts-spero1`    — Apache-2.0 public commercial (`cloud0day3/spero-1`, EN #1 Design Arena)
-      * `alex-tts-fish-demo` — Internal-demo-only (`fishaudio/drama-3`, fail-closed non-commercial guard)
+      * `alex-tts-drama3`    — PRIMARY self-hosted first-party assistant TTS (`fishaudio/drama-3-int4`,
+                               FACL v1.0 Section III(c)(1) `product-assistant-voice`, native 44.1 kHz
+                               with streaming 24 kHz / 16 kHz resample + pre-encoded `vq_codes`;
+                               hard-blocked from standalone third-party public TTS resale API!)
+      * `alex-tts-fish-demo` — Internal non-commercial demo alias (`fishaudio/drama-3-int4`, Section II)
+      * `alex-tts-qwen3`     — Optional Apache-2.0 fallback strictly for public raw TTS-as-a-Service resale
+      * `alex-tts-spero1`    — Optional Apache-2.0 EN fallback strictly for public raw TTS-as-a-Service resale
 """
 from __future__ import annotations
 
@@ -31,38 +35,77 @@ except ImportError:  # pragma: no cover - optional when inspecting config withou
     OpenAITTSService = Any  # type: ignore
 
 TTS_MODEL_PROFILES: dict[str, dict[str, Any]] = {
+    "alex-tts-drama3": {
+        "hf_repo": "fishaudio/drama-3-int4",
+        "role_priority": "primary_first_party_assistant_tts",
+        "license": "fish-audio-community-license-v1.0",
+        "license_scope": "product-assistant-voice",
+        "attribution": "Built with Fish Audio",
+        "public_commercial_eligible": False,
+        "public_tts_resale_allowed": False,
+        "product_assistant_allowed": True,
+        "internal_demo_only": False,
+        "default_base_url": "http://127.0.0.1:8102/v1",
+        "default_voice": "speaker:0",
+        "native_sample_rate_hz": 44100,
+        "sample_rate_hz": 24000,
+        "supported_output_sample_rates_hz": [44100, 24000, 16000],
+        "response_format": "pcm",
+        "languages": ["pt-BR", "en"],
+    },
+    "alex-tts-fish-demo": {
+        "hf_repo": "fishaudio/drama-3-int4",
+        "role_priority": "internal_demo_non_commercial",
+        "license": "fish-audio-community-license-v1.0",
+        "license_scope": "internal-demo-non-commercial",
+        "attribution": "Built with Fish Audio",
+        "public_commercial_eligible": False,
+        "public_tts_resale_allowed": False,
+        "product_assistant_allowed": False,
+        "internal_demo_only": True,
+        "default_base_url": "http://127.0.0.1:8102/v1",
+        "default_voice": "speaker:0",
+        "native_sample_rate_hz": 44100,
+        "sample_rate_hz": 24000,
+        "supported_output_sample_rates_hz": [44100, 24000, 16000],
+        "response_format": "pcm",
+        "languages": ["pt-BR", "en"],
+    },
     "alex-tts-qwen3": {
         "hf_repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+        "role_priority": "optional_apache2_fallback_public_tts_resale_only",
         "license": "apache-2.0",
+        "license_scope": "public-commercial-apache-2.0",
+        "attribution": None,
         "public_commercial_eligible": True,
+        "public_tts_resale_allowed": True,
+        "product_assistant_allowed": True,
         "internal_demo_only": False,
         "default_base_url": "http://127.0.0.1:8100/v1",
         "default_voice": "alex-ptbr-default",
+        "native_sample_rate_hz": 24000,
         "sample_rate_hz": 24000,
+        "supported_output_sample_rates_hz": [24000],
         "response_format": "pcm",
         "languages": ["pt-BR", "en"],
     },
     "alex-tts-spero1": {
         "hf_repo": "cloud0day3/spero-1",
+        "role_priority": "optional_apache2_fallback_public_tts_resale_only",
         "license": "apache-2.0",
+        "license_scope": "public-commercial-apache-2.0",
+        "attribution": None,
         "public_commercial_eligible": True,
+        "public_tts_resale_allowed": True,
+        "product_assistant_allowed": True,
         "internal_demo_only": False,
         "default_base_url": "http://127.0.0.1:8101/v1",
         "default_voice": "spero-f1",
+        "native_sample_rate_hz": 24000,
         "sample_rate_hz": 24000,
+        "supported_output_sample_rates_hz": [24000],
         "response_format": "pcm",
         "languages": ["en-US"],
-    },
-    "alex-tts-fish-demo": {
-        "hf_repo": "fishaudio/drama-3-int4",
-        "license": "fish-audio-research-license",
-        "public_commercial_eligible": False,
-        "internal_demo_only": True,
-        "default_base_url": "http://127.0.0.1:8102/v1",
-        "default_voice": "speaker:0",
-        "sample_rate_hz": 24000,
-        "response_format": "pcm",
-        "languages": ["pt-BR", "en"],
     },
 }
 
@@ -122,7 +165,6 @@ def create_qwen4_voice_llm(
     if httpx is None or OpenAILLMService is Any:
         raise ImportError("Install `pipecat-ai[openai]` and `httpx[http2]` to instantiate OpenAILLMService.")
 
-    # Persistent HTTP/2 client avoids 30-60ms TLS handshake on every conversational turn
     http_client = httpx.AsyncClient(
         http2=True,
         timeout=httpx.Timeout(connect=3.0, read=15.0, write=5.0, pool=3.0),
@@ -138,8 +180,7 @@ def create_qwen4_voice_llm(
             top_p=0.9,
             max_completion_tokens=256,
             extra={
-                # CRITICAL: Hard-disable <think> tokens so token #1 is already spoken speech / tool call
-                "chat_template_kwargs": {"enable_thinking": False},
+                "chat_template_kwargs": {"enable_thinking": False, "reasoning_effort": "off"},
             },
         ),
         default_headers={
@@ -150,39 +191,83 @@ def create_qwen4_voice_llm(
     )
 
 
+def _is_truthy(val: str | None) -> bool:
+    return (val or "").strip().lower() in ("1", "true", "yes", "on", "enabled")
+
+
 def build_alex_tts_config(
     *,
     model: str | None = None,
     base_url: str | None = None,
     voice: str | None = None,
     api_key: str | None = None,
+    sample_rate: int | None = None,
     speed: float = 1.0,
     allow_internal_demo: bool = False,
+    allow_product_assistant: bool = True,
     env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Resolve and validate OpenAI-compatible `/v1/audio/speech` TTS configuration for Pipecat.
 
-    Enforces fail-closed isolation so `alex-tts-fish-demo` (non-commercial) can NEVER be
-    selected accidentally in public production deployments.
+    Defaults to primary first-party assistant TTS (`alex-tts-drama3` on `fishaudio/drama-3-int4`)
+    enforcing the 3-state FACL v1.0 license guard:
+      - `public-tts-resale-api` / `ALEX_PUBLIC_BILLING=1` / `ALEX_PUBLIC_TTS_RESALE=1` -> HARD BLOCKED
+      - `product-assistant-voice` (Section III(c)(1), <$500K/yr gross rev or commercial license ID) -> ALLOWED
+      - `internal-demo-non-commercial` (`ALEX_INTERNAL_DEMO_ONLY=1`, Section II) -> ALLOWED
     """
     source = os.environ if env is None else env
-    selected_model = (model or source.get("ALEX_TTS_MODEL") or "alex-tts-qwen3").strip()
+    selected_model = (model or source.get("ALEX_TTS_MODEL") or "alex-tts-drama3").strip()
     if selected_model not in TTS_MODEL_PROFILES:
         raise ValueError(
             f"Unsupported TTS model {selected_model!r}; choose from {sorted(TTS_MODEL_PROFILES)}"
         )
     profile = TTS_MODEL_PROFILES[selected_model]
 
-    if profile["internal_demo_only"]:
-        if source.get("ALEX_PUBLIC_BILLING", "0").strip().lower() in ("1", "true", "yes"):
+    if not profile["public_tts_resale_allowed"]:
+        if (
+            _is_truthy(source.get("ALEX_PUBLIC_BILLING"))
+            or _is_truthy(source.get("ALEX_PUBLIC_TTS_RESALE"))
+            or _is_truthy(source.get("ALEX_PUBLIC_API_ENABLED"))
+            or (source.get("ALEX_FISH_LICENSE_SCOPE") or "").strip().lower() == "public-tts-resale-api"
+        ):
             raise PermissionError(
-                "HARD BLOCK: alex-tts-fish-demo cannot be enabled when ALEX_PUBLIC_BILLING is active."
+                f"HARD BLOCK (public-tts-resale-api): {selected_model} cannot run in public third-party "
+                "TTS resale / public billing mode under FACL v1.0 Section III(c). "
+                "Use alex-tts-qwen3 or alex-tts-spero1 (Apache-2.0) for public TTS API resale."
             )
-        if not allow_internal_demo or source.get("ALEX_INTERNAL_DEMO_ONLY", "").strip() != "1":
-            raise PermissionError(
-                "HARD BLOCK: alex-tts-fish-demo is internal-demo-only (non-commercial). "
-                "Pass allow_internal_demo=True and set ALEX_INTERNAL_DEMO_ONLY=1 explicitly."
+
+        if profile["internal_demo_only"]:
+            if not allow_internal_demo or source.get("ALEX_INTERNAL_DEMO_ONLY", "").strip() != "1":
+                raise PermissionError(
+                    "HARD BLOCK: alex-tts-fish-demo is internal-demo-non-commercial. "
+                    "Pass allow_internal_demo=True and set ALEX_INTERNAL_DEMO_ONLY=1 explicitly."
+                )
+        else:
+            raw_scope = (source.get("ALEX_FISH_LICENSE_SCOPE") or "").strip().lower()
+            under_500k = _is_truthy(source.get("ALEX_FISH_ANNUAL_REV_UNDER_500K"))
+            lic_id = (source.get("ALEX_FISH_COMMERCIAL_LICENSE_ID") or "").strip()
+            valid_product = (
+                allow_product_assistant
+                and raw_scope == "product-assistant-voice"
+                and (under_500k or bool(lic_id))
             )
+            valid_internal = (
+                allow_internal_demo
+                and (raw_scope == "internal-demo-non-commercial" or source.get("ALEX_INTERNAL_DEMO_ONLY", "").strip() == "1")
+            )
+            if not (valid_product or valid_internal):
+                raise PermissionError(
+                    "HARD BLOCK: alex-tts-drama3 requires explicit ALEX_FISH_LICENSE_SCOPE=product-assistant-voice "
+                    "(with ALEX_FISH_ANNUAL_REV_UNDER_500K=1 or ALEX_FISH_COMMERCIAL_LICENSE_ID) for first-party "
+                    "assistant replies (FACL v1.0 Section III(c)(1)), OR internal-demo-non-commercial opt-in."
+                )
+
+    resolved_sr = int(sample_rate if sample_rate is not None else profile["sample_rate_hz"])
+    if resolved_sr not in profile["supported_output_sample_rates_hz"]:
+        raise ValueError(
+            f"Unsupported sample_rate {resolved_sr} for {selected_model}; "
+            f"allowed: {profile['supported_output_sample_rates_hz']}"
+        )
 
     resolved_base_url = (base_url or source.get("ALEX_TTS_BASE_URL") or profile["default_base_url"]).rstrip("/")
     resolved_voice = (voice or source.get("ALEX_TTS_VOICE") or profile["default_voice"]).strip()
@@ -192,20 +277,32 @@ def build_alex_tts_config(
         or source.get("ARCA_LLM_API_KEY")
         or "local-tts-no-key"
     )
+    headers = {
+        "X-Arca-Client": "pipecat-voice-tts",
+        "Connection": "keep-alive",
+    }
+    if not profile["public_tts_resale_allowed"]:
+        headers["X-Alex-TTS-Scope"] = (
+            "internal-demo-non-commercial"
+            if profile["internal_demo_only"]
+            else (source.get("ALEX_FISH_LICENSE_SCOPE") or "product-assistant-voice").strip().lower()
+        )
     return {
         "model": selected_model,
         "base_url": resolved_base_url,
         "voice": resolved_voice,
         "api_key": resolved_api_key,
-        "sample_rate": profile["sample_rate_hz"],
+        "sample_rate": resolved_sr,
+        "native_sample_rate": profile["native_sample_rate_hz"],
         "response_format": profile["response_format"],
         "speed": float(speed),
         "license": profile["license"],
+        "license_scope": profile["license_scope"],
+        "attribution": profile["attribution"],
         "public_commercial_eligible": profile["public_commercial_eligible"],
-        "default_headers": {
-            "X-Arca-Client": "pipecat-voice-tts",
-            "Connection": "keep-alive",
-        },
+        "public_tts_resale_allowed": profile["public_tts_resale_allowed"],
+        "product_assistant_allowed": profile["product_assistant_allowed"],
+        "default_headers": headers,
     }
 
 
@@ -215,21 +312,26 @@ def create_alex_tts_service(
     base_url: str | None = None,
     voice: str | None = None,
     api_key: str | None = None,
+    sample_rate: int | None = None,
     speed: float = 1.0,
     allow_internal_demo: bool = False,
+    allow_product_assistant: bool = True,
 ) -> OpenAITTSService:
     """Create a Pipecat OpenAITTSService connected to any Alexandria `/v1/audio/speech` server.
 
-    Swapping between `alex-tts-qwen3`, `alex-tts-spero1`, and (internal-only) `alex-tts-fish-demo`
-    requires only changing `model` and `base_url` — zero protocol changes.
+    Defaults to primary first-party assistant TTS (`alex-tts-drama3` on FishAudio Drama 3),
+    while allowing instant drop-in switching to optional Apache-2.0 fallbacks (`alex-tts-qwen3`,
+    `alex-tts-spero1`) with zero protocol changes.
     """
     cfg = build_alex_tts_config(
         model=model,
         base_url=base_url,
         voice=voice,
         api_key=api_key,
+        sample_rate=sample_rate,
         speed=speed,
         allow_internal_demo=allow_internal_demo,
+        allow_product_assistant=allow_product_assistant,
     )
     if OpenAITTSService is Any:
         raise ImportError("Install `pipecat-ai[openai]` to instantiate OpenAITTSService.")

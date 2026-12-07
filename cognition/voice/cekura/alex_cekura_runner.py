@@ -73,19 +73,27 @@ PUBLIC_TTS_MODELS: dict[str, str] = {
     "Qwen/Qwen3-TTS-12Hz-1.7B-Base": "apache-2.0",
     "cloud0day3/spero-1": "apache-2.0",
 }
+PRODUCT_ASSISTANT_TTS_MODELS: dict[str, str] = {
+    "fishaudio/drama-3": "fish-audio-community-license-v1.0",
+    "fishaudio/drama-3-int4": "fish-audio-community-license-v1.0",
+    "alex-tts-drama3": "fish-audio-community-license-v1.0",
+    "alex-tts-assistant": "fish-audio-community-license-v1.0",
+    "alex-tts-pt": "fish-audio-community-license-v1.0",
+    "alex-tts-en": "fish-audio-community-license-v1.0",
+}
 INTERNAL_DEMO_NC_MODELS: dict[str, str] = {
-    "fishaudio/drama-3": "fish-audio-research-license",
-    "fishaudio/drama-3-int4": "fish-audio-research-license",
-    "fishaudio/s2-pro": "non_commercial_fish_audio",
-    "fishaudio/openaudio-s1-mini": "non_commercial_fish_audio",
-    "fishaudio/fish-speech-1.5": "non_commercial_fish_audio",
+    "fishaudio/drama-3": "fish-audio-community-license-v1.0",
+    "fishaudio/drama-3-int4": "fish-audio-community-license-v1.0",
+    "fishaudio/s2-pro": "fish-audio-research-license",
+    "fishaudio/openaudio-s1-mini": "cc-by-nc-sa-4.0",
+    "fishaudio/fish-speech-1.5": "cc-by-nc-sa-4.0",
 }
 
 DEFAULT_LLM_BASE_URL = "https://llm.automagik.si/v1"
-DEFAULT_TTS_BASE_URL = "http://127.0.0.1:8100/v1"
+DEFAULT_TTS_BASE_URL = "http://127.0.0.1:8102/v1"
 DEFAULT_STT_BASE_URL = "http://127.0.0.1:8881/v1"
 DEFAULT_LLM_MODEL = "alex-voice"
-DEFAULT_TTS_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+DEFAULT_TTS_MODEL = "fishaudio/drama-3-int4"
 DEFAULT_STT_MODEL = "alex-stt"
 
 # Cekura stt-bench exact backchannel drop list (keeps "uh-uh" as "no")
@@ -146,17 +154,36 @@ def _is_fishaudio_nc_model(model: str) -> bool:
     return model in INTERNAL_DEMO_NC_MODELS or low.startswith("fishaudio/") or "drama-3" in low
 
 
+def _is_product_assistant_drama3(model: str) -> bool:
+    return model in PRODUCT_ASSISTANT_TTS_MODELS
+
+
 def classify_tts_track(model: str, requested_track: str | None = None) -> dict[str, Any]:
-    """Fail-closed license boundary between explicitly allowlisted Apache-2.0 public TTS and NC/unverified models."""
+    """Fail-closed 3-state TTS license boundary:
+      - public_apache2 (standalone public TTS-as-a-Service resale): Apache-2.0 allowlist ONLY.
+      - product_assistant_voice: Drama 3 (FACL v1.0 Section III(c)(1), < $500K/yr gross rev,
+        'Built with Fish Audio' attribution, no distillation) or Apache-2.0 models ONLY.
+        Explicitly rejects fishaudio/s2-pro (excluded by FACL v1.0 Section V) and unlisted models.
+      - internal_demo_nc: internal non-commercial research/evaluation demos (Section II).
+      - public_tts_resale_api: always rejected for any FishAudio or non-Apache-2.0 model.
+    """
     is_public_allowlisted = model in PUBLIC_TTS_MODELS and PUBLIC_TTS_MODELS[model] in PUBLIC_PERMISSIVE_LICENSES
+    is_drama3_assistant = _is_product_assistant_drama3(model)
     is_fish_nc = _is_fishaudio_nc_model(model)
 
     if requested_track is not None:
-        track = requested_track.strip().lower()
-        if track not in {"public_apache2", "internal_demo_nc"}:
+        raw_track = requested_track.strip().lower().replace("-", "_")
+        if raw_track == "public_tts_resale_api":
+            track = "public_apache2"
+        elif raw_track in {"public_apache2", "product_assistant_voice", "internal_demo_nc"}:
+            track = raw_track
+        else:
             raise ValueError(
-                f"Unsupported tts_track {requested_track!r}; expected 'public_apache2' or 'internal_demo_nc'."
+                f"Unsupported tts_track {requested_track!r}; expected 'product_assistant_voice', "
+                "'public_apache2', 'internal_demo_nc', or 'public_tts_resale_api'."
             )
+    elif is_drama3_assistant:
+        track = "product_assistant_voice"
     elif is_public_allowlisted:
         track = "public_apache2"
     elif is_fish_nc:
@@ -166,41 +193,80 @@ def classify_tts_track(model: str, requested_track: str | None = None) -> dict[s
 
     if track == "public_apache2" and not is_public_allowlisted:
         reason = (
-            f"non-commercial Fish Audio model {model!r}"
-            if is_fish_nc
+            f"Fish Audio model {model!r} (prohibited from Hosted Service / public TTS resale by FACL v1.0 Section III(c))"
+            if is_fish_nc or is_drama3_assistant
             else f"unlisted/unverified model {model!r}"
         )
         raise ValueError(
-            f"License hard-gate violation: {reason} cannot run on public_apache2 track. "
-            f"Allowed public models: {sorted(PUBLIC_TTS_MODELS)}."
+            f"License hard-gate violation: {reason} cannot run on public_apache2 / public-tts-resale-api track. "
+            f"Allowed public resale models: {sorted(PUBLIC_TTS_MODELS)}."
+        )
+
+    if track == "product_assistant_voice" and not (is_drama3_assistant or is_public_allowlisted):
+        raise ValueError(
+            f"License hard-gate violation: {model!r} is NOT eligible for product_assistant_voice "
+            "(only fishaudio/drama-3, fishaudio/drama-3-int4 under FACL v1.0 Section III(c)(1), "
+            "or allowlisted Apache-2.0 models; note fishaudio/s2-pro is excluded under Section V)."
         )
 
     if track == "public_apache2":
         license_name = PUBLIC_TTS_MODELS[model]
         return {
             "track": "public_apache2",
+            "license_scope": "public-commercial-apache-2.0",
             "model": model,
             "license": license_name,
             "public_track": True,
             "public_billing_allowed": True,
+            "public_tts_resale_allowed": True,
+            "product_assistant_allowed": True,
             "public_leaderboard_allowed": True,
-            "license_gate_note": "Permissive open-weights public track eligible for public billing and Cekura leaderboard.",
+            "attribution_required": None,
+            "license_gate_note": (
+                "Optional Apache-2.0 fallback eligible for standalone public TTS-as-a-Service resale "
+                "and public Cekura leaderboard."
+            ),
+        }
+
+    if track == "product_assistant_voice":
+        license_name = PRODUCT_ASSISTANT_TTS_MODELS.get(model) or PUBLIC_TTS_MODELS[model]
+        return {
+            "track": "product_assistant_voice",
+            "license_scope": "product-assistant-voice",
+            "model": model,
+            "license": license_name,
+            "public_track": False,
+            "public_billing_allowed": False,
+            "public_tts_resale_allowed": False,
+            "product_assistant_allowed": True,
+            "public_leaderboard_allowed": False,
+            "attribution_required": "Built with Fish Audio" if is_drama3_assistant else None,
+            "annual_revenue_threshold_usd": 500000 if is_drama3_assistant else None,
+            "license_gate_note": (
+                "Primary self-hosted first-party assistant TTS under FACL v1.0 Section III(c)(1) & "
+                "Section III(a)-(b) (< USD 500,000 gross rev, 'Built with Fish Audio' attribution, "
+                "no distillation); hard-blocked from standalone third-party public TTS resale API."
+            ),
         }
 
     if is_fish_nc:
         license_name = INTERNAL_DEMO_NC_MODELS.get(model, "non_commercial_fish_audio")
-        note = "Internal demo only (NC Fish Audio) — hard-blocked from public billing and public leaderboard rows."
+        note = "Internal non-commercial demo only (Section II) — hard-blocked from public TTS resale billing."
     else:
         license_name = PUBLIC_TTS_MODELS.get(model, "unknown_unverified")
-        note = "Unlisted/unverified TTS model — fail-closed, hard-blocked from public billing and public leaderboard rows."
+        note = "Unlisted/unverified TTS model — fail-closed, hard-blocked from public billing and assistant production."
 
     return {
         "track": track,
+        "license_scope": "internal-demo-non-commercial" if is_fish_nc else "unverified-blocked",
         "model": model,
         "license": license_name,
         "public_track": False,
         "public_billing_allowed": False,
+        "public_tts_resale_allowed": False,
+        "product_assistant_allowed": False,
         "public_leaderboard_allowed": False,
+        "attribution_required": "Built with Fish Audio" if is_fish_nc else None,
         "license_gate_note": note,
     }
 
@@ -1600,9 +1666,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--stt-model", default=DEFAULT_STT_MODEL)
     ap.add_argument(
         "--tts-track",
-        choices=["public_apache2", "internal_demo_nc"],
+        choices=["product_assistant_voice", "public_apache2", "internal_demo_nc"],
         default=None,
-        help="Explicit TTS license track (public_apache2 blocks NC fishaudio/drama-3)",
+        help="Explicit TTS license track (public_apache2 blocks all FishAudio models; product_assistant_voice allows Drama 3 under FACL v1.0 Section III(c)(1))",
     )
     ap.add_argument("--effort", default="none", help="Reasoning effort (Zero-(Max) enforced)")
     ap.add_argument(

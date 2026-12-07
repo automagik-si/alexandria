@@ -75,9 +75,49 @@ class TTSLicenseHardGateTests(unittest.TestCase):
                 {"ALEX_INTERNAL_DEMO_ONLY": "1", "ALEX_PUBLIC_API_ENABLED": "true"}
             )
 
-        # Strict internal-only mode with public billing off -> allowed
-        fish_srv.enforce_internal_demo_license_guard(
-            {"ALEX_INTERNAL_DEMO_ONLY": "1", "ALEX_PUBLIC_BILLING": "0"}
+        # Strict internal-only mode with public billing off -> allowed (State 3: Section II)
+        self.assertEqual(
+            fish_srv.enforce_fish_license_guard({"ALEX_INTERNAL_DEMO_ONLY": "1", "ALEX_PUBLIC_BILLING": "0"}),
+            fish_srv.LICENSE_SCOPE_INTERNAL,
+        )
+        self.assertEqual(
+            fish_srv.enforce_fish_license_guard({"ALEX_FISH_LICENSE_SCOPE": "internal-demo-non-commercial"}),
+            fish_srv.LICENSE_SCOPE_INTERNAL,
+        )
+
+        # State 1: public-tts-resale-api -> ALWAYS HARD BLOCKED (Section III(c))
+        with self.assertRaises(fish_srv.LicensePolicyViolation):
+            fish_srv.enforce_fish_license_guard({"ALEX_FISH_LICENSE_SCOPE": "public-tts-resale-api"})
+        with self.assertRaises(fish_srv.LicensePolicyViolation):
+            fish_srv.enforce_fish_license_guard(
+                {
+                    "ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice",
+                    "ALEX_FISH_ANNUAL_REV_UNDER_500K": "1",
+                    "ALEX_PUBLIC_TTS_RESALE": "1",
+                }
+            )
+
+        # State 2: product-assistant-voice -> requires <$500K/yr attestation or commercial license ID (Section III(a)-(b) & III(c)(1))
+        with self.assertRaises(fish_srv.LicensePolicyViolation):
+            fish_srv.enforce_fish_license_guard({"ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice"})
+        self.assertEqual(
+            fish_srv.enforce_fish_license_guard(
+                {
+                    "ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice",
+                    "ALEX_FISH_ANNUAL_REV_UNDER_500K": "1",
+                    "ALEX_PUBLIC_TTS_RESALE": "0",
+                }
+            ),
+            fish_srv.LICENSE_SCOPE_PRODUCT_ASSISTANT,
+        )
+        self.assertEqual(
+            fish_srv.enforce_fish_license_guard(
+                {
+                    "ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice",
+                    "ALEX_FISH_COMMERCIAL_LICENSE_ID": "FACL-COMM-2026-001",
+                }
+            ),
+            fish_srv.LICENSE_SCOPE_PRODUCT_ASSISTANT,
         )
 
     def test_fishaudio_cli_process_exits_nonzero_when_guard_violated(self) -> None:
@@ -313,11 +353,32 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
             self.assertTrue(entry["public_commercial_eligible"])
             self.assertTrue(entry["hosted_service_allowed"])
 
-        # FishAudio MUST be marked non-commercial & non-hosted, and NEVER in catalog.public_roster
+        # Primary assistant TTS in voice-pipeline-spec.json MUST align with Drama 3 in tts-adoption-spec.json
+        primary_stage = voice_spec["stages"]["text_to_speech_primary_assistant_track"]
+        self.assertEqual(primary_stage["role"], "alex-tts-drama3")
+        self.assertEqual(primary_stage["native_sample_rate_hz"], 44100)
+        self.assertFalse(primary_stage["public_tts_resale_allowed"])
+        self.assertEqual(primary_stage["attribution_required"], "Built with Fish Audio")
+
+        # FishAudio Drama 3 MUST remain blocked from public TTS-as-a-Service resale billing AND allowed for first-party assistant voice!
         fish_entry = by_hf["fishaudio/drama-3"]
+        self.assertEqual(fish_entry["role_priority"], "primary_first_party_assistant_tts")
         self.assertFalse(fish_entry["public_commercial_eligible"])
         self.assertFalse(fish_entry["hosted_service_allowed"])
+        self.assertTrue(fish_entry["product_assistant_allowed"])
+        self.assertEqual(fish_entry["architecture"]["sample_rate_hz"], 44100)
+        self.assertEqual(fish_entry["architecture"]["supported_output_sample_rates_hz"], [44100, 24000, 16000])
         self.assertEqual(fish_entry["quant_hf_repo"], "fishaudio/drama-3-int4")
+
+        # Qwen3-TTS and spero-1 demoted to optional Apache-2.0 fallback for standalone public TTS-as-a-Service resale only
+        self.assertEqual(
+            by_hf["Qwen/Qwen3-TTS-12Hz-1.7B-Base"]["role_priority"],
+            "optional_apache2_fallback_public_tts_resale_only",
+        )
+        self.assertEqual(
+            by_hf["cloud0day3/spero-1"]["role_priority"],
+            "optional_apache2_fallback_public_tts_resale_only",
+        )
 
         public_catalog_repos = {m.get("weights", {}).get("repo") for m in catalog["public_roster"]}
         self.assertNotIn("fishaudio/drama-3", public_catalog_repos)
@@ -326,14 +387,23 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         internal_catalog_repos = {m.get("weights", {}).get("repo") for m in catalog["internal_only_roster"]}
         self.assertIn("fishaudio/drama-3", internal_catalog_repos)
 
-        # Honesty Charter: all VRAM profile estimates must carry projected_unmeasured (or unsupported)
+        # Honesty Charter: live_verified requires real GPU receipt fields; all unmeasured profiles must remain projected_unmeasured
         for model in tts_spec["models"]:
             for gpu, prof in model["vram_profiles"].items():
-                self.assertIn(
-                    prof["status"],
-                    ("projected_unmeasured", "unsupported_insufficient_vram"),
-                    f"Unmeasured GPU profile {model['alex_model_id']}/{gpu} missing honesty tag",
-                )
+                if model["hf_repo"] == "fishaudio/drama-3" and gpu == "rtx_5090_32gb":
+                    self.assertEqual(prof["status"], "live_verified")
+                    self.assertEqual(prof["docker_image"], "hongccc/sglang-omni:dev")
+                    self.assertEqual(prof["peak_vram_mib"], 29913)
+                    self.assertEqual(prof["plain_streaming_44100hz"]["c1"]["ttfa_p50_ms"], 40.7)
+                    self.assertEqual(prof["cloned_ptbr_en_radix_cached_44100hz"]["c1"]["ttfa_p50_ms"], 52.1)
+                    self.assertEqual(prof["barge_in_cancel_ms"]["p95"], 0.19)
+                    self.assertTrue(prof["receipt_url"].startswith("https://"))
+                else:
+                    self.assertIn(
+                        prof["status"],
+                        ("projected_unmeasured", "unsupported_insufficient_vram"),
+                        f"Unmeasured GPU profile {model['alex_model_id']}/{gpu} missing honesty tag",
+                    )
             recipe_dir = REPO_ROOT / model["serving_stack"]["recipe_dir"]
             self.assertTrue((recipe_dir / "Dockerfile").is_file())
             self.assertTrue((recipe_dir / "docker-compose.yml").is_file())
@@ -358,6 +428,31 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         self.assertEqual(spero_cfg["model"], "alex-tts-spero1")
         self.assertEqual(spero_cfg["voice"], "spero-f1")
         self.assertTrue(spero_cfg["public_commercial_eligible"])
+
+        # Primary assistant default: alex-tts-drama3 (FACL v1.0 product-assistant-voice, 44100 Hz native -> 24000 Hz Pipecat)
+        with self.assertRaises(PermissionError):
+            pipecat_voice.build_alex_tts_config(model="alex-tts-drama3", env={})
+        with self.assertRaises(PermissionError):
+            pipecat_voice.build_alex_tts_config(
+                model="alex-tts-drama3",
+                env={
+                    "ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice",
+                    "ALEX_FISH_ANNUAL_REV_UNDER_500K": "1",
+                    "ALEX_PUBLIC_TTS_RESALE": "1",
+                },
+            )
+        drama_cfg = pipecat_voice.build_alex_tts_config(
+            env={
+                "ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice",
+                "ALEX_FISH_ANNUAL_REV_UNDER_500K": "1",
+            }
+        )
+        self.assertEqual(drama_cfg["model"], "alex-tts-drama3")
+        self.assertEqual(drama_cfg["native_sample_rate"], 44100)
+        self.assertEqual(drama_cfg["sample_rate"], 24000)
+        self.assertTrue(drama_cfg["product_assistant_allowed"])
+        self.assertFalse(drama_cfg["public_tts_resale_allowed"])
+        self.assertEqual(drama_cfg["attribution"], "Built with Fish Audio")
 
         # FishAudio internal demo fails closed unless BOTH allow_internal_demo=True AND ALEX_INTERNAL_DEMO_ONLY=1
         with self.assertRaises(PermissionError):
@@ -392,12 +487,35 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         self.assertIn("PIX", joined_pt)
         self.assertIn("CPF", joined_pt)
 
-    def test_dockerfiles_use_cuda128_devel_for_blackwell_and_safe_flash_attn_defaults(self) -> None:
-        for rel in ("qwen3-tts/Dockerfile", "fishaudio-drama3/Dockerfile"):
-            text = (TTS_DIR / rel).read_text(encoding="utf-8")
-            self.assertIn("cuda12.8", text, f"{rel} must target CUDA 12.8+ for Blackwell SM120")
-            self.assertIn("-devel", text, f"{rel} must use -devel image with nvcc/headers")
-            self.assertNotIn("cuda12.4", text)
+    def test_dockerfiles_and_compose_match_verified_blackwell_stacks(self) -> None:
+        qwen_df = (TTS_DIR / "qwen3-tts/Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("cuda12.8", qwen_df, "qwen3-tts/Dockerfile must target CUDA 12.8+ for Blackwell SM120")
+        self.assertIn("-devel", qwen_df, "qwen3-tts/Dockerfile must use -devel image with nvcc/headers")
+        self.assertNotIn("cuda12.4", qwen_df)
+
+        fish_df = (TTS_DIR / "fishaudio-drama3/Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("FROM hongccc/sglang-omni:dev", fish_df)
+        self.assertIn('PATH="/opt/sglang/bin:/usr/local/bin:${PATH}"', fish_df)
+        self.assertIn('uv pip install --python /opt/sglang/bin/python3 --prerelease=allow -e ".[fishaudio]"', fish_df)
+        self.assertIn("/opt/sglang/bin/sgl-omni", fish_df)
+        self.assertIn("ffmpeg", fish_df.split("AS openai-guard-gateway", 1)[1])
+        self.assertIn("ALEX_FISH_LICENSE_SCOPE=product-assistant-voice", fish_df)
+        self.assertNotIn("cuda12.8", fish_df)
+
+        fish_compose = (TTS_DIR / "fishaudio-drama3/docker-compose.yml").read_text(encoding="utf-8")
+        for required_flag in (
+            "--preprocessing.total_reserve_bytes",
+            "--preprocessing.factory.reference_encode_graph_max_seconds",
+            "--tts_engine.gpu_memory_fraction",
+            "--tts_engine.factory.max_running_requests",
+            "--tts_engine.factory.max_new_tokens",
+            "--vocoder.gpu_memory_fraction",
+            "--vocoder.factory.stream_slot_count",
+            "--vocoder.factory.non_streaming_cuda_graph_max_frames",
+            "/root/.triton",
+            "/root/.cache",
+        ):
+            self.assertIn(required_flag, fish_compose, f"docker-compose.yml missing verified 32GB flag/cache: {required_flag}")
 
         env_text = (TTS_DIR / "qwen3-tts/.env.qwen3-tts-1.7b-pt-en.example").read_text(encoding="utf-8")
         self.assertIn("INSTALL_FLASH_ATTN=0", env_text)
@@ -642,6 +760,191 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         self.assertFalse(failed_receipt["readiness"]["ready"])
         self.assertEqual(failed_receipt["honesty_status"], "live_probe_failed")
         self.assertNotEqual(failed_receipt["honesty_status"], "measured_live_endpoint")
+
+    def test_drama3_product_assistant_scope_44100hz_resample_and_vq_codes(self) -> None:
+        assistant_env = {
+            "ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice",
+            "ALEX_FISH_ANNUAL_REV_UNDER_500K": "1",
+            "ALEX_PUBLIC_TTS_RESALE": "0",
+        }
+        registry = {
+            "alex-ptbr": fish_srv.FishVoiceReference(
+                voice_id="alex-ptbr",
+                speaker_id=2,
+                vq_codes=[[10, 20, 30], [40, 50, 60]],
+                reference_text="Olá, eu sou o Alex.",
+                consent_verified=True,
+                consent_contract_id="CONSENT-PTBR-001",
+            )
+        }
+        svc = fish_srv.FishDrama3TTSService(
+            backend=fish_srv.MockFishBackend(sample_rate=44100, chunk_ms=40, chunk_delay_ms=1.0),
+            model_id="alex-tts-drama3",
+            hf_repo="fishaudio/drama-3-int4",
+            default_sample_rate=44100,
+            env=assistant_env,
+            voice_registry=registry,
+        )
+        srv = fish_srv.create_stdlib_server(svc, host="127.0.0.1", port=0)
+        base_url, _ = _start_server_thread(srv)
+        port = srv.server_address[1]
+        try:
+            # 1) Native 44100 Hz WAV + attribution & product-assistant-voice headers
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            body = json.dumps(
+                {
+                    "model": "alex-tts-drama3",
+                    "input": "Olá! Este é o Alex falando em 44.1 kHz nativo.",
+                    "voice": "alex-ptbr",
+                    "response_format": "wav",
+                }
+            ).encode("utf-8")
+            conn.request("POST", "/v1/audio/speech", body=body, headers={"Content-Type": "application/json"})
+            resp = conn.getresponse()
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.getheader("X-Alex-License-Scope"), "product-assistant-voice")
+            self.assertEqual(resp.getheader("X-Alex-Hosted-Service-Allowed"), "false")
+            self.assertEqual(resp.getheader("X-Alex-Product-Assistant-Allowed"), "true")
+            self.assertEqual(resp.getheader("X-Alex-Attribution"), "Built with Fish Audio")
+            self.assertEqual(resp.getheader("X-Alex-Native-Sample-Rate"), "44100")
+            self.assertEqual(resp.getheader("X-Alex-Sample-Rate"), "44100")
+            self.assertEqual(resp.getheader("X-Alex-VQ-Codes-Used"), "true")
+            wav_native = resp.read()
+            conn.close()
+            self.assertEqual(struct.unpack("<I", wav_native[24:28])[0], 44100)
+
+            # 2) Optional streaming resample to 24000 Hz (Pipecat) & 16000 Hz (telephony)
+            for target_sr in (24000, 16000):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                req_body = json.dumps(
+                    {
+                        "model": "alex-tts-drama3",
+                        "input": "Testing streaming resample for Pipecat and telephony.",
+                        "voice": "speaker:0",
+                        "response_format": "wav",
+                        "sample_rate": target_sr,
+                        "vq_codes": [[1, 2, 3], [4, 5, 6]],
+                    }
+                ).encode("utf-8")
+                conn.request("POST", "/v1/audio/speech", body=req_body, headers={"Content-Type": "application/json"})
+                r = conn.getresponse()
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.getheader("X-Alex-Sample-Rate"), str(target_sr))
+                self.assertEqual(r.getheader("X-Alex-Native-Sample-Rate"), "44100")
+                self.assertEqual(r.getheader("X-Alex-VQ-Codes-Used"), "true")
+                wav_rs = r.read()
+                conn.close()
+                self.assertEqual(struct.unpack("<I", wav_rs[24:28])[0], target_sr)
+                # Resampled audio length scales proportionally (~target_sr / 44100)
+                ratio = (len(wav_rs) - 44) / float(len(wav_native) - 44)
+                expected_ratio = target_sr / 44100.0
+                self.assertGreater(ratio, expected_ratio * 0.65)
+                self.assertLess(ratio, expected_ratio * 1.45)
+
+            # 3) Standalone third-party public TTS resale scope MUST STILL RETURN 403 even on product-assistant-voice server!
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request(
+                "POST",
+                "/v1/audio/speech",
+                body=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Alex-TTS-Scope": "public-tts-resale-api",
+                },
+            )
+            blocked = conn.getresponse()
+            self.assertEqual(blocked.status, 403)
+            blocked.read()
+            conn.close()
+
+            # 4) Verify SGLang-Omni v0.2.0 payload builder matches POST /v1/audio/speech schema (NO top-level vq_codes!)
+            parsed_req = fish_srv.validate_fish_speech_request(
+                {"model": "alex-tts-drama3", "input": "Oi Alex", "voice": "alex-ptbr", "sample_rate": 24000},
+                voice_registry=registry,
+            )
+            sg_payload = fish_srv.build_sglang_omni_payload(parsed_req)
+            self.assertEqual(sg_payload["input"], "<|speaker:2|>Oi Alex")
+            self.assertEqual(sg_payload["response_format"], "pcm")
+            self.assertTrue(sg_payload["stream"])
+            self.assertNotIn("text", sg_payload)
+            self.assertNotIn("format", sg_payload)
+            self.assertNotIn("streaming", sg_payload)
+            self.assertNotIn("vq_codes", sg_payload)
+            self.assertEqual(sg_payload["references"][0]["vq_codes"], [[10, 20, 30], [40, 50, 60]])
+            self.assertEqual(sg_payload["references"][0]["text"], "Olá, eu sou o Alex.")
+
+            # 5) Verify SGLangOmniFishBackend posts to POST /v1/audio/speech (NOT /v1/tts!)
+            seen_req: dict[str, Any] = {}
+
+            class FakeUpstreamResp:
+                def __init__(self) -> None:
+                    self._chunks = [b"\x01\x00" * 64, b""]
+
+                def read(self, n: int = 4096) -> bytes:
+                    return self._chunks.pop(0) if self._chunks else b""
+
+                def __enter__(self) -> FakeUpstreamResp:
+                    return self
+
+                def __exit__(self, *args: Any) -> None:
+                    return None
+
+            def fake_urlopen(http_req: Any, timeout: float = 60.0) -> FakeUpstreamResp:
+                seen_req["url"] = http_req.full_url
+                seen_req["method"] = http_req.get_method()
+                seen_req["body"] = json.loads(http_req.data.decode("utf-8"))
+                return FakeUpstreamResp()
+
+            with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+                upstream_backend = fish_srv.SGLangOmniFishBackend("http://127.0.0.1:8000")
+                chunks = list(upstream_backend.stream_pcm16_native(parsed_req, threading.Event()))
+            self.assertEqual(seen_req["url"], "http://127.0.0.1:8000/v1/audio/speech")
+            self.assertEqual(seen_req["method"], "POST")
+            self.assertEqual(seen_req["body"]["input"], "<|speaker:2|>Oi Alex")
+            self.assertNotIn("vq_codes", seen_req["body"])
+            self.assertEqual(len(chunks), 1)
+
+            # 6) Premature HTTP 200 guard: missing ffmpeg returns clean 503 JSON, unreachable upstream returns 502 JSON!
+            with mock.patch("shutil.which", return_value=None):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                opus_body = json.dumps(
+                    {"model": "alex-tts-drama3", "input": "Teste opus", "voice": "speaker:0", "response_format": "opus"}
+                ).encode("utf-8")
+                conn.request("POST", "/v1/audio/speech", body=opus_body, headers={"Content-Type": "application/json"})
+                err_resp = conn.getresponse()
+                err_json = json.loads(err_resp.read().decode("utf-8"))
+                conn.close()
+                self.assertEqual(err_resp.status, 503)
+                self.assertIn("ffmpeg", err_json["error"]["message"])
+
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                dead_port = s.getsockname()[1]
+            dead_svc = fish_srv.FishDrama3TTSService(
+                backend=fish_srv.SGLangOmniFishBackend(f"http://127.0.0.1:{dead_port}", timeout_s=2.0),
+                env=assistant_env,
+            )
+            dead_srv = fish_srv.create_stdlib_server(dead_svc, host="127.0.0.1", port=0)
+            _, dead_srv_port = dead_srv.server_address[:2]
+            threading.Thread(target=dead_srv.serve_forever, daemon=True).start()
+            try:
+                for fmt in ("pcm", "wav"):
+                    conn = http.client.HTTPConnection("127.0.0.1", dead_srv_port, timeout=5)
+                    req_b = json.dumps(
+                        {"model": "alex-tts-drama3", "input": "Teste upstream offline", "response_format": fmt}
+                    ).encode("utf-8")
+                    conn.request("POST", "/v1/audio/speech", body=req_b, headers={"Content-Type": "application/json"})
+                    r502 = conn.getresponse()
+                    b502 = json.loads(r502.read().decode("utf-8"))
+                    conn.close()
+                    self.assertEqual(r502.status, 502, f"Expected clean 502 JSON for format={fmt}")
+                    self.assertIn("error", b502)
+            finally:
+                dead_srv.shutdown()
+                dead_srv.server_close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
 
 if __name__ == "__main__":

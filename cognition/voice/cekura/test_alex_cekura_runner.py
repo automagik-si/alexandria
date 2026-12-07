@@ -185,7 +185,7 @@ class CekuraVoiceBenchTests(unittest.TestCase):
         self.assertIn("think_tag_in_spoken_text", detect_reasoning_leak("<think>plan</think>Hi", None))
 
     def test_tts_license_hard_gate_blocks_drama3_fishaudio_and_unlisted_models(self) -> None:
-        self.assertEqual(DEFAULT_TTS_BASE_URL, "http://127.0.0.1:8100/v1")
+        self.assertEqual(DEFAULT_TTS_BASE_URL, "http://127.0.0.1:8102/v1")
 
         pub = classify_tts_track("Qwen/Qwen3-TTS-12Hz-1.7B-Base", requested_track="public_apache2")
         self.assertTrue(pub["public_track"])
@@ -197,13 +197,27 @@ class CekuraVoiceBenchTests(unittest.TestCase):
         self.assertTrue(spero["public_billing_allowed"])
         self.assertEqual(spero["license"], "apache-2.0")
 
+        # Drama 3 & drama-3-int4 default to primary first-party assistant TTS (FACL v1.0 Section III(c)(1))
+        for drama_model in ("fishaudio/drama-3", "fishaudio/drama-3-int4"):
+            assistant = classify_tts_track(drama_model)
+            self.assertEqual(assistant["track"], "product_assistant_voice")
+            self.assertEqual(assistant["license_scope"], "product-assistant-voice")
+            self.assertEqual(assistant["license"], "fish-audio-community-license-v1.0")
+            self.assertTrue(assistant["product_assistant_allowed"])
+            self.assertFalse(assistant["public_track"])
+            self.assertFalse(assistant["public_billing_allowed"])
+            self.assertFalse(assistant["public_tts_resale_allowed"])
+            self.assertEqual(assistant["attribution_required"], "Built with Fish Audio")
+            self.assertEqual(assistant["annual_revenue_threshold_usd"], 500000)
+
         nc = classify_tts_track("fishaudio/drama-3", requested_track="internal_demo_nc")
         self.assertFalse(nc["public_track"])
         self.assertFalse(nc["public_billing_allowed"])
+        self.assertFalse(nc["product_assistant_allowed"])
         self.assertFalse(nc["public_leaderboard_allowed"])
-        self.assertEqual(nc["license"], "fish-audio-research-license")
+        self.assertEqual(nc["license"], "fish-audio-community-license-v1.0")
 
-        # Strict fail-closed checks on ALL fishaudio/* repos and unlisted/proprietary models
+        # Strict fail-closed checks on ALL fishaudio/* repos for public TTS resale / public_apache2
         for fish_model in (
             "fishaudio/drama-3",
             "fishaudio/drama-3-int4",
@@ -214,20 +228,31 @@ class CekuraVoiceBenchTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 classify_tts_track(fish_model, requested_track="public_apache2")
+            with self.assertRaises(ValueError):
+                classify_tts_track(fish_model, requested_track="public-tts-resale-api")
             classified = classify_tts_track(fish_model)
             self.assertFalse(classified["public_track"])
             self.assertFalse(classified["public_billing_allowed"])
             self.assertFalse(classified["public_leaderboard_allowed"])
 
-        s2_pro = classify_tts_track("fishaudio/s2-pro")
-        self.assertEqual(s2_pro["license"], "non_commercial_fish_audio")
+        # Non-Drama-3 FishAudio models (e.g. s2-pro excluded under FACL v1.0 Section V) MUST fail closed on product_assistant_voice!
+        for non_drama_fish in ("fishaudio/s2-pro", "fishaudio/openaudio-s1-mini", "fishaudio/fish-speech-1.5"):
+            with self.assertRaises(ValueError):
+                classify_tts_track(non_drama_fish, requested_track="product_assistant_voice")
 
-        # Unknown/unlisted proprietary model MUST fail closed (never default to apache-2.0!)
+        s2_pro = classify_tts_track("fishaudio/s2-pro")
+        self.assertEqual(s2_pro["license"], "fish-audio-research-license")
+        self.assertFalse(s2_pro["product_assistant_allowed"])
+
+        # Unknown/unlisted proprietary model MUST fail closed on BOTH public resale AND product_assistant_voice!
         with self.assertRaises(ValueError):
             classify_tts_track("proprietary/foo-tts", requested_track="public_apache2")
+        with self.assertRaises(ValueError):
+            classify_tts_track("proprietary/foo-tts", requested_track="product_assistant_voice")
         unknown = classify_tts_track("proprietary/foo-tts")
         self.assertFalse(unknown["public_track"])
         self.assertFalse(unknown["public_billing_allowed"])
+        self.assertFalse(unknown["product_assistant_allowed"])
         self.assertFalse(unknown["public_leaderboard_allowed"])
         self.assertEqual(unknown["license"], "unknown_unverified")
 
