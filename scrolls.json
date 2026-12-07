@@ -340,6 +340,14 @@
       "path": "runtime/harness-serving-contract.json",
       "status": "live_verified",
       "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/final-answer-slop@1",
+      "area": "intelligence-score",
+      "title": "Deterministic Final-Answer Slop Scorer & Anti-Lobotomy Policy (alex-bench-final-answer-slop-v1)",
+      "path": "intelligence-score/final-answer-slop-spec.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }

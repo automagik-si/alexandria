@@ -35,6 +35,7 @@ DEFAULT_UNFOLD_RESULTS_URL = "https://raw.githubusercontent.com/weunfold/unfold-
 DEFAULT_PILLAR_RECEIPTS = REPO_ROOT / "intelligence-score" / "pillar-receipts.json"
 DEFAULT_FRONTIER_LANDSCAPE = REPO_ROOT / "intelligence-score" / "frontier-landscape.json"
 DEFAULT_QUANT_BENCHMARKS = REPO_ROOT / "intelligence-score" / "quant_benchmarks.json"
+DEFAULT_SLOP_SPEC = REPO_ROOT / "intelligence-score" / "final-answer-slop-spec.json"
 DEFAULT_OUT_JSON = REPO_ROOT / "intelligence-score" / "alex-bench.json"
 DEFAULT_OUT_MD = REPO_ROOT / "intelligence-score" / "ALEX-BENCH.md"
 USER_AGENT = "alexandria-alex-bench/2.0 (+https://github.com/automagik-si/alexandria)"
@@ -330,6 +331,24 @@ def build_alex_bench(
             "formula": "Equal-weight sum (0-300) and mean (0-100) across the 3 normalized pillars.",
             "strict_completeness_rule": "Composite scores remain null until all 3 pillars carry completed verified receipts (including at least one clean 5/5 Realism Mark stack) — partial pillars are shown transparently without rescaling.",
         },
+        "final_answer_slop_policy": {
+            "spec_path": "intelligence-score/final-answer-slop-spec.json",
+            "scorer_module": "intelligence-score/final_answer_slop.py",
+            "scorer_id": "alex-bench-final-answer-slop-v1",
+            "deterministic_zero_llm_judge": True,
+            "final_answer_only_after_think": True,
+            "metrics": [
+                "em_dashes_per_1k",
+                "opener_slop_rate",
+                "reframe_slop_per_1k",
+                "slop_words_and_trigrams_per_1k",
+                "structural_slop_rate",
+                "multilingual_leak_count",
+                "clean_final_answer_pct",
+                "slop_score",
+            ],
+            "anti_lobotomy_rule": "Pristine base weights stay on deep reasoning/coding/SWE pools (<= 2.0 pp max regression on AIME 2025 / Open AA-Mirror); style LoRAs stay scoped to prose/voice pools unless trained with 100% <think> loss masking.",
+        },
         "pillars": {
             "realism_mark": {
                 "id": "realism_mark",
@@ -377,6 +396,7 @@ def render_markdown(doc: dict[str, Any]) -> str:
         "- **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.",
         "- **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.",
         "- **Strict Honesty Rule:** Composite scores remain `null` until all 3 pillars have completed verified receipts (including clean `5/5` Realism Mark stacks) — never rescaled or invented.",
+        "- **Final-Answer Slop Standard (`alex-bench-final-answer-slop-v1`):** Deterministic, zero-LLM-judge scorer ([`final-answer-slop-spec.json`](final-answer-slop-spec.json) · [`final_answer_slop.py`](final_answer_slop.py)) run strictly on user-facing final answers (post-`</think>`) with an anti-lobotomy `<= 2.0 pp` Open AA-Mirror reasoning gate.",
         "",
         "## Pillar Status",
         "",

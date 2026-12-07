@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-07T02:13:33.641684+00:00",
+  "updated_at_utc": "2026-12-07T18:16:13.236700+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -32,6 +32,24 @@
     ],
     "formula": "Equal-weight sum (0-300) and mean (0-100) across the 3 normalized pillars.",
     "strict_completeness_rule": "Composite scores remain null until all 3 pillars carry completed verified receipts (including at least one clean 5/5 Realism Mark stack) — partial pillars are shown transparently without rescaling."
+  },
+  "final_answer_slop_policy": {
+    "spec_path": "intelligence-score/final-answer-slop-spec.json",
+    "scorer_module": "intelligence-score/final_answer_slop.py",
+    "scorer_id": "alex-bench-final-answer-slop-v1",
+    "deterministic_zero_llm_judge": true,
+    "final_answer_only_after_think": true,
+    "metrics": [
+      "em_dashes_per_1k",
+      "opener_slop_rate",
+      "reframe_slop_per_1k",
+      "slop_words_and_trigrams_per_1k",
+      "structural_slop_rate",
+      "multilingual_leak_count",
+      "clean_final_answer_pct",
+      "slop_score"
+    ],
+    "anti_lobotomy_rule": "Pristine base weights stay on deep reasoning/coding/SWE pools (<= 2.0 pp max regression on AIME 2025 / Open AA-Mirror); style LoRAs stay scoped to prose/voice pools unless trained with 100% <think> loss masking."
   },
   "pillars": {
     "realism_mark": {

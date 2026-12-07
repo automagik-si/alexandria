@@ -52,6 +52,12 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(doc["clean_baseline_policy"]["canonical_judge"], "gemini-4-neon-medium")
         self.assertEqual(doc["pillars"]["unfold_bench"]["status"], "live_verified")
         self.assertEqual(doc["pillars"]["artificial_analysis"]["status"], "live_verified")
+        slop_policy = doc["final_answer_slop_policy"]
+        self.assertEqual(slop_policy["scorer_id"], "alex-bench-final-answer-slop-v1")
+        self.assertTrue(slop_policy["deterministic_zero_llm_judge"])
+        self.assertTrue(slop_policy["final_answer_only_after_think"])
+        self.assertIn("slop_score", slop_policy["metrics"])
+        self.assertIn("clean_final_answer_pct", slop_policy["metrics"])
 
         m0 = doc["models"][0]
         self.assertEqual(m0["model"], "Qwen/Qwen4-35B-A3B")
