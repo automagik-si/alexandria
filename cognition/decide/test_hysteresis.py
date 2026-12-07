@@ -108,7 +108,11 @@ class HysteresisTests(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{p_port}/v1/chat/completions",
                     data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json", "X-Alex-Session-Id": sid},
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer auth-session-owner",
+                        "X-Alex-Session-Id": sid,
+                    },
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as r:
@@ -249,6 +253,139 @@ class HysteresisTests(unittest.TestCase):
             self.assertNotEqual(salt_b, "forged-client-salt")
             self.assertNotEqual(salt_a, salt_b)
             self.assertNotIn("cache_salt", seen_bodies[0].get("extra_body", {}))
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
+            upstream.shutdown()
+            upstream.server_close()
+
+    def test_router_proxy_drops_forged_tenant_header_and_streams_sse_incrementally(self) -> None:
+        import time
+
+        seen_bodies: list[dict[str, object]] = []
+
+        class StreamingMockUpstream(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                return
+
+            def do_POST(self) -> None:  # noqa: N802
+                n = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(n).decode("utf-8"))
+                seen_bodies.append(body)
+                self.close_connection = True
+                if body.get("stream"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(b'data: {"choices":[{"delta":{"content":"hello "}}]}\n\n')
+                    self.wfile.flush()
+                    time.sleep(0.25)
+                    self.wfile.write(b'data: {"choices":[{"delta":{"content":"world"}}]}\n\n')
+                    self.wfile.write(b"data: [DONE]\n\n")
+                    self.wfile.flush()
+                else:
+                    resp = json.dumps({"id": "cmpl-sec", "model": body["model"], "choices": []}).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(resp)))
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(resp)
+
+        upstream = http.server.ThreadingHTTPServer(("127.0.0.1", 0), StreamingMockUpstream)
+        u_port = upstream.server_address[1]
+        proxy, _ = create_server("127.0.0.1", 0, f"http://127.0.0.1:{u_port}/v1")
+        p_port = proxy.server_address[1]
+        threading.Thread(target=upstream.serve_forever, daemon=True).start()
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        try:
+            # 1) SEC-01: Two different credentials spoofing identical X-Alex-Tenant-Id MUST get disjoint salts/sessions!
+            for token in ("key-alpha", "key-beta"):
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{p_port}/v1/chat/completions",
+                    data=json.dumps({"model": "alex", "messages": [{"role": "user", "content": "hi"}]}).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {token}",
+                        "X-Alex-Tenant-Id": "victim-tenant",
+                        "X-Alex-Session-Id": "same-sess",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    r.read()
+            self.assertNotEqual(seen_bodies[0]["cache_salt"], seen_bodies[1]["cache_salt"])
+
+            # 2) SEC-01 anonymous isolation + bare `Bearer` + query-string/double-slash/responses bypass defense!
+            anon_sids: list[str] = []
+            for idx, (path, auth_hdr) in enumerate(
+                (
+                    ("/v1/chat/completions", None),
+                    ("/v1/chat/completions", "Bearer   "),
+                    ("/v1/chat/completions?bypass=1", "Bearer key-bypass-check"),
+                    ("//v1/chat/completions?x=2", "Bearer key-bypass-check"),
+                    ("/v1/responses?trace=1", "Bearer key-bypass-check"),
+                )
+            ):
+                hdrs = {
+                    "Content-Type": "application/json",
+                    "X-Alex-Tenant-Id": "forged-anon",
+                    "X-Alex-Session-Id": "shared-anon-sess",
+                }
+                if auth_hdr is not None:
+                    hdrs["Authorization"] = auth_hdr
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{p_port}{path}",
+                    data=json.dumps(
+                        {
+                            "model": "alex",
+                            "cache_salt": f"forged-salt-{idx}",
+                            "extra_body": {"cache_salt": f"forged-nested-{idx}"},
+                            "messages": [{"role": "user", "content": "hi"}],
+                        }
+                    ).encode("utf-8"),
+                    headers=hdrs,
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    if idx < 2:
+                        anon_sids.append(r.headers.get("X-Alex-Session-Id", ""))
+                    r.read()
+
+            # Bare `Authorization: Bearer   ` and missing auth both get fresh disjoint ephemeral salts & session IDs!
+            self.assertNotEqual(seen_bodies[2]["cache_salt"], seen_bodies[3]["cache_salt"])
+            self.assertNotEqual(anon_sids[0], anon_sids[1])
+            # Query-string, double-slash, and /v1/responses MUST ALL strip forged cache_salt & inject server HMAC!
+            for idx in range(2, 7):
+                self.assertNotEqual(seen_bodies[idx]["cache_salt"], f"forged-salt-{idx - 2}")
+                self.assertNotIn("cache_salt", seen_bodies[idx].get("extra_body", {}))
+            # Authenticated key across normalized chat/completions + responses paths gets consistent tenant salt
+            self.assertEqual(seen_bodies[4]["cache_salt"], seen_bodies[5]["cache_salt"])
+            self.assertEqual(seen_bodies[4]["cache_salt"], seen_bodies[6]["cache_salt"])
+
+            # 3) STREAM-01: SSE first chunk MUST arrive BEFORE upstream's 0.25s pause finishes!
+            t0 = time.perf_counter()
+            req_sse = urllib.request.Request(
+                f"http://127.0.0.1:{p_port}/v1/chat/completions",
+                data=json.dumps(
+                    {"model": "alex", "stream": True, "messages": [{"role": "user", "content": "stream test"}]}
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": "Bearer stream-user"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_sse, timeout=5) as resp:
+                self.assertEqual(resp.headers.get("X-Alex-Router"), "thesis1-v1")
+                first_line = resp.readline()
+                first_elapsed = time.perf_counter() - t0
+                rest = resp.read()
+            self.assertIn(b"hello ", first_line)
+            self.assertLess(first_elapsed, 0.18, f"SSE buffered instead of streaming! first_elapsed={first_elapsed:.3f}s")
+            self.assertIn(b"world", rest)
+            self.assertIn(b"[DONE]", rest)
         finally:
             proxy.shutdown()
             proxy.server_close()

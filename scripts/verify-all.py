@@ -57,6 +57,7 @@ CANONICAL_JSON_FILES = [
     "runtime/automagik-cx-role-spec.json",
     "runtime/status-page/status-services.json",
     "runtime/status-page/status-doctor-spec.json",
+    "cognition/decide/thesis1-qwen4-experts-spec.json",
     "cognition/voice/voice-pipeline-spec.json",
     "cognition/voice/cekura/cekura-suite-matrix.json",
     "models/tts/tts-adoption-spec.json",
