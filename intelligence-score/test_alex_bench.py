@@ -145,14 +145,20 @@ class AlexBenchTests(unittest.TestCase):
         evo = doc.get("alex_evolution")
         self.assertIsInstance(evo, dict)
         self.assertEqual(evo["product_model"], "alex")
-        self.assertGreaterEqual(len(evo["milestones"]), 2)
-        u1 = evo["milestones"][-1]
-        self.assertEqual(u1["id"], "U1")
-        self.assertAlmostEqual(u1["aime_2025_pct"], 96.67)
-        self.assertAlmostEqual(u1["ifbench_300_strict_pct"], 69.33)
-        self.assertAlmostEqual(u1["ptbr_enem_200_pct"], 86.0)
-        self.assertEqual(u1["wh_per_1m_out"], evo["milestones"][0]["wh_per_1m_out"])
-        self.assertGreaterEqual(len(evo["alex_rankings"]), 5)
+        self.assertGreaterEqual(len(evo["milestones"]), 3)
+        latest = evo["milestones"][-1]
+        self.assertEqual(latest["id"], "U2")
+        self.assertAlmostEqual(latest["open_mirror_mean_3suite_pct"], 84.12)
+        self.assertAlmostEqual(latest["aime_2025_pct"], 96.67)
+        self.assertAlmostEqual(latest["gpqa_diamond_pct"], 86.36)
+        self.assertAlmostEqual(latest["ifbench_300_strict_pct"], 69.33)
+        self.assertAlmostEqual(latest["ptbr_enem_200_pct"], 86.0)
+        self.assertAlmostEqual(latest["ptbr_bluex_200_pct"], 83.0)
+        self.assertEqual(latest["wh_per_1m_out"], evo["milestones"][0]["wh_per_1m_out"])
+        self.assertGreaterEqual(len(evo["alex_rankings"]), 7)
+        suite_ids = {s["suite_id"] for s in evo["alex_rankings"]}
+        self.assertIn("gpqa_diamond_198", suite_ids)
+        self.assertIn("bluex_ptbr", suite_ids)
         self.assertNotIn("aa_v502_self_eval", evo)
 
         self_eval = doc.get("aa_v502_self_eval")
@@ -175,6 +181,9 @@ class AlexBenchTests(unittest.TestCase):
         enem = next(d for d in ptbr["datasets"] if d["id"] == "enem")
         self.assertEqual(enem["status"], "live_verified")
         self.assertAlmostEqual(enem["latest_measured_score"], 86.0)
+        bluex = next(d for d in ptbr["datasets"] if d["id"] == "bluex")
+        self.assertEqual(bluex["status"], "live_verified")
+        self.assertAlmostEqual(bluex["latest_measured_score"], 83.0)
 
 
 if __name__ == "__main__":
