@@ -345,7 +345,7 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
 def create_server(host: str, port: int, upstream: str) -> tuple[http.server.ThreadingHTTPServer, RouterEngine]:
     catalog = json.loads((REPO_ROOT / "alex-catalog.json").read_text(encoding="utf-8"))
     econ = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
-    pricing = compute_roster_pricing(catalog, econ, tax_rate=0.15)
+    pricing = compute_roster_pricing(catalog, econ)
     by_id = {p.model_id: p for p in pricing}
     sticky = int(catalog["auto_router_policy"]["thesis_1_cache_aware_hysteresis"]["sticky_threshold_tokens"])
     engine = RouterEngine(upstream_base=upstream, pricing_by_id=by_id, sticky_threshold_tokens=sticky)

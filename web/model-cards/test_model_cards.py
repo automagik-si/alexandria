@@ -87,6 +87,20 @@ class OpenIntelligenceModelCardsTests(unittest.TestCase):
         )
         self.assertEqual(self.cards_doc, fresh)
 
+    def test_model_cards_pricing_and_version_match_open_json_exactly(self) -> None:
+        open_doc = json.loads((REPO_ROOT / "web" / "open-json" / "open.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.cards_doc["price_version"], open_doc["price_version"])
+        self.assertEqual(self.cards_doc["effective_tax_rate"], open_doc["effective_tax_rate"])
+        open_by_id = {m["model_id"]: m for m in open_doc["models"]}
+        for card in self.cards_doc["cards"]:
+            mid = card["model_id"]
+            self.assertIn(mid, open_by_id)
+            om = open_by_id[mid]
+            ec = card["economics"]
+            self.assertEqual(ec["input_usd_per_1m"], om["input_usd_per_1m"], f"input mismatch on {mid}")
+            self.assertEqual(ec["cache_read_usd_per_1m"], om["cache_read_usd_per_1m"], f"cache mismatch on {mid}")
+            self.assertEqual(ec["output_usd_per_1m"], om["output_usd_per_1m"], f"output mismatch on {mid}")
+
 
 if __name__ == "__main__":
     unittest.main()

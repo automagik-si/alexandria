@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "f85bee0632f06d39e678709cd85468a33156491b55e4feb012bd6f20e1a09cea",
+  "bundle_sha256": "a6931deb7710f966b7cb4a7a65757f4525a4b7ed644f80921c934cf78ca6922b",
   "files": [
     {
       "path": "LICENSE",
@@ -229,8 +229,8 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "bcf8545018288c7fbfd985d7f84f5b9f2828e2d0aea249397f79a73f3d375bb4",
-      "bytes": 102653
+      "sha256": "5ab233f446bb1ad8f290a78a6666d6ce15675a71566c8c53c554f65e2d5b03e9",
+      "bytes": 102622
     },
     {
       "path": "web/open-json/open.json",
