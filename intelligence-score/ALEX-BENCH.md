@@ -1,6 +1,6 @@
 # Alex-Bench — 3-Pillar Open Intelligence Benchmark
 
-- **Updated (UTC):** `2026-12-07T20:19:54.471852+00:00`
+- **Updated (UTC):** `2026-12-07T20:30:12.722556+00:00`
 - **Canonical Feed:** [`alex-bench.json`](alex-bench.json)
 - **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.
 - **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.
@@ -70,12 +70,6 @@
 | **GPQA** | Graduate-Level Reasoning | `86.9` | Direct Open AA-Mirror parity active (`GPQA-Diamond` across 4-bit / FP8 / BF16) |
 | **Chartography** | Chart Understanding | `27.8` | Published creator reference baseline |
 | **VideoIndex** | Video Understanding | `52.9` | Published creator reference baseline |
-
-## Unfold Bench Reference (`v0.1.3`, MIT)
-
-- **Skills Map:** `19` skills (`progress_index: 23.7%`), `77` memory-decide runs, `160` bilingual EN+PT-BR voice-expression cases.
-- **Upstream Top Local Voice Expression:** `Granite 4.2 8B, thinking off` — `64.4` (`say_acc 56.2%`, p50 `2362 ms`).
-- **Upstream Top Cloud Voice Expression:** `Celeris 1 Magnus` — `93.9` (`say_acc 95.6%`, p50 `1444 ms`).
 
 Refresh live anytime:
 ```bash

@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-07T20:19:54.471852+00:00",
+  "updated_at_utc": "2026-12-07T20:30:12.722556+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -167,7 +167,7 @@
     "schema_version": "1.0",
     "updated_at_utc": "2026-12-07T20:15:00Z",
     "product_model": "alex",
-    "thesis": "Grow open intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
+    "thesis": "Grow Open Intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
     "milestones": [
       {
         "id": "U0",
@@ -176,10 +176,12 @@
         "status": "live_verified",
         "architecture": "Single model: Qwen4-35B-A3B",
         "experts_count": 1,
-        "open_mirror_mean_2suite_pct": 73.0,
+        "open_mirror_mean_2suite_pct": 69.17,
         "aime_2025_pct": 93.33,
         "aime_2025_solved": "28/30",
-        "ifbench_300_strict_pct": 52.67,
+        "ifbench_300_strict_pct": 45.0,
+        "ifbench_300_receipt_ref": "quant_benchmarks.json#qwen4-fp8-bf16kv (best solo strict; NVFP4 t=0.0 solo = 43.3%)",
+        "ifbench_300_raw_sha256": "1e4ed6bb4e14a3f3b7779921fb091fe131c6b9ccefa3c1e49aef69c064466ad0",
         "gpqa_diamond_pct": null,
         "unfold_voice_score": 90.3,
         "unfold_memory_pct": 100.0,
@@ -189,7 +191,7 @@
         "aa_verification_status": "official_external_solo_base",
         "wh_per_1m_out": 209.9,
         "blended_usd_per_1m": 0.0291,
-        "highlight": "Single open-weight baseline (AA v5.0.2 = 25.0, AIME 28/30, IFBench 52.7%)"
+        "highlight": "Single open-weight baseline (AA v5.0.2 = 25.0, AIME 28/30, best solo IFBench strict 45.0%)"
       },
       {
         "id": "U1",
@@ -213,7 +215,7 @@
         "aa_verification_status": "self_evaluated_unverified",
         "wh_per_1m_out": 14.45,
         "blended_usd_per_1m": 0.0291,
-        "highlight": "+16.7 pp IFBench 300, 29/30 AIME (96.7%), 0/30 misroutes, 14.5x lower Wh/1M"
+        "highlight": "+24.3 pp IFBench 300 strict vs best solo, 29/30 AIME (96.7%), 0/30 misroutes, 14.5x lower Wh/1M"
       }
     ],
     "next_waves": [
@@ -244,14 +246,21 @@
             "name": "model: alex (Power-Trio)",
             "tag": "Distributed · Live",
             "score": 69.33,
-            "detail": "+16.7 pp vs solo base · 267/300 routed to Flint · Slop v2 5.4",
+            "detail": "+24.3 pp vs best solo strict · 267/300 routed to Flint · Slop v2 5.4",
             "kind": "alex"
           },
           {
-            "name": "Qwen4-35B-A3B",
+            "name": "Qwen4-35B-A3B (FP8 · Best Solo)",
             "tag": "Solo Base",
-            "score": 52.67,
-            "detail": "Single-model baseline",
+            "score": 45.0,
+            "detail": "Best solo strict_prompt across 5 quants (loose 52.7%)",
+            "kind": "solo"
+          },
+          {
+            "name": "Qwen4-35B-A3B (NVFP4 · Same Quant)",
+            "tag": "Solo Base",
+            "score": 43.3,
+            "detail": "Same-quant NVFP4 + BF16 KV t=0.0 strict_prompt (loose 51.7%)",
             "kind": "solo"
           }
         ]
@@ -518,68 +527,14 @@
       "what_it_measures": "Open personal-agent skills: memory decisions (24 dev tasks), bilingual EN + PT-BR voice expression (160 cases), reflection routing, and PT-BR emotional speech perception (emoUERJ).",
       "upstream_summary": {
         "status": "live_verified",
-        "built_utc": "2026-10-26T02:25:07Z",
-        "bench_version": "v0.1.3",
-        "progress_index_pct": 23.7,
-        "held_out_pct": 0.0,
-        "skills_total": 19,
-        "memory_decide_runs_total": 77,
-        "memory_decide_passing_local": [
-          {
-            "model": "Granite 4.1 3B",
-            "quant": "Q4_K_M",
-            "license": "Apache-2.0",
-            "decisions_ok": 24,
-            "of": 24,
-            "p95_ms": 237.8
-          },
-          {
-            "model": "Granite 4.1 3B",
-            "quant": "Q4_K_M",
-            "license": "Apache-2.0",
-            "decisions_ok": 24,
-            "of": 24,
-            "p95_ms": 263.0
-          },
-          {
-            "model": "MemOperator 1.7B",
-            "quant": "Q8_0",
-            "license": "Apache-2.0",
-            "decisions_ok": 23,
-            "of": 24,
-            "p95_ms": 184.3
-          },
-          {
-            "model": "MemOperator 1.7B",
-            "quant": "Q8_0",
-            "license": "Apache-2.0",
-            "decisions_ok": 23,
-            "of": 24,
-            "p95_ms": 233.1
-          },
-          {
-            "model": "Granite 4.0 H 1B (hybrid)",
-            "quant": "Q8_0",
-            "license": "Apache-2.0",
-            "decisions_ok": 23,
-            "of": 24,
-            "p95_ms": 236.8
-          }
-        ],
-        "voice_expression_cases": 160,
-        "voice_expression_cases_note": "tasks/voice-expression/cases.jsonl (160 dev cases: 83 en, 77 pt)",
-        "voice_expression_top_local": {
-          "model": "Granite 4.2 8B, thinking off",
-          "expression_score": 64.4,
-          "say_acc": 56.2,
-          "latency_p50_ms": 2362
-        },
-        "voice_expression_top_cloud": {
-          "model": "Celeris 1 Magnus",
-          "expression_score": 93.9,
-          "say_acc": 95.6,
-          "latency_p50_ms": 1444
-        }
+        "bench_version": null,
+        "progress_index_pct": null,
+        "skills_total": null,
+        "memory_decide_runs_total": 0,
+        "memory_decide_passing_local": [],
+        "voice_expression_cases": 0,
+        "voice_expression_top_local": null,
+        "voice_expression_top_cloud": null
       }
     },
     "artificial_analysis": {

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "updated_at_utc": "2026-12-07T20:15:00Z",
   "product_model": "alex",
-  "thesis": "Grow open intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
+  "thesis": "Grow Open Intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
   "milestones": [
     {
       "id": "U0",
@@ -11,10 +11,12 @@
       "status": "live_verified",
       "architecture": "Single model: Qwen4-35B-A3B",
       "experts_count": 1,
-      "open_mirror_mean_2suite_pct": 73.0,
+      "open_mirror_mean_2suite_pct": 69.17,
       "aime_2025_pct": 93.33,
       "aime_2025_solved": "28/30",
-      "ifbench_300_strict_pct": 52.67,
+      "ifbench_300_strict_pct": 45.0,
+      "ifbench_300_receipt_ref": "quant_benchmarks.json#qwen4-fp8-bf16kv (best solo strict; NVFP4 t=0.0 solo = 43.3%)",
+      "ifbench_300_raw_sha256": "1e4ed6bb4e14a3f3b7779921fb091fe131c6b9ccefa3c1e49aef69c064466ad0",
       "gpqa_diamond_pct": null,
       "unfold_voice_score": 90.3,
       "unfold_memory_pct": 100.0,
@@ -24,7 +26,7 @@
       "aa_verification_status": "official_external_solo_base",
       "wh_per_1m_out": 209.9,
       "blended_usd_per_1m": 0.0291,
-      "highlight": "Single open-weight baseline (AA v5.0.2 = 25.0, AIME 28/30, IFBench 52.7%)"
+      "highlight": "Single open-weight baseline (AA v5.0.2 = 25.0, AIME 28/30, best solo IFBench strict 45.0%)"
     },
     {
       "id": "U1",
@@ -48,7 +50,7 @@
       "aa_verification_status": "self_evaluated_unverified",
       "wh_per_1m_out": 14.45,
       "blended_usd_per_1m": 0.0291,
-      "highlight": "+16.7 pp IFBench 300, 29/30 AIME (96.7%), 0/30 misroutes, 14.5x lower Wh/1M"
+      "highlight": "+24.3 pp IFBench 300 strict vs best solo, 29/30 AIME (96.7%), 0/30 misroutes, 14.5x lower Wh/1M"
     }
   ],
   "next_waves": [
@@ -79,14 +81,21 @@
           "name": "model: alex (Power-Trio)",
           "tag": "Distributed · Live",
           "score": 69.33,
-          "detail": "+16.7 pp vs solo base · 267/300 routed to Flint · Slop v2 5.4",
+          "detail": "+24.3 pp vs best solo strict · 267/300 routed to Flint · Slop v2 5.4",
           "kind": "alex"
         },
         {
-          "name": "Qwen4-35B-A3B",
+          "name": "Qwen4-35B-A3B (FP8 · Best Solo)",
           "tag": "Solo Base",
-          "score": 52.67,
-          "detail": "Single-model baseline",
+          "score": 45.0,
+          "detail": "Best solo strict_prompt across 5 quants (loose 52.7%)",
+          "kind": "solo"
+        },
+        {
+          "name": "Qwen4-35B-A3B (NVFP4 · Same Quant)",
+          "tag": "Solo Base",
+          "score": 43.3,
+          "detail": "Same-quant NVFP4 + BF16 KV t=0.0 strict_prompt (loose 51.7%)",
           "kind": "solo"
         }
       ]
