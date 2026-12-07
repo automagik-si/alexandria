@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-07",
+  "name": "alexandria-dynamic-fleet-cost-pricing-contract",
+  "purpose": "Eliminate manual daily price edits by tying published token list prices directly to live capacity-weighted fleet costs across rented cloud GPUs and owned/contributor nodes, with asymmetric anti-jitter governance and itemized checkout tax/IOF disclosure.",
+  "producer_arca": {
+    "endpoint": "GET https://llm.automagik.si/v1/open/pricing",
+    "refresh_interval_s": 300,
+    "litellm_sync_trigger_delta_pct": 2.0,
+    "privacy_rule": "Publish only sanitized opaque node counts, GPU SKUs, aggregate tok/s, hourly USD totals, and Wh/1M — NEVER private hostnames, Tailscale IPs, or provider credentials."
+  },
+  "consumer_landing_edge": {
+    "endpoint": "GET https://automagik.si/api/alexandria/pricing",
+    "edge_cache_ttl_s": 60,
+    "stale_while_revalidate_s": 300,
+    "offline_fallback": "apps/landing/alexandria/open.json"
+  },
+  "response_audit_headers": [
+    "X-Alex-Price-Version",
+    "X-Alex-Input-USD-1M",
+    "X-Alex-Output-USD-1M",
+    "X-Alex-Wh-Per-1M-Out"
+  ],
+  "governance_invariants": {
+    "launch_global_margin_rate": 0.0,
+    "steady_state_max_margin_cap": 0.15,
+    "price_drops_effective": "immediate_when_delta_gte_2pct",
+    "spot_spike_smoothing_ema_alpha": 0.15,
+    "checkout_tax_mode": "itemized_at_checkout",
+    "payment_rail_iof_rates": {
+      "pix_br": 0.0,
+      "us_ach": 0.0,
+      "sepa_wire": 0.0,
+      "credit_card_domestic": 0.0,
+      "credit_card_intl_br": 0.0638
+    }
+  },
+  "reference_implementation": "tools/alex-roster/dynamic_fleet_pricing.py"
+}
