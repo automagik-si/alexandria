@@ -387,14 +387,23 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         internal_catalog_repos = {m.get("weights", {}).get("repo") for m in catalog["internal_only_roster"]}
         self.assertIn("fishaudio/drama-3", internal_catalog_repos)
 
-        # Honesty Charter: all VRAM profile estimates must carry projected_unmeasured (or unsupported)
+        # Honesty Charter: live_verified requires real GPU receipt fields; all unmeasured profiles must remain projected_unmeasured
         for model in tts_spec["models"]:
             for gpu, prof in model["vram_profiles"].items():
-                self.assertIn(
-                    prof["status"],
-                    ("projected_unmeasured", "unsupported_insufficient_vram"),
-                    f"Unmeasured GPU profile {model['alex_model_id']}/{gpu} missing honesty tag",
-                )
+                if model["hf_repo"] == "fishaudio/drama-3" and gpu == "rtx_5090_32gb":
+                    self.assertEqual(prof["status"], "live_verified")
+                    self.assertEqual(prof["docker_image"], "hongccc/sglang-omni:dev")
+                    self.assertEqual(prof["peak_vram_mib"], 29913)
+                    self.assertEqual(prof["plain_streaming_44100hz"]["c1"]["ttfa_p50_ms"], 40.7)
+                    self.assertEqual(prof["cloned_ptbr_en_radix_cached_44100hz"]["c1"]["ttfa_p50_ms"], 52.1)
+                    self.assertEqual(prof["barge_in_cancel_ms"]["p95"], 0.19)
+                    self.assertTrue(prof["receipt_url"].startswith("https://"))
+                else:
+                    self.assertIn(
+                        prof["status"],
+                        ("projected_unmeasured", "unsupported_insufficient_vram"),
+                        f"Unmeasured GPU profile {model['alex_model_id']}/{gpu} missing honesty tag",
+                    )
             recipe_dir = REPO_ROOT / model["serving_stack"]["recipe_dir"]
             self.assertTrue((recipe_dir / "Dockerfile").is_file())
             self.assertTrue((recipe_dir / "docker-compose.yml").is_file())
@@ -478,12 +487,34 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         self.assertIn("PIX", joined_pt)
         self.assertIn("CPF", joined_pt)
 
-    def test_dockerfiles_use_cuda128_devel_for_blackwell_and_safe_flash_attn_defaults(self) -> None:
-        for rel in ("qwen3-tts/Dockerfile", "fishaudio-drama3/Dockerfile"):
-            text = (TTS_DIR / rel).read_text(encoding="utf-8")
-            self.assertIn("cuda12.8", text, f"{rel} must target CUDA 12.8+ for Blackwell SM120")
-            self.assertIn("-devel", text, f"{rel} must use -devel image with nvcc/headers")
-            self.assertNotIn("cuda12.4", text)
+    def test_dockerfiles_and_compose_match_verified_blackwell_stacks(self) -> None:
+        qwen_df = (TTS_DIR / "qwen3-tts/Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("cuda12.8", qwen_df, "qwen3-tts/Dockerfile must target CUDA 12.8+ for Blackwell SM120")
+        self.assertIn("-devel", qwen_df, "qwen3-tts/Dockerfile must use -devel image with nvcc/headers")
+        self.assertNotIn("cuda12.4", qwen_df)
+
+        fish_df = (TTS_DIR / "fishaudio-drama3/Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("FROM hongccc/sglang-omni:dev", fish_df)
+        self.assertIn("/opt/sglang/bin/python3", fish_df)
+        self.assertIn("/opt/sglang/bin/sgl-omni", fish_df)
+        self.assertIn("ffmpeg", fish_df.split("AS openai-guard-gateway", 1)[1])
+        self.assertIn("ALEX_FISH_LICENSE_SCOPE=product-assistant-voice", fish_df)
+        self.assertNotIn("cuda12.8", fish_df)
+
+        fish_compose = (TTS_DIR / "fishaudio-drama3/docker-compose.yml").read_text(encoding="utf-8")
+        for required_flag in (
+            "--preprocessing.total_reserve_bytes",
+            "--preprocessing.factory.reference_encode_graph_max_seconds",
+            "--tts_engine.gpu_memory_fraction",
+            "--tts_engine.factory.max_running_requests",
+            "--tts_engine.factory.max_new_tokens",
+            "--vocoder.gpu_memory_fraction",
+            "--vocoder.factory.stream_slot_count",
+            "--vocoder.factory.non_streaming_cuda_graph_max_frames",
+            "/root/.triton",
+            "/root/.cache",
+        ):
+            self.assertIn(required_flag, fish_compose, f"docker-compose.yml missing verified 32GB flag/cache: {required_flag}")
 
         env_text = (TTS_DIR / "qwen3-tts/.env.qwen3-tts-1.7b-pt-en.example").read_text(encoding="utf-8")
         self.assertIn("INSTALL_FLASH_ATTN=0", env_text)
@@ -825,16 +856,91 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
             blocked.read()
             conn.close()
 
-            # 4) Verify SGLang-Omni payload builder forwards pre-encoded vq_codes + speaker tag cleanly
+            # 4) Verify SGLang-Omni v0.2.0 payload builder matches POST /v1/audio/speech schema (NO top-level vq_codes!)
             parsed_req = fish_srv.validate_fish_speech_request(
                 {"model": "alex-tts-drama3", "input": "Oi Alex", "voice": "alex-ptbr", "sample_rate": 24000},
                 voice_registry=registry,
             )
             sg_payload = fish_srv.build_sglang_omni_payload(parsed_req)
-            self.assertEqual(sg_payload["text"], "<|speaker:2|>Oi Alex")
-            self.assertEqual(sg_payload["vq_codes"], [[10, 20, 30], [40, 50, 60]])
+            self.assertEqual(sg_payload["input"], "<|speaker:2|>Oi Alex")
+            self.assertEqual(sg_payload["response_format"], "pcm")
+            self.assertTrue(sg_payload["stream"])
+            self.assertNotIn("text", sg_payload)
+            self.assertNotIn("format", sg_payload)
+            self.assertNotIn("streaming", sg_payload)
+            self.assertNotIn("vq_codes", sg_payload)
             self.assertEqual(sg_payload["references"][0]["vq_codes"], [[10, 20, 30], [40, 50, 60]])
             self.assertEqual(sg_payload["references"][0]["text"], "Olá, eu sou o Alex.")
+
+            # 5) Verify SGLangOmniFishBackend posts to POST /v1/audio/speech (NOT /v1/tts!)
+            seen_req: dict[str, Any] = {}
+
+            class FakeUpstreamResp:
+                def __init__(self) -> None:
+                    self._chunks = [b"\x01\x00" * 64, b""]
+
+                def read(self, n: int = 4096) -> bytes:
+                    return self._chunks.pop(0) if self._chunks else b""
+
+                def __enter__(self) -> FakeUpstreamResp:
+                    return self
+
+                def __exit__(self, *args: Any) -> None:
+                    return None
+
+            def fake_urlopen(http_req: Any, timeout: float = 60.0) -> FakeUpstreamResp:
+                seen_req["url"] = http_req.full_url
+                seen_req["method"] = http_req.get_method()
+                seen_req["body"] = json.loads(http_req.data.decode("utf-8"))
+                return FakeUpstreamResp()
+
+            with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+                upstream_backend = fish_srv.SGLangOmniFishBackend("http://127.0.0.1:8000")
+                chunks = list(upstream_backend.stream_pcm16_native(parsed_req, threading.Event()))
+            self.assertEqual(seen_req["url"], "http://127.0.0.1:8000/v1/audio/speech")
+            self.assertEqual(seen_req["method"], "POST")
+            self.assertEqual(seen_req["body"]["input"], "<|speaker:2|>Oi Alex")
+            self.assertNotIn("vq_codes", seen_req["body"])
+            self.assertEqual(len(chunks), 1)
+
+            # 6) Premature HTTP 200 guard: missing ffmpeg returns clean 503 JSON, unreachable upstream returns 502 JSON!
+            with mock.patch("shutil.which", return_value=None):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                opus_body = json.dumps(
+                    {"model": "alex-tts-drama3", "input": "Teste opus", "voice": "speaker:0", "response_format": "opus"}
+                ).encode("utf-8")
+                conn.request("POST", "/v1/audio/speech", body=opus_body, headers={"Content-Type": "application/json"})
+                err_resp = conn.getresponse()
+                err_json = json.loads(err_resp.read().decode("utf-8"))
+                conn.close()
+                self.assertEqual(err_resp.status, 503)
+                self.assertIn("ffmpeg", err_json["error"]["message"])
+
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                dead_port = s.getsockname()[1]
+            dead_svc = fish_srv.FishDrama3TTSService(
+                backend=fish_srv.SGLangOmniFishBackend(f"http://127.0.0.1:{dead_port}", timeout_s=2.0),
+                env=assistant_env,
+            )
+            dead_srv = fish_srv.create_stdlib_server(dead_svc, host="127.0.0.1", port=0)
+            _, dead_srv_port = dead_srv.server_address[:2]
+            threading.Thread(target=dead_srv.serve_forever, daemon=True).start()
+            try:
+                for fmt in ("pcm", "wav"):
+                    conn = http.client.HTTPConnection("127.0.0.1", dead_srv_port, timeout=5)
+                    req_b = json.dumps(
+                        {"model": "alex-tts-drama3", "input": "Teste upstream offline", "response_format": fmt}
+                    ).encode("utf-8")
+                    conn.request("POST", "/v1/audio/speech", body=req_b, headers={"Content-Type": "application/json"})
+                    r502 = conn.getresponse()
+                    b502 = json.loads(r502.read().decode("utf-8"))
+                    conn.close()
+                    self.assertEqual(r502.status, 502, f"Expected clean 502 JSON for format={fmt}")
+                    self.assertIn("error", b502)
+            finally:
+                dead_srv.shutdown()
+                dead_srv.server_close()
         finally:
             srv.shutdown()
             srv.server_close()

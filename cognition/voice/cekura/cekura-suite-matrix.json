@@ -240,14 +240,14 @@
       ],
       "upstream_commands": {
         "local_fake_smoke": "cd <cekura-dir>/tts-bench && uv sync --locked && uv run --locked bin/run-tts.py --provider fake --suite smoke",
-        "run_live": "cd <cekura-dir>/tts-bench && TTS_BENCH_SITE=<region-label> uv run --locked bin/run-tts.py --provider <alex-openai-tts-provider> --model Qwen/Qwen3-TTS-12Hz-1.7B-Base --suite latency --repeats 3",
+        "run_live": "cd <cekura-dir>/tts-bench && TTS_BENCH_SITE=<region-label> uv run --locked bin/run-tts.py --provider <alex-openai-tts-provider> --model fishaudio/drama-3-int4 --suite latency --repeats 3",
         "score_offline": "cd <cekura-dir>/tts-bench && uv run --locked bin/score-tts.py <run-dir> --instrument deepgram --instrument openai-whisper",
         "report": "cd <cekura-dir>/tts-bench && uv run --locked python -m tts_bench.report <run-dir>"
       },
-      "readiness_status": "adapter_ready_awaiting_live_tts_gpu_endpoint",
+      "readiness_status": "rtx_5090_32gb_live_verified_awaiting_cekura_run",
       "live_prerequisites": [
-        "Deploy live Apache-2.0 alex-tts GPU server exposing OpenAI-compatible POST /v1/audio/speech (streamed 24kHz PCM) and GET /v1/models/<model>",
-        "Keep fishaudio/drama-3 strictly tagged internal_demo_only (never submitted as public billable track)"
+        "fishaudio/drama-3-int4 is live_verified on 1x RTX 5090 32GB (40.7ms plain / 52.1ms cloned TTFA, 50.37x RT, 0.19ms barge-in); attach Cekura tts-bench to the private product-assistant-voice gateway (POST /v1/audio/speech)",
+        "Keep public-tts-resale-api HARD BLOCKED for fishaudio/drama-3 (FACL v1.0 Section III(c)); use Apache-2.0 Qwen3-TTS / spero-1 only for standalone public TTS resale tracks"
       ]
     },
     "turn": {

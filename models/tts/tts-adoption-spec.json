@@ -6,7 +6,8 @@
   "audit_source": "Live HuggingFace Hub API (/api/models, /tree/main, config.json, raw/main/LICENSE, README.md)",
   "honesty_policy": {
     "unmeasured_tag": "projected_unmeasured",
-    "note": "All Alexandria GPU latencies, throughputs, and costs remain tagged projected_unmeasured until measured on real GPU hardware with models/tts/tts_bench.py and committed as verifiable receipts."
+    "verified_tag": "live_verified",
+    "note": "fishaudio/drama-3-int4 on 1x RTX 5090 32GB (sm_120) is live_verified (measured 2026-12-06 via sglang-omni==0.2.0 on hongccc/sglang-omni:dev; receipt linked below). All other GPU/model combinations remain explicitly tagged projected_unmeasured until measured on real GPU hardware and committed as verifiable receipts."
   },
   "license_separation_policy": {
     "public_tts_resale_api_allowlist": [
@@ -158,7 +159,7 @@
         "streaming_sglang_omni": true
       },
       "serving_stack": {
-        "primary": "SGLang-Omni (sgl-omni serve --model-path fishaudio/drama-3[-int4]) behind 3-state fail-closed OpenAI /v1/audio/speech gateway with 44100Hz native + 24k/16k resample + pre-encoded vq_codes",
+        "primary": "SGLang-Omni v0.2.0 (hongccc/sglang-omni:dev, torch 2.14.1+cu130, CUDA 13.0 SM120) exposing POST /v1/audio/speech behind 3-state fail-closed OpenAI gateway (44100Hz native + 24k/16k resample + Radix-cached references & vq_codes)",
         "alternative": "vLLM-Omni (vllm serve fishaudio/drama-3 --omni)",
         "recipe_dir": "models/tts/fishaudio-drama3",
         "env_profile": "models/tts/fishaudio-drama3/.env.example"
@@ -179,13 +180,54 @@
           "note": "Even fishaudio/drama-3-int4 requires ~24 GB weights + KV/vocoder overhead (>=32 GB GPU)."
         },
         "rtx_5090_32gb": {
-          "status": "projected_unmeasured",
+          "status": "live_verified",
+          "measured_at": "2026-12-06",
+          "recipe_id": "fishaudio-drama-3/rtx-5090-32gb/sglang-omni-int4-streaming",
+          "receipt_url": "https://github.com/namastex888/inference-recipes/blob/dev/models/fishaudio-drama3/gpus/rtx-5090-32gb/BENCHMARKS.md",
+          "docker_image": "hongccc/sglang-omni:dev",
+          "runtime": "sglang-omni==0.2.0 (torch 2.14.1+cu130, CUDA 13.0, Blackwell sm_120, driver 610.57.04)",
           "hf_repo": "fishaudio/drama-3-int4",
-          "quant": "hybrid_w4a16_gptq_marlin",
-          "est_vram_gb": 26.5,
-          "est_max_concurrency": 4,
-          "est_ttfa_p50_ms": 135,
-          "est_rtf": 0.22
+          "quant": "hybrid_w4a16_gptq_marlin_routed_plus_bf16_shared_and_audio_decoder",
+          "peak_vram_mib": 29913,
+          "total_vram_mib": 32607,
+          "free_vram_gib": 2.69,
+          "kv_tokens_bf16": 50606,
+          "mamba_slots": 16,
+          "startup_cold_boot_min": 5.5,
+          "startup_warm_boot_s": 44,
+          "warm_boot_cache_volumes": ["/root/.triton", "/root/.cache"],
+          "verified_sglang_omni_flags": [
+            "--preprocessing.total_reserve_bytes 2GiB",
+            "--preprocessing.factory.reference_encode_graph_max_seconds 0",
+            "--tts_engine.gpu_memory_fraction 0.75",
+            "--tts_engine.factory.max_running_requests 16",
+            "--tts_engine.factory.max_new_tokens 1024",
+            "--vocoder.gpu_memory_fraction 0.15",
+            "--vocoder.factory.stream_slot_count 32",
+            "--vocoder.factory.non_streaming_cuda_graph_max_frames 0"
+          ],
+          "plain_streaming_44100hz": {
+            "c1": {"ttfa_p50_ms": 40.7, "ttfa_p95_ms": 41.6, "rtf_mean": 0.119, "rtf_p95": 0.120, "aggregate_x_realtime": 8.29, "peak_vram_mib": 29907, "avg_watts": 293, "peak_watts": 295, "wh_per_1000_audio_s": 9.82},
+            "c2": {"ttfa_p50_ms": 48.2, "ttfa_p95_ms": 256.0, "rtf_mean": 0.164, "rtf_p95": 0.182, "aggregate_x_realtime": 11.72, "peak_vram_mib": 29907, "avg_watts": 267, "peak_watts": 294, "wh_per_1000_audio_s": 6.32},
+            "c4": {"ttfa_p50_ms": 54.5, "ttfa_p95_ms": 736.2, "rtf_mean": 0.215, "rtf_p95": 0.266, "aggregate_x_realtime": 16.66, "peak_vram_mib": 29907, "avg_watts": 251, "peak_watts": 302, "wh_per_1000_audio_s": 4.19},
+            "c8": {"ttfa_p50_ms": 71.0, "ttfa_p95_ms": 150.0, "rtf_mean": 0.214, "rtf_p95": 0.229, "aggregate_x_realtime": 30.77, "peak_vram_mib": 29909, "avg_watts": 315, "peak_watts": 331, "wh_per_1000_audio_s": 2.84},
+            "c16": {"ttfa_p50_ms": 228.8, "ttfa_p95_ms": 250.8, "rtf_mean": 0.267, "rtf_p95": 0.278, "aggregate_x_realtime": 50.37, "peak_vram_mib": 29913, "avg_watts": 336, "peak_watts": 368, "wh_per_1000_audio_s": 1.855}
+          },
+          "cloned_ptbr_en_radix_cached_44100hz": {
+            "c1": {"ttfa_p50_ms": 52.1, "ttfa_p95_ms": 52.8, "rtf_mean": 0.121, "aggregate_x_realtime": 8.14, "min_rms": 0.0748},
+            "c4": {"ttfa_p50_ms": 64.5, "ttfa_p95_ms": 139.5, "rtf_mean": 0.177, "aggregate_x_realtime": 20.56, "min_rms": 0.0745},
+            "c8": {"ttfa_p50_ms": 125.4, "ttfa_p95_ms": 209.8, "rtf_mean": 0.219, "aggregate_x_realtime": 30.42, "min_rms": 0.0723}
+          },
+          "barge_in_cancel_ms": {"p50": 0.13, "p95": 0.19, "runs": 5},
+          "economics": {
+            "audio_seconds_per_gpu_hr": 181332,
+            "speech_hours_per_gpu_hr": 50.37,
+            "wh_per_1000_audio_s_c16": 1.855,
+            "wh_per_speech_hr_c16": 6.68,
+            "usd_per_speech_hr_br_5090_at_0_7611": 0.0151,
+            "usd_per_speech_min_br_5090": 0.00025,
+            "usd_per_speech_hr_us_5090_at_0_59": 0.0117
+          }
         },
         "rtx_pro_6000_96gb": {
           "status": "projected_unmeasured",

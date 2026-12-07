@@ -19,11 +19,15 @@
 
 ## 2. Step-by-Step GPU Bring-Up
 
-### Track A (PRIMARY) — FishAudio Drama 3 First-Party Assistant TTS (`sglang-omni`)
+### Track A (PRIMARY — `live_verified` on `1× RTX 5090 32GB`) — FishAudio Drama 3 First-Party Assistant TTS (`sglang-omni`)
 
-- On **`RTX 5090 32GB`** or **`A100 80GB` (SM80)**: set `FISH_MODEL_PATH=fishaudio/drama-3-int4` (`24.0 GB`, W4A16 GPTQ-Marlin; SM120 / SM80+).
-- On **`RTX PRO 6000 96GB`** or **`H200`**: set `FISH_MODEL_PATH=fishaudio/drama-3` (`41.5 GB`, FP8 MoE + BF16 dense).
-- Native output is **`44,100 Hz`** PCM s16le; set `FISH_OUTPUT_SAMPLE_RATE=24000` (Pipecat WebRTC) or `16000` (telephony/SIP) or pass `"sample_rate"` per request. Mount `FISH_VOICES_FILE` with pre-encoded `vq_codes` to unlock `~89 ms` TTFA on SGLang-Omni!
+- **Docker Base Image:** Uses **`hongccc/sglang-omni:dev`** (`torch 2.14.1+cu130`, CUDA 13.0, prebuilt UCX + flash-attn-4 + FlashInfer + sglang), installing `sglang-omni[fishaudio]` directly into `/opt/sglang/bin/python3`. Persist `/root/.triton` and `/root/.cache` volumes so warm boots take **`44 s`** instead of `~5.5 min` (`sm_120f` JIT).
+- **Verified `1× RTX 5090 32GB` (`sm_120`) Flags (`fishaudio/drama-3-int4`):**
+  - Peak VRAM **`29,913 / 32,607 MiB`** (`2.69 GiB` free), **`50,606` BF16 KV tokens**, **`16` Mamba slots** (`--preprocessing.total_reserve_bytes 2GiB --preprocessing.factory.reference_encode_graph_max_seconds 0 --tts_engine.gpu_memory_fraction 0.75 --tts_engine.factory.max_running_requests 16 --tts_engine.factory.max_new_tokens 1024 --vocoder.gpu_memory_fraction 0.15 --vocoder.factory.stream_slot_count 32 --vocoder.factory.non_streaming_cuda_graph_max_frames 0`).
+  - Live-verified receipts (`44,100 Hz` PCM): **`40.7 ms`** p50 plain / **`52.1 ms`** p50 cloned PT-BR+EN (`c=1`), **`71.0 ms`** p50 (`c=8`, `30.77×` RT), **`228.8 ms`** p50 (`c=16`, **`50.37×` RT**, **`1.855 Wh / 1,000 audio-s`**, **`$0.0151/hr` speech** @ `$0.7611/h` BR 5090), **`0.13 ms` p50 / `0.19 ms` p95** barge-in cancel.
+  - Combined `2× RTX 5090` Brazil voice box (`GPU 0` Strata Qwen4 `~94 ms` TTFT + `GPU 1` Drama 3 cloned `~52 ms` TTFA + `~13 ms` regional edge gateway ↔ Brazil node RTT) = **`~160 ms` total LLM + TTS budget** (`>300 ms` headroom under `<480 ms` mouth-to-ear target!).
+- On **`RTX PRO 6000 96GB`** or **`H200`**: set `FISH_MODEL_PATH=fishaudio/drama-3` (`41.5 GB`, FP8 MoE + BF16 dense; still `projected_unmeasured` until benchmarked).
+- Native output is **`44,100 Hz`** PCM s16le; set `FISH_OUTPUT_SAMPLE_RATE=24000` (Pipecat WebRTC) or `16000` (telephony/SIP) or pass `"sample_rate"` per request. Register consented voices (`audio_path` + `reference_text` or `vq_codes`) in `FISH_VOICES_FILE` (`POST /v1/audio/speech` forwards `references` cleanly to SGLang-Omni v0.2.0).
 
 ```bash
 cd models/tts/fishaudio-drama3

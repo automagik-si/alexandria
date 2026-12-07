@@ -1,4 +1,6 @@
 # PRIMARY SELF-HOSTED ASSISTANT TTS Compose Stack for FishAudio Drama 3 (`fishaudio/drama-3` / `drama-3-int4`)
+# Live-verified 1x RTX 5090 32GB (sm_120) flags: peak 29,913 / 32,607 MiB VRAM (2.69 GiB free),
+# 50,606 BF16 KV tokens, 16 Mamba slots, 40.7 ms p50 plain / 52.1 ms p50 cloned TTFA, 50.37x RT @ c=16.
 # FACL v1.0 3-state fail-closed guard:
 #   - product-assistant-voice (Section III(c)(1), < $500K/yr gross rev + "Built with Fish Audio") -> ALLOWED
 #   - internal-demo-non-commercial (Section II) -> ALLOWED
@@ -14,6 +16,7 @@ services:
     container_name: alex-fishaudio-drama3-engine
     restart: unless-stopped
     # Intentionally NO published host ports: reachable ONLY through fail-closed gateway on internal network.
+    # Exact verified 32GB RTX 5090 (sm_120) stage budgets (override via .env for 80GB/96GB GPUs):
     command:
       - "--model-path"
       - "${FISH_MODEL_PATH:-fishaudio/drama-3-int4}"
@@ -21,11 +24,30 @@ services:
       - "0.0.0.0"
       - "--port"
       - "8000"
+      - "--preprocessing.total_reserve_bytes"
+      - "${DRAMA3_PREPROC_RESERVE:-2GiB}"
+      - "--preprocessing.factory.reference_encode_graph_max_seconds"
+      - "${DRAMA3_PREPROC_REF_GRAPH_MAX_S:-0}"
+      - "--tts_engine.gpu_memory_fraction"
+      - "${DRAMA3_ENGINE_GPU_MEM_FRACTION:-0.75}"
+      - "--tts_engine.factory.max_running_requests"
+      - "${DRAMA3_MAX_RUNNING_REQUESTS:-16}"
+      - "--tts_engine.factory.max_new_tokens"
+      - "${DRAMA3_MAX_NEW_TOKENS:-1024}"
+      - "--vocoder.gpu_memory_fraction"
+      - "${DRAMA3_VOCODER_GPU_MEM_FRACTION:-0.15}"
+      - "--vocoder.factory.stream_slot_count"
+      - "${DRAMA3_VOCODER_STREAM_SLOT_COUNT:-32}"
+      - "--vocoder.factory.non_streaming_cuda_graph_max_frames"
+      - "${DRAMA3_VOCODER_NON_STREAM_GRAPH_MAX_FRAMES:-0}"
     environment:
       HF_HOME: "/cache/huggingface"
       HF_TOKEN: "${HF_TOKEN:-}"
     volumes:
       - fish_huggingface_cache:/cache/huggingface
+      # Persist Triton & CUDA JIT caches so warm boots drop from ~5.5m (sm_120f JIT) to 44s:
+      - fish_triton_cache:/root/.triton
+      - fish_root_cache:/root/.cache
     deploy:
       resources:
         reservations:
@@ -80,3 +102,5 @@ networks:
 
 volumes:
   fish_huggingface_cache:
+  fish_triton_cache:
+  fish_root_cache:

@@ -1101,6 +1101,18 @@
         "active_params_b": 3.0,
         "total_params_b": 35.0
       },
+      "verified_receipt": {
+        "status": "live_verified",
+        "recipe_id": "fishaudio-drama-3/rtx-5090-32gb/sglang-omni-int4-streaming",
+        "gpu": "1x RTX 5090 32GB (Blackwell sm_120)",
+        "c1_plain_ttfa_p50_ms": 40.7,
+        "c1_cloned_ttfa_p50_ms": 52.1,
+        "c16_aggregate_x_realtime": 50.37,
+        "peak_vram_mib": 29913,
+        "barge_in_cancel_p50_ms": 0.13,
+        "wh_per_1000_audio_s_c16": 1.855,
+        "usd_per_speech_hr_br_5090": 0.0151
+      },
       "voice_ownership_policy": "Own Alex signature PT-BR voice as consented raw human voice-actor recordings with explicit contract; display Built with Fish Audio per FACL v1.0 Section IV(a); never train or distill models on Fish Audio outputs (Section IV(b)); never expose as standalone third-party public TTS resale API (Section III(c)).",
       "public_resale_fallback_path": [
         { "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "license": "apache-2.0", "note": "Optional Apache-2.0 fallback strictly for standalone public TTS-as-a-Service resale (weaker voice quality than Drama 3)" }
@@ -1126,6 +1138,18 @@
         "pre_encoded_vq_codes": true,
         "active_params_b": 3.0,
         "total_params_b": 35.0
+      },
+      "verified_receipt": {
+        "status": "live_verified",
+        "recipe_id": "fishaudio-drama-3/rtx-5090-32gb/sglang-omni-int4-streaming",
+        "gpu": "1x RTX 5090 32GB (Blackwell sm_120)",
+        "c1_plain_ttfa_p50_ms": 40.7,
+        "c1_cloned_ttfa_p50_ms": 52.1,
+        "c16_aggregate_x_realtime": 50.37,
+        "peak_vram_mib": 29913,
+        "barge_in_cancel_p50_ms": 0.13,
+        "wh_per_1000_audio_s_c16": 1.855,
+        "usd_per_speech_hr_br_5090": 0.0151
       },
       "voice_ownership_policy": "Own Alex signature EN voice as consented raw human voice-actor recordings with explicit contract; display Built with Fish Audio per FACL v1.0 Section IV(a); never train or distill models on Fish Audio outputs (Section IV(b)); never expose as standalone third-party public TTS resale API (Section III(c)).",
       "public_resale_fallback_path": [

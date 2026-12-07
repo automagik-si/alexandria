@@ -2,7 +2,7 @@
 
 Unified, production-ready **OpenAI-compatible `/v1/audio/speech`** serving recipes, strict 3-state fail-closed FACL v1.0 license guards, native `44,100 Hz` PCM streaming (with `24,000 Hz` Pipecat & `16,000 Hz` telephony streaming resample + pre-encoded `vq_codes`), and streaming latency benchmarking ([`tts_bench.py`](tts_bench.py)).
 
-> **Honesty Charter Notice:** All Alexandria GPU latencies, throughputs, and VRAM estimates in this directory remain explicitly tagged **`projected_unmeasured`** until captured on real GPU hardware with [`tts_bench.py`](tts_bench.py) and committed as verifiable receipts. Upstream vendor numbers (HuggingFace model cards) are cited separately as upstream reference claims, never presented as Alexandria receipts.
+> **Honesty Charter Notice:** **`fishaudio/drama-3-int4` on `1× RTX 5090 32GB` (`sm_120`)** is **`live_verified`** (measured `2026-12-06` via `sglang-omni==0.2.0` on `hongccc/sglang-omni:dev`: `40.7 ms` p50 plain / `52.1 ms` p50 cloned PT-BR+EN TTFA, `50.37×` RT @ `c=16`, `29,913 / 32,607 MiB` peak VRAM, `0.13 ms` barge-in, `$0.0151/hr` speech). All other GPU/model combinations remain explicitly tagged **`projected_unmeasured`** until measured on real GPU hardware and committed as verifiable receipts.
 
 ---
 
@@ -12,7 +12,7 @@ Unified, production-ready **OpenAI-compatible `/v1/audio/speech`** serving recip
 
 | Priority / Track | Alex Model ID | HuggingFace Repo | License (Verified) | Permitted Scope | Params / Disk Size / Rate | Languages | Streaming Runtime | Upstream Reference TTFA |
 |---|---|---|---|---|---|---|---|---:|
-| **PRIMARY — First-Party Assistant TTS** | **`alex-tts-drama3`** *(aliases: `alex-tts-pt`, `alex-tts-en`)* | [`fishaudio/drama-3`](https://huggingface.co/fishaudio/drama-3) & [`fishaudio/drama-3-int4`](https://huggingface.co/fishaudio/drama-3-int4) | **[FACL v1.0](https://huggingface.co/fishaudio/drama-3/raw/main/LICENSE)** (`2026-10-13`) | **First-party assistant voice** (`Section III(c)(1)`, `< USD 500,000/yr` gross rev) & internal demo (`Section II`). **Public TTS resale API HARD BLOCKED (`Section III(c)`).** | `35.9B` / `3B` active (`41.5 GB` FP8 / `24.0 GB` INT4) · **`44,100 Hz`** native (`24k`/`16k` resample) · `16` speakers | **PT-BR + EN** + 80+ | SGLang-Omni / vLLM-Omni + pre-encoded `vq_codes` + 3-state guarded [`fishaudio-drama3/serve_openai_fish.py`](fishaudio-drama3/serve_openai_fish.py) | `88.9 ms` p50 @ `c=1` *(upstream H200 `vq_codes` claim)* |
+| **PRIMARY — First-Party Assistant TTS** | **`alex-tts-drama3`** *(aliases: `alex-tts-pt`, `alex-tts-en`)* | [`fishaudio/drama-3`](https://huggingface.co/fishaudio/drama-3) & [`fishaudio/drama-3-int4`](https://huggingface.co/fishaudio/drama-3-int4) | **[FACL v1.0](https://huggingface.co/fishaudio/drama-3/raw/main/LICENSE)** (`2026-10-13`) | **First-party assistant voice** (`Section III(c)(1)`, `< USD 500,000/yr` gross rev) & internal demo (`Section II`). **Public TTS resale API HARD BLOCKED (`Section III(c)`).** | `35.9B` / `3B` active (`41.5 GB` FP8 / `24.0 GB` INT4) · **`44,100 Hz`** native (`24k`/`16k` resample) · `16` speakers | **PT-BR + EN** + 80+ | SGLang-Omni v0.2.0 (`hongccc/sglang-omni:dev`) + 3-state guarded [`fishaudio-drama3/serve_openai_fish.py`](fishaudio-drama3/serve_openai_fish.py) | **`40.7 ms` plain / `52.1 ms` cloned** *(live_verified `1× RTX 5090 32GB`)* |
 | **Optional Fallback — Public TTS Resale Only** | **`alex-tts-qwen3`** | [`Qwen/Qwen3-TTS-12Hz-1.7B-Base`](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) | **`apache-2.0`** | Optional fallback for standalone public TTS-as-a-Service resale | `1.93B` BF16 (`3.86 GB`) · `12.5 Hz` · `24,000 Hz` | **PT-BR + EN** + 8 more | `qwen-tts` / vLLM-Omni + [`qwen3-tts/serve_openai_tts.py`](qwen3-tts/serve_openai_tts.py) | `~97 ms` *(upstream claim)* |
 | **Optional Fallback — Public TTS Resale Only (EN)** | **`alex-tts-spero1`** | [`cloud0day3/spero-1`](https://huggingface.co/cloud0day3/spero-1) *(on `Qwen3-TTS-12Hz-1.7B-Base`)* | **`apache-2.0`** | Optional EN fallback for standalone public TTS-as-a-Service resale | `462 MB` FP32 LoRA + `3.86 GB` base (`4.32 GB`) · `24,000 Hz` | **EN-US** (`spero-f1`, `spero-m1`) | `spero-tts` + [`qwen3-tts/serve_openai_tts.py`](qwen3-tts/serve_openai_tts.py) | `~152 ms` *(upstream Blackwell claim)* |
 
@@ -47,16 +47,31 @@ Verified verbatim against [`https://huggingface.co/fishaudio/drama-3/raw/main/LI
 
 ---
 
-## 3. GPU VRAM Sizing Matrix (`projected_unmeasured`)
+## 3. GPU VRAM Sizing & Live-Verified `1× RTX 5090 32GB` Receipts
 
-> All Alexandria runtime numbers below are **`projected_unmeasured`** capacity guides until replaced with live GPU receipts via [`tts_bench.py`](tts_bench.py).
+> **`fishaudio/drama-3-int4` on `1× RTX 5090 32GB` (`sm_120`)** is **`live_verified`** (`hongccc/sglang-omni:dev`, `sglang-omni==0.2.0`, CUDA 13.0, `torch 2.14.1+cu130`; full receipt in [`inference-recipes` `BENCHMARKS.md`](https://github.com/namastex888/inference-recipes/blob/dev/models/fishaudio-drama3/gpus/rtx-5090-32gb/BENCHMARKS.md)). All other entries remain **`projected_unmeasured`**.
 
 | GPU | **PRIMARY: `alex-tts-drama3` (`fishaudio/drama-3` / `drama-3-int4`)** | Optional Fallback: `alex-tts-qwen3` | Optional Fallback: `alex-tts-spero1` |
 |---|---|---|---|
-| **`RTX 5090 32GB`** (Blackwell SM120) | **`drama-3-int4`** (W4A16 GPTQ-Marlin) · `~26.5 GB` VRAM · `c<=4` · est. `135 ms` TTFA *(projected_unmeasured)* | BF16 · `~6.5 GB` VRAM · `c<=16` *(projected_unmeasured)* | BF16 · `~10.5 GB` VRAM · `c<=12` *(projected_unmeasured)* |
+| **`RTX 5090 32GB`** (Blackwell SM120) | **`live_verified` `drama-3-int4`** · **`29,913 / 32,607 MiB`** (`2.69 GiB` free, `50,606` BF16 KV tokens, `16` Mamba slots) · **`40.7 ms`** plain / **`52.1 ms`** cloned TTFA · **`50.37×` RT** @ `c=16` · **`$0.0151/hr` speech** · **`0.13 ms`** barge-in · **`44 s`** warm boot | BF16 · `~6.5 GB` VRAM · `c<=16` *(projected_unmeasured)* | BF16 · `~10.5 GB` VRAM · `c<=12` *(projected_unmeasured)* |
 | **`RTX PRO 6000 96GB`** (Blackwell) | **`drama-3`** (FP8 MoE + BF16 dense) · `~48.0 GB` VRAM · `c<=32` · est. `105 ms` TTFA *(projected_unmeasured)* | BF16 · `~8.0 GB` VRAM · `c<=32` *(projected_unmeasured)* | BF16 · `~14.0 GB` VRAM · `c<=24` *(projected_unmeasured)* |
 | **`A100 80GB`** (Ampere SM80) | **`drama-3-int4`** (W4A16 GPTQ-Marlin; SM80 has no FP8 Tensor Cores) · `~29.0 GB` VRAM · `c<=16` *(projected_unmeasured)* | BF16 · `~7.5 GB` VRAM · `c<=24` *(projected_unmeasured)* | BF16 · `~13.5 GB` VRAM · `c<=20` *(projected_unmeasured)* |
 | **`RTX 4060 Ti 16GB`** (Ada SM89) | **Unsupported** (`drama-3-int4` requires `>=32 GB` GPU) | BF16 · `~5.5 GB` VRAM · `c<=4` *(projected_unmeasured)* | BF16 · `~6.5 GB` VRAM · `c<=3` *(projected_unmeasured)* |
+
+### Live-Verified `1× RTX 5090 32GB` Streaming Sweep (`44.1 kHz` PCM, PT-BR + EN)
+
+| Mode & Concurrency | TTFA p50 | TTFA p95 | RTF Mean | Aggregate RT | Peak VRAM | Avg / Peak Watts | Wh / 1,000 audio-s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Plain `c=1`** | **`40.7 ms`** | **`41.6 ms`** | **`0.119`** (`8.4×`) | **`8.29×`** | `29,907 MiB` | `293 / 295 W` | `9.82 Wh` |
+| **Plain `c=8`** | **`71.0 ms`** | **`150.0 ms`** | **`0.214`** (`4.7×`) | **`30.77×`** | `29,909 MiB` | `315 / 331 W` | `2.84 Wh` |
+| **Plain `c=16`** | **`228.8 ms`** | **`250.8 ms`** | **`0.267`** (`3.7×`) | **`50.37×`** | **`29,913 MiB`** | `336 / 368 W` | **`1.855 Wh`** |
+| **Cloned PT-BR+EN `c=1`** | **`52.1 ms`** | **`52.8 ms`** | **`0.121`** (`8.3×`) | **`8.14×`** | `29,907 MiB` | — | — |
+| **Cloned PT-BR+EN `c=4`** | **`64.5 ms`** | **`139.5 ms`** | **`0.177`** (`5.6×`) | **`20.56×`** | `29,907 MiB` | — | — |
+| **Cloned PT-BR+EN `c=8`** | **`125.4 ms`** | **`209.8 ms`** | **`0.219`** (`4.6×`) | **`30.42×`** | `29,909 MiB` | — | — |
+
+- **Barge-in cancel (`5` runs):** **`0.13 ms` p50 / `0.19 ms` p95**.
+- **Economics (`50.37×` RT = `181,332` audio-s / GPU-hr):** **`$0.0151 / hr of speech`** (`$0.00025/min`) at `$0.7611/h` Brazil RTX 5090 (`$0.0117 / hr` at `$0.59/h` US RTX 5090), **`6.68 Wh / hr of speech`**.
+- **Warm-boot persistence:** Mount `/root/.triton` and `/root/.cache` as persistent volumes (`docker-compose.yml` includes both) to cut restart time from `~5.5 min` (`sm_120f` JIT) down to **`44 s`**.
 
 ---
 

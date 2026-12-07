@@ -250,6 +250,7 @@ def validate_vq_codes(raw: Any) -> list[list[int]]:
 class FishVoiceReference:
     voice_id: str
     speaker_id: int = 0
+    audio_path: str = ""
     vq_codes: list[list[int]] = field(default_factory=list)
     reference_text: str = ""
     consent_verified: bool = False
@@ -257,7 +258,7 @@ class FishVoiceReference:
 
 
 def load_fish_voice_registry(path: str | Path | None) -> dict[str, FishVoiceReference]:
-    """Load optional pre-encoded `vq_codes` voice references (enforcing Section IV(b) consent)."""
+    """Load optional consented voice references (`audio_path` + transcript or pre-encoded `vq_codes`)."""
     if not path:
         return {}
     p = Path(path)
@@ -282,6 +283,7 @@ def load_fish_voice_registry(path: str | Path | None) -> dict[str, FishVoiceRefe
         registry[vid] = FishVoiceReference(
             voice_id=vid,
             speaker_id=int(item.get("speaker_id", 0)),
+            audio_path=str(item.get("audio_path") or "").strip(),
             vq_codes=vq,
             reference_text=str(item.get("reference_text") or "").strip(),
             consent_verified=True,
@@ -299,6 +301,8 @@ class FishSpeechRequest:
     sample_rate: int = NATIVE_SAMPLE_RATE
     speed: float = 1.0
     stream: bool = True
+    temperature: float = 1.0
+    top_p: float = 0.9
     references: list[dict[str, Any]] = field(default_factory=list)
     vq_codes: list[list[int]] | None = None
     reference_text: str | None = None
@@ -351,14 +355,24 @@ def validate_fish_speech_request(
     if not (MIN_SPEED <= speed <= MAX_SPEED):
         raise FishSpeechRequestError(f"Field 'speed' must be between {MIN_SPEED} and {MAX_SPEED}", 400)
 
-    refs = payload.get("references") or []
-    if not isinstance(refs, list):
+    refs = list(payload.get("references") or [])
+    if not isinstance(payload.get("references", []), list):
         raise FishSpeechRequestError("Field 'references' must be a list when provided", 400)
     for ref in refs:
         if not isinstance(ref, dict):
             raise FishSpeechRequestError("Each item in 'references' must be an object", 400)
         if "vq_codes" in ref and ref["vq_codes"] is not None:
             validate_vq_codes(ref["vq_codes"])
+
+    try:
+        temperature = float(payload.get("temperature", 1.0))
+        top_p = float(payload.get("top_p", 0.9))
+    except (TypeError, ValueError) as exc:
+        raise FishSpeechRequestError("Fields 'temperature' and 'top_p' must be numeric", 400) from exc
+    if not (0.0 <= temperature <= 2.0):
+        raise FishSpeechRequestError("Field 'temperature' must be between 0.0 and 2.0", 400)
+    if not (0.0 < top_p <= 1.0):
+        raise FishSpeechRequestError("Field 'top_p' must be between 0.0 and 1.0", 400)
 
     vq_codes: list[list[int]] | None = None
     reference_text: str | None = None
@@ -371,6 +385,11 @@ def validate_fish_speech_request(
         if reg.vq_codes:
             vq_codes = reg.vq_codes
             reference_text = reg.reference_text or None
+        elif reg.audio_path and not refs:
+            ref_entry: dict[str, Any] = {"audio_path": reg.audio_path}
+            if reg.reference_text:
+                ref_entry["text"] = reg.reference_text
+            refs = [ref_entry]
         voice = f"speaker:{reg.speaker_id}"
 
     return FishSpeechRequest(
@@ -381,6 +400,8 @@ def validate_fish_speech_request(
         sample_rate=sample_rate,
         speed=speed,
         stream=bool(payload.get("stream", True)),
+        temperature=temperature,
+        top_p=top_p,
         references=refs,
         vq_codes=vq_codes,
         reference_text=reference_text,
@@ -496,8 +517,12 @@ def transcode_pcm_stream(
         yield from resample_pcm16_mono_stream(pcm_chunks, src_rate=src_sample_rate, dst_rate=dst_sample_rate)
         return
     if response_format == "wav":
+        resampled = resample_pcm16_mono_stream(pcm_chunks, src_rate=src_sample_rate, dst_rate=dst_sample_rate)
+        first_pcm = next((c for c in resampled if c), None)
         yield build_streaming_wav_header(sample_rate=dst_sample_rate)
-        yield from resample_pcm16_mono_stream(pcm_chunks, src_rate=src_sample_rate, dst_rate=dst_sample_rate)
+        if first_pcm is not None:
+            yield first_pcm
+        yield from resampled
         return
 
     ffmpeg = shutil.which("ffmpeg")
@@ -583,11 +608,17 @@ def content_type_for_format(response_format: str) -> str:
 
 
 def build_sglang_omni_payload(req: FishSpeechRequest) -> dict[str, Any]:
-    """Build SGLang-Omni `/v1/tts` JSON payload including fast-path pre-encoded `vq_codes`."""
+    """Build SGLang-Omni v0.2.0 `POST /v1/audio/speech` JSON payload (live-verified on 1x RTX 5090 32GB).
+
+    Supports plain streaming (`40.7 ms` p50 TTFA), Radix-cached `references` (`audio_path` + `text`,
+    `52.1 ms` p50 TTFA), and optional pre-encoded `vq_codes`.
+    """
     payload: dict[str, Any] = {
-        "text": format_speaker_tagged_text(req.input_text, req.voice),
-        "format": "pcm",
-        "streaming": req.stream,
+        "input": format_speaker_tagged_text(req.input_text, req.voice),
+        "response_format": "pcm",
+        "stream": req.stream,
+        "temperature": req.temperature,
+        "top_p": req.top_p,
     }
     references = list(req.references)
     if req.vq_codes is not None:
@@ -595,7 +626,6 @@ def build_sglang_omni_payload(req: FishSpeechRequest) -> dict[str, Any]:
         if req.reference_text:
             vq_entry["text"] = req.reference_text
         references.insert(0, vq_entry)
-        payload["vq_codes"] = req.vq_codes
     if references:
         payload["references"] = references
     return payload
@@ -705,8 +735,8 @@ class MockFishBackend(BaseFishBackend):
 
 
 class SGLangOmniFishBackend(BaseFishBackend):
-    """Proxies unified OpenAI /v1/audio/speech requests to SGLang-Omni (`POST /v1/tts`)
-    at native 44,100 Hz PCM with optional `vq_codes` voice references and streaming resample."""
+    """Proxies unified OpenAI /v1/audio/speech requests to SGLang-Omni v0.2.0 (`POST /v1/audio/speech`)
+    at native 44,100 Hz PCM with Radix-cached `references` / `vq_codes` and optional streaming resample."""
 
     backend_name = "sglang_omni"
 
@@ -725,7 +755,7 @@ class SGLangOmniFishBackend(BaseFishBackend):
         upstream_payload = build_sglang_omni_payload(req)
         raw_body = json.dumps(upstream_payload).encode("utf-8")
         http_req = urllib.request.Request(
-            f"{self.upstream_url}/v1/tts",
+            f"{self.upstream_url}/v1/audio/speech",
             data=raw_body,
             method="POST",
             headers={
@@ -925,7 +955,35 @@ def create_stdlib_server(
 
             cancel_event = threading.Event()
             t0 = time.perf_counter()
-            first_ms: float | None = None
+            audio_iter = iter(service.backend.stream_audio(req, cancel_event))
+            first_chunk: bytes | None = None
+            # Prime the first non-empty chunk BEFORE sending HTTP 200 headers so missing ffmpeg
+            # (FishSpeechRequestError 503) or upstream SGLang-Omni failures return clean JSON errors.
+            try:
+                for candidate in audio_iter:
+                    if candidate:
+                        first_chunk = candidate
+                        break
+            except FishSpeechRequestError as exc:
+                cancel_event.set()
+                self._send_json(exc.status_code, {"error": {"message": str(exc)}})
+                return
+            except urllib.error.HTTPError as exc:
+                cancel_event.set()
+                self._send_json(
+                    HTTPStatus.BAD_GATEWAY,
+                    {"error": {"message": f"Upstream SGLang-Omni HTTP {exc.code}: {exc.reason}"}},
+                )
+                return
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                cancel_event.set()
+                self._send_json(
+                    HTTPStatus.BAD_GATEWAY,
+                    {"error": {"message": f"Upstream SGLang-Omni unreachable: {exc}"}},
+                )
+                return
+
+            first_ms: float | None = (time.perf_counter() - t0) * 1000.0 if first_chunk is not None else None
             self.close_connection = True
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", content_type_for_format(req.response_format))
@@ -939,7 +997,12 @@ def create_stdlib_server(
             self.send_header("Connection", "close")
             self.end_headers()
             try:
-                for chunk in service.backend.stream_audio(req, cancel_event):
+                if first_chunk is not None:
+                    self.wfile.write(f"{len(first_chunk):X}\r\n".encode("ascii"))
+                    self.wfile.write(first_chunk)
+                    self.wfile.write(b"\r\n")
+                    self.wfile.flush()
+                for chunk in audio_iter:
                     if not chunk:
                         continue
                     if first_ms is None:
