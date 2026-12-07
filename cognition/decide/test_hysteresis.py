@@ -108,7 +108,11 @@ class HysteresisTests(unittest.TestCase):
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{p_port}/v1/chat/completions",
                     data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json", "X-Alex-Session-Id": sid},
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer auth-session-owner",
+                        "X-Alex-Session-Id": sid,
+                    },
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as r:
@@ -316,17 +320,52 @@ class HysteresisTests(unittest.TestCase):
                     r.read()
             self.assertNotEqual(seen_bodies[0]["cache_salt"], seen_bodies[1]["cache_salt"])
 
-            # 2) SEC-01 anonymous isolation: two unauthenticated calls MUST NOT collide on cache_salt!
-            for _ in range(2):
+            # 2) SEC-01 anonymous isolation + bare `Bearer` + query-string/double-slash/responses bypass defense!
+            anon_sids: list[str] = []
+            for idx, (path, auth_hdr) in enumerate(
+                (
+                    ("/v1/chat/completions", None),
+                    ("/v1/chat/completions", "Bearer   "),
+                    ("/v1/chat/completions?bypass=1", "Bearer key-bypass-check"),
+                    ("//v1/chat/completions?x=2", "Bearer key-bypass-check"),
+                    ("/v1/responses?trace=1", "Bearer key-bypass-check"),
+                )
+            ):
+                hdrs = {
+                    "Content-Type": "application/json",
+                    "X-Alex-Tenant-Id": "forged-anon",
+                    "X-Alex-Session-Id": "shared-anon-sess",
+                }
+                if auth_hdr is not None:
+                    hdrs["Authorization"] = auth_hdr
                 req = urllib.request.Request(
-                    f"http://127.0.0.1:{p_port}/v1/chat/completions",
-                    data=json.dumps({"model": "alex", "messages": [{"role": "user", "content": "hi"}]}).encode("utf-8"),
-                    headers={"Content-Type": "application/json", "X-Alex-Tenant-Id": "forged-anon"},
+                    f"http://127.0.0.1:{p_port}{path}",
+                    data=json.dumps(
+                        {
+                            "model": "alex",
+                            "cache_salt": f"forged-salt-{idx}",
+                            "extra_body": {"cache_salt": f"forged-nested-{idx}"},
+                            "messages": [{"role": "user", "content": "hi"}],
+                        }
+                    ).encode("utf-8"),
+                    headers=hdrs,
                     method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=5) as r:
+                    if idx < 2:
+                        anon_sids.append(r.headers.get("X-Alex-Session-Id", ""))
                     r.read()
+
+            # Bare `Authorization: Bearer   ` and missing auth both get fresh disjoint ephemeral salts & session IDs!
             self.assertNotEqual(seen_bodies[2]["cache_salt"], seen_bodies[3]["cache_salt"])
+            self.assertNotEqual(anon_sids[0], anon_sids[1])
+            # Query-string, double-slash, and /v1/responses MUST ALL strip forged cache_salt & inject server HMAC!
+            for idx in range(2, 7):
+                self.assertNotEqual(seen_bodies[idx]["cache_salt"], f"forged-salt-{idx - 2}")
+                self.assertNotIn("cache_salt", seen_bodies[idx].get("extra_body", {}))
+            # Authenticated key across normalized chat/completions + responses paths gets consistent tenant salt
+            self.assertEqual(seen_bodies[4]["cache_salt"], seen_bodies[5]["cache_salt"])
+            self.assertEqual(seen_bodies[4]["cache_salt"], seen_bodies[6]["cache_salt"])
 
             # 3) STREAM-01: SSE first chunk MUST arrive BEFORE upstream's 0.25s pause finishes!
             t0 = time.perf_counter()

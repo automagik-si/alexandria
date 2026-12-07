@@ -30,6 +30,7 @@ import secrets
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -83,17 +84,39 @@ def estimate_messages_tokens(messages: list[dict[str, Any]]) -> tuple[int, bool,
     return max(1, total_chars // 4), has_image, latest_user
 
 
+INFERENCE_CACHE_SALT_PATHS = frozenset({"/v1/chat/completions", "/v1/completions", "/v1/responses"})
+AUTH_SCHEMES_REQUIRING_TOKEN = frozenset({"bearer", "basic", "token", "apikey", "api-key"})
+
+
+def normalize_request_path(raw_path: str) -> str:
+    """Strip query/fragment and collapse duplicate slashes before routing or security checks."""
+    path_only = urllib.parse.urlsplit(raw_path).path
+    collapsed = re.sub(r"/+", "/", path_only).rstrip("/")
+    return collapsed or "/"
+
+
 def derive_tenant_fingerprint(headers: dict[str, str]) -> str:
     """Derive a non-reversible per-tenant scope STRICTLY from authenticated credentials.
 
     SEC-01: Inbound `X-Alex-Tenant-Id` headers are NEVER trusted or read (dropped fail-closed to
-    prevent cross-tenant PROMPTPEEK cache_salt spoofing).
+    prevent cross-tenant PROMPTPEEK cache_salt spoofing). Bare scheme-only headers like
+    `Authorization: Bearer` with an empty token also resolve to `anon`.
     """
     lower = {k.lower(): v for k, v in headers.items()}
     auth = (lower.get("authorization") or "").strip()
-    if auth:
-        return "auth:" + hashlib.sha256(auth.encode("utf-8")).hexdigest()[:24]
-    return "anon"
+    if not auth:
+        return "anon"
+    parts = auth.split(None, 1)
+    if len(parts) == 1:
+        if parts[0].lower() in AUTH_SCHEMES_REQUIRING_TOKEN:
+            return "anon"
+        credential = parts[0]
+    else:
+        token = parts[1].strip()
+        if not token:
+            return "anon"
+        credential = f"{parts[0].lower()}:{token}"
+    return "auth:" + hashlib.sha256(credential.encode("utf-8")).hexdigest()[:24]
 
 
 def derive_session_id(
@@ -102,8 +125,16 @@ def derive_session_id(
     *,
     edge_secret: bytes,
 ) -> str:
-    """Derive a server-minted tenant-scoped session affinity key: HMAC(edge_secret, tenant || session)."""
+    """Derive a server-minted tenant-scoped session affinity key: HMAC(edge_secret, tenant || session).
+
+    Unauthenticated (`anon`) requests receive a fresh ephemeral session ID per request so anonymous
+    callers cannot cross-poison each other's session pin state.
+    """
     lower = {k.lower(): v for k, v in headers.items() if k.lower() != "x-alex-tenant-id"}
+    tenant_fp = derive_tenant_fingerprint(lower)
+    if tenant_fp == "anon":
+        ephemeral = secrets.token_hex(16)
+        return hmac.new(edge_secret, f"sess:anon:{ephemeral}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
     explicit = (lower.get("x-alex-session-id") or "").strip()
     if explicit:
         raw_session = f"hdr:{explicit[:128]}"
@@ -115,7 +146,6 @@ def derive_session_id(
             text = content if isinstance(content, str) else json.dumps(content, sort_keys=True)
             seed_parts.append(f"{role}:{text[:512]}")
         raw_session = "msg:" + ("|".join(seed_parts) or "anon-session")
-    tenant_fp = derive_tenant_fingerprint(lower)
     return hmac.new(edge_secret, f"sess:{tenant_fp}:{raw_session}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
@@ -268,10 +298,11 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
             self.wfile.write(raw)
 
         def do_GET(self) -> None:  # noqa: N802
-            if self.path == "/healthz":
+            norm_path = normalize_request_path(self.path)
+            if norm_path == "/healthz":
                 self._send_json(200, {"status": "ok", "router": "alex-thesis1-v1"})
                 return
-            if self.path == "/v1/alex/stats":
+            if norm_path == "/v1/alex/stats":
                 self._send_json(200, engine.stats())
                 return
             self._forward_upstream("GET", None, {})
@@ -280,22 +311,27 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length) if length > 0 else b""
             extra_headers: dict[str, str] = {}
+            norm_path = normalize_request_path(self.path)
 
             stream_requested = False
-            if self.path.rstrip("/") == "/v1/chat/completions" and raw:
+            if norm_path in INFERENCE_CACHE_SALT_PATHS and raw:
                 try:
                     body = json.loads(raw.decode("utf-8"))
                 except json.JSONDecodeError:
                     self._send_json(400, {"error": "Invalid JSON body"})
                     return
+                if not isinstance(body, dict):
+                    self._send_json(400, {"error": "JSON body must be an object"})
+                    return
                 stream_requested = bool(body.get("stream", False))
                 # SEC-01: Drop untrusted client-supplied x-alex-tenant-id header at edge.
                 hdrs = {k.lower(): v for k, v in self.headers.items() if k.lower() != "x-alex-tenant-id"}
                 # Strip any client-supplied cache_salt and inject server-minted per-tenant HMAC cache_salt (PROMPTPEEK defense)
+                body.pop("cache_salt", None)
                 if isinstance(body.get("extra_body"), dict):
                     body["extra_body"].pop("cache_salt", None)
                 body["cache_salt"] = engine.mint_cache_salt(hdrs)
-                if body.get("model") == "alex":
+                if norm_path == "/v1/chat/completions" and body.get("model") == "alex":
                     sid, outcome = engine.route_chat_request(hdrs, body)
                     body["model"] = outcome.chosen_model
                     extra_headers = {
