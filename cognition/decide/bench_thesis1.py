@@ -53,20 +53,25 @@ class StrategyMetrics:
     sidecar_calls: int
 
 
-def build_standard_workloads() -> dict[str, list[TurnSpec]]:
-    """Four realistic workloads representing daily Alex traffic."""
+def build_standard_workloads(ref_prefill_usd_per_1m: float = 0.023221) -> dict[str, list[TurnSpec]]:
+    """Four realistic workloads representing daily Alex traffic.
+
+    Soft specialist gains are expressed as prefill-equivalent token thresholds scaled by
+    `ref_prefill_usd_per_1m` so Thesis 1 hysteresis stays invariant as token prices fall.
+    """
+    tok_usd = ref_prefill_usd_per_1m / 1_000_000.0
     # 1. Single-turn quick Q&A (cold start — no hysteresis penalty)
     w_single = [
-        TurnSpec(1, 350, 350, 220, "alex-cx", 0.002, needs_temporal_recall=True),
+        TurnSpec(1, 350, 350, 220, "alex-cx", 12_000 * tok_usd, needs_temporal_recall=True),
     ]
 
     # 2. 5-turn mixed chat + PDF + relative date recall (climbs to 12K ctx)
     w_chat5 = [
-        TurnSpec(1, 400, 400, 300, "alex-cx", 0.002),
-        TurnSpec(2, 2200, 300, 350, "alex-code", 0.001, needs_temporal_recall=True),
-        TurnSpec(3, 6400, 900, 450, "alex-eco", 0.0008, has_pdf_attachment=True),
-        TurnSpec(4, 9200, 450, 400, "alex-translate", 0.0005),
-        TurnSpec(5, 12000, 500, 500, "alex-cx", 0.0009, proposes_memory_write=True),
+        TurnSpec(1, 400, 400, 300, "alex-cx", 12_000 * tok_usd),
+        TurnSpec(2, 2200, 300, 350, "alex-code", 6_500 * tok_usd, needs_temporal_recall=True),
+        TurnSpec(3, 6400, 900, 450, "alex-eco", 5_000 * tok_usd, has_pdf_attachment=True),
+        TurnSpec(4, 9200, 450, 400, "alex-translate", 3_500 * tok_usd),
+        TurnSpec(5, 12000, 500, 500, "alex-cx", 6_000 * tok_usd, proposes_memory_write=True),
     ]
 
     # 3. 20-turn coding session (climbs from 1K to 48K ctx; occasional minor intent shifts + 1 genuine vision screenshot)
@@ -76,7 +81,7 @@ def build_standard_workloads() -> dict[str, list[TurnSpec]]:
     for t in range(1, 21):
         is_vision = t == 14
         proposed = "alex-vision" if is_vision else cycle[(t - 1) % len(cycle)]
-        gain = 0.08 if is_vision else (0.002 if proposed != "alex-code" else 0.0005)
+        gain = 0.08 if is_vision else ((12_000 if proposed != "alex-code" else 3_000) * tok_usd)
         w_code20.append(
             TurnSpec(
                 turn_index=t,
@@ -105,7 +110,7 @@ def build_standard_workloads() -> dict[str, list[TurnSpec]]:
                 new_input_tokens=700,
                 output_tokens=550,
                 proposed_model=proposed,
-                expected_gain_usd=0.0015,
+                expected_gain_usd=9_500 * tok_usd,
                 needs_temporal_recall=(t % 10 == 0),
                 has_pdf_attachment=(t % 17 == 0),
                 proposes_memory_write=(t % 8 == 0),
@@ -244,14 +249,14 @@ def simulate_workload(
     )
 
 
-def run_benchmark(tax_rate: float = 0.15, grid_region: str = "GLOBAL_CONSERVATIVE") -> dict[str, object]:
+def run_benchmark(tax_rate: float | None = None, grid_region: str = "GLOBAL_CONSERVATIVE") -> dict[str, object]:
     catalog = json.loads((REPO_ROOT / "alex-catalog.json").read_text(encoding="utf-8"))
     econ = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
     pricing = compute_roster_pricing(catalog, econ, tax_rate=tax_rate, grid_region=grid_region)
     by_id = {p.model_id: p for p in pricing}
     sticky = int(catalog["auto_router_policy"]["thesis_1_cache_aware_hysteresis"]["sticky_threshold_tokens"])
 
-    workloads = build_standard_workloads()
+    workloads = build_standard_workloads(ref_prefill_usd_per_1m=by_id["alex-eco"].input_usd_per_1m)
     results: list[dict[str, object]] = []
     comparisons: list[dict[str, object]] = []
 

@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "7514dc6553de073e060d384d768e68d8147f74ab2f98f50fffefe908cf703d49",
+  "bundle_sha256": "a6931deb7710f966b7cb4a7a65757f4525a4b7ed644f80921c934cf78ca6922b",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "2ff5650fdcc3b150c38542a04dc2da21ad277bae8293ed5528c7babf35a114a4",
-      "bytes": 48403
+      "sha256": "764e4cf94eb519c7d47ba29c4d26155a3103f8322cc02c9e5b8a4f4535734a63",
+      "bytes": 49641
     },
     {
       "path": "canaries.json",
@@ -104,8 +104,8 @@
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "aaf327fb3beda25a20d3dc752f75002218047db89fa6b173fa6cb0f234663f88",
-      "bytes": 104785
+      "sha256": "95826d9494e0446667ca5dc57a12bebc5de170b251bf73e01d279ae63577196f",
+      "bytes": 104967
     },
     {
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
@@ -229,13 +229,13 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "a1b176794ed9255c5028415b926cfb7015f48f177fd4a7db8d859d669fdb3071",
-      "bytes": 102664
+      "sha256": "5ab233f446bb1ad8f290a78a6666d6ce15675a71566c8c53c554f65e2d5b03e9",
+      "bytes": 102622
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "31cad8c4e4516d094d06419addf36041adf73392adc11add535d92cbf1d9060a",
-      "bytes": 18952
+      "sha256": "5230f75a74af8d7a38a081eb782cc9b5c69b6adf3f74b3210af733eeeaf5c75d",
+      "bytes": 19442
     }
   ]
 }

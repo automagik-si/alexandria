@@ -182,8 +182,10 @@ def compute_roster_pricing(
     ecfg = catalog["economics"]
     target_util = float(ecfg["target_utilization"])
     fair_margin = float(ecfg["fair_margin_rate"])
+    use_market_floor = bool(ecfg.get("use_market_floor_rent", False))
     cache_ratio = float(ecfg["cache_read_input_discount_ratio"])
     carbon_cfg = ecfg["carbon_credits"]
+    carbon_enabled = bool(carbon_cfg.get("enabled", False))
     effective_tax = float(ecfg["tax_policy"]["default_tax_rate"]) if tax_rate is None else float(tax_rate)
 
     gpus = econ["gpus"]
@@ -202,7 +204,14 @@ def compute_roster_pricing(
         if "recipe_id" in eref:
             rec = recipes[eref["recipe_id"]]
             gpu = gpus[rec["gpu"]]
-            dph = float(gpu["rent_usd_per_hr"])
+            if use_market_floor:
+                dph = float(
+                    gpu.get("rent_floor_alt_provider_usd_per_hr")
+                    or gpu.get("rent_floor_usd_per_hr")
+                    or gpu["rent_usd_per_hr"]
+                )
+            else:
+                dph = float(gpu["rent_usd_per_hr"])
             conc = str(eref["operating_concurrency"])
             out_tps = float(rec["measured"]["decode_tps"][conc])
             pre_tps = float(rec["measured"]["prefill_tps"])
@@ -220,14 +229,16 @@ def compute_roster_pricing(
             wh_in = watts / mtok_in_hr
             gco2e_out, carbon_out = compute_carbon_metrics(wh_out, carbon_cfg, grid_region)
             _, carbon_in = compute_carbon_metrics(wh_in, carbon_cfg, grid_region)
+            billed_carbon_out = carbon_out if carbon_enabled else 0.0
+            billed_carbon_in = carbon_in if carbon_enabled else 0.0
 
             if mode == "free_sponsored_zero_waste":
                 in_pico = 0
                 cache_pico = 0
                 out_pico = 0
             else:
-                gross_out = apply_fair_economics(raw_out, carbon_out, target_util, fair_margin, effective_tax)
-                gross_in = apply_fair_economics(raw_in, carbon_in, target_util, fair_margin, effective_tax)
+                gross_out = apply_fair_economics(raw_out, billed_carbon_out, target_util, fair_margin, effective_tax)
+                gross_in = apply_fair_economics(raw_in, billed_carbon_in, target_util, fair_margin, effective_tax)
                 gross_cache = gross_in * cache_ratio
                 in_pico = usd_per_1m_to_pico_per_token(gross_in)
                 cache_pico = usd_per_1m_to_pico_per_token(gross_cache)
@@ -238,7 +249,7 @@ def compute_roster_pricing(
                     gpu_wh_per_sec = watts / 3600.0
                     _, gpu_carbon_per_hr = compute_carbon_metrics(watts, carbon_cfg, grid_region)
                     # Note: compute_carbon_metrics expects Wh per unit; watts = Wh per hour!
-                    net_hr = dph * (1.0 + fair_margin) + gpu_carbon_per_hr
+                    net_hr = dph * (1.0 + fair_margin) + (gpu_carbon_per_hr if carbon_enabled else 0.0)
                     gross_sec = (net_hr / (1.0 - effective_tax)) / 3600.0
                     dedicated_gpu_sec_pico = int(round(gross_sec * PICO_PER_USD))
                     _ = gpu_wh_per_sec
@@ -249,7 +260,9 @@ def compute_roster_pricing(
             raw_out = dph / mtok_hr
             wh_out = watts / mtok_hr
             gco2e_out, carbon_out = compute_carbon_metrics(wh_out, carbon_cfg, grid_region)
-            gross = apply_fair_economics(raw_out, carbon_out, target_util, fair_margin, effective_tax)
+            gross = apply_fair_economics(
+                raw_out, carbon_out if carbon_enabled else 0.0, target_util, fair_margin, effective_tax
+            )
             in_pico = usd_per_1m_to_pico_per_token(gross)
             cache_pico = int(round(in_pico * cache_ratio))
             out_pico = in_pico if entry["modality"] in ("document_ocr",) else 0
@@ -261,7 +274,9 @@ def compute_roster_pricing(
             raw_per_audio_hr = dph / audio_hrs
             wh_per_audio_hr = watts / audio_hrs
             gco2e_out, carbon_out = compute_carbon_metrics(wh_per_audio_hr, carbon_cfg, grid_region)
-            gross_hr = apply_fair_economics(raw_per_audio_hr, carbon_out, target_util, fair_margin, effective_tax)
+            gross_hr = apply_fair_economics(
+                raw_per_audio_hr, carbon_out if carbon_enabled else 0.0, target_util, fair_margin, effective_tax
+            )
             # Represent USD per audio-hour as raw_out for table visibility; token fields 0
             raw_out = raw_per_audio_hr
             wh_out = wh_per_audio_hr

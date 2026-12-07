@@ -136,26 +136,29 @@ def classify_intent_heuristic(
 
     if has_image:
         proposed = "alex-vision"
-        gain = 0.08  # Modality capability jump justifies cache recompute
+        gain_tokens = None  # Modality capability jump justifies cache recompute
         conf = 0.99
     elif CYBER_RE.search(latest_user):
         proposed = "alex-cyber-blue"
-        gain = 0.0025
+        gain_tokens = 12_000
         conf = 0.85
     elif CODE_RE.search(latest_user):
         proposed = "alex-code"
-        gain = 0.0020
+        gain_tokens = 10_000
         conf = 0.85
     elif TRANSLATE_RE.search(latest_user):
         proposed = "alex-translate"
-        gain = 0.0012
+        gain_tokens = 8_000
         conf = 0.82
     else:
         proposed = "alex-eco"
-        gain = 0.0010
+        gain_tokens = 6_000
         conf = 0.78
 
     p = pricing_by_id.get(proposed, pricing_by_id["alex-eco"])
+    # Scale soft specialist gains in prefill-equivalent tokens so Thesis 1 hysteresis remains
+    # invariant as compute prices drop (e.g., $0.15/1M -> $0.03/1M at-cost launch).
+    gain = 0.08 if gain_tokens is None else (gain_tokens / 1_000_000.0) * p.input_usd_per_1m
     return CandidateDecision(
         proposed_model=proposed,
         confidence=conf,
@@ -342,7 +345,7 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
 def create_server(host: str, port: int, upstream: str) -> tuple[http.server.ThreadingHTTPServer, RouterEngine]:
     catalog = json.loads((REPO_ROOT / "alex-catalog.json").read_text(encoding="utf-8"))
     econ = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
-    pricing = compute_roster_pricing(catalog, econ, tax_rate=0.15)
+    pricing = compute_roster_pricing(catalog, econ)
     by_id = {p.model_id: p for p in pricing}
     sticky = int(catalog["auto_router_policy"]["thesis_1_cache_aware_hysteresis"]["sticky_threshold_tokens"])
     engine = RouterEngine(upstream_base=upstream, pricing_by_id=by_id, sticky_threshold_tokens=sticky)

@@ -121,11 +121,14 @@ def build_model_cards_document(
     econ: dict[str, Any],
     live_baseline: dict[str, Any] | None = None,
     pillar_receipts: dict[str, Any] | None = None,
-    tax_rate: float = 0.15,
+    tax_rate: float | None = None,
     grid_region: str = "GLOBAL_CONSERVATIVE",
 ) -> dict[str, Any]:
     validate_catalog(catalog)
-    pricing_list = compute_roster_pricing(catalog, econ, tax_rate=tax_rate, grid_region=grid_region)
+    effective_tax = (
+        float(catalog["economics"]["tax_policy"]["default_tax_rate"]) if tax_rate is None else float(tax_rate)
+    )
+    pricing_list = compute_roster_pricing(catalog, econ, tax_rate=effective_tax, grid_region=grid_region)
     pricing_by_id = {p.model_id: p for p in pricing_list}
 
     if pillar_receipts is None:
@@ -232,7 +235,7 @@ def build_model_cards_document(
         "initiative": "Alexandria",
         "movement": "we unfold / Open Intelligence",
         "price_version": pricing_list[0].price_version if pricing_list else "",
-        "effective_tax_rate": tax_rate,
+        "effective_tax_rate": effective_tax,
         "grid_region": grid_region,
         "carbon_credits_status": catalog["economics"]["carbon_credits"]["status"],
         "open_intelligence_pledge": OPEN_INTELLIGENCE_PLEDGE,

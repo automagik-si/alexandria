@@ -168,6 +168,17 @@ class AlexRosterInvariantTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_headroom_guardrail("ftp://invalid")
 
+    def test_launch_at_cost_pricing_floor_and_checkout_iof_disclosure(self) -> None:
+        pricing = {p.model_id: p for p in compute_roster_pricing(self.catalog, self.econ)}
+        eco = pricing["alex-eco"]
+        blended = (3.0 * eco.input_usd_per_1m + eco.output_usd_per_1m) / 4.0
+        self.assertLessEqual(blended, 0.0305, f"alex-eco launch at-cost blended must stay ~$0.03/1M, got {blended}")
+        self.assertGreater(blended, 0.025)
+        tax_policy = self.catalog["economics"]["tax_policy"]
+        self.assertEqual(tax_policy["mode"], "itemized_at_checkout")
+        self.assertEqual(tax_policy["default_tax_rate"], 0.0)
+        self.assertAlmostEqual(tax_policy["brazil_international_card_iof_rate"], 0.0638, places=4)
+
 
 if __name__ == "__main__":
     unittest.main()
