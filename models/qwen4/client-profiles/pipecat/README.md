@@ -58,4 +58,4 @@ Enforce these defaults directly in LiteLLM / Arca proxy for model alias `qwen4-v
 ## 4. Reference Pipecat Configuration
 See [`pipecat_qwen4_voice.py`](pipecat_qwen4_voice.py) in this directory for:
 - `create_qwen4_voice_llm(...)` — drop-in Pipecat `OpenAILLMService` with HTTP/2 keep-alive, `enable_thinking: False`, and delegation tools.
-- `create_alex_tts_service(...)` / `build_alex_tts_config(...)` — pluggable OpenAI-compatible `/v1/audio/speech` TTS wiring for [`models/tts/`](../../../tts/README.md) (`alex-tts-qwen3` Apache-2.0 PT-BR+EN, `alex-tts-spero1` Apache-2.0 EN, and fail-closed internal-only `alex-tts-fish-demo`).
+- `create_alex_tts_service(...)` / `build_alex_tts_config(...)` — pluggable OpenAI-compatible `/v1/audio/speech` TTS wiring for [`models/tts/`](../../../tts/README.md) (primary first-party assistant TTS `alex-tts-drama3` on `fishaudio/drama-3-int4` under FACL v1.0 Section III(c)(1) `product-assistant-voice`, 44.1 kHz native / 24 kHz Pipecat resample; plus optional Apache-2.0 public resale fallbacks `alex-tts-qwen3` / `alex-tts-spero1` and internal demo `alex-tts-fish-demo`).

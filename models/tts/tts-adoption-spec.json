@@ -1,23 +1,54 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "updated_at": "2026-12-06",
   "name": "alexandria-tts-adoption-spec",
   "audit_date": "2026-12-06",
-  "audit_source": "Live HuggingFace Hub API (/api/models, /tree/main, config.json, LICENSE, README.md)",
+  "audit_source": "Live HuggingFace Hub API (/api/models, /tree/main, config.json, raw/main/LICENSE, README.md)",
   "honesty_policy": {
     "unmeasured_tag": "projected_unmeasured",
     "note": "All Alexandria GPU latencies, throughputs, and costs remain tagged projected_unmeasured until measured on real GPU hardware with models/tts/tts_bench.py and committed as verifiable receipts."
   },
   "license_separation_policy": {
-    "public_commercial_allowlist": [
+    "public_tts_resale_api_allowlist": [
       "apache-2.0",
       "mit",
       "bsd-2-clause",
       "bsd-3-clause",
       "cc-by-4.0"
     ],
-    "non_commercial_or_hosted_restricted_behavior": "internal_demo_only_fail_closed",
-    "synthetic_training_prohibition": "Never use FishAudio (fishaudio/drama-3, drama-3-int4, s2-pro, openaudio-s1-mini, fish-speech-1.5) outputs to generate training datasets for public Alex voices.",
+    "fishaudio_drama3_three_state_guard": {
+      "license_name": "fish-audio-community-license-v1.0",
+      "license_url": "https://huggingface.co/fishaudio/drama-3/raw/main/LICENSE",
+      "license_version": "1.0 (2026-10-13)",
+      "states": {
+        "public-tts-resale-api": {
+          "status": "HARD_BLOCKED",
+          "clause": "Section III(c)",
+          "behavior": "Fail-closed (exit 78 / HTTP 403); never emitted to public LiteLLM third-party TTS resale billing without a separate written commercial license."
+        },
+        "product-assistant-voice": {
+          "status": "ALLOWED_FIRST_PARTY_ASSISTANT",
+          "clause": "Section III(c)(1) & Section III(a)-(b)",
+          "verbatim_exemption": "None of the following is a Hosted Service: (1) generating speech for content that You create, select, or control, or that Your own product generates (for example, narration, dubbing, game or app characters, or an assistant's spoken replies), and delivering that speech in or with Your products or services",
+          "revenue_threshold_usd": 500000,
+          "threshold_notice_days": 30,
+          "threshold_transition_days": 90,
+          "attribution_required": "Built with Fish Audio",
+          "conditions": [
+            "Aggregate Annual Gross Revenue < USD 500,000 (or separate written Fish Audio commercial license)",
+            "Prominently display 'Built with Fish Audio' (Section IV(a))",
+            "Voice-consent compliance and zero watermark removal (Section IV(b))",
+            "Strict no-distillation / no-training prohibition on Drama 3 outputs (Section IV(b))"
+          ]
+        },
+        "internal-demo-non-commercial": {
+          "status": "ALLOWED_RESEARCH_NON_COMMERCIAL",
+          "clause": "Section II",
+          "behavior": "Research, evaluation, and internal non-commercial demos."
+        }
+      }
+    },
+    "synthetic_training_prohibition": "Never use FishAudio (fishaudio/drama-3, drama-3-int4, s2-pro, openaudio-s1-mini, fish-speech-1.5) outputs to create, train, distill, or improve any speech, audio, or voice generation model (FACL v1.0 Section IV(b)).",
     "public_voice_ownership_rule": "Own signature Alex PT-BR and EN voices strictly via consented raw human voice-actor recordings with explicit commercial contract."
   },
   "wire_contract": {
@@ -34,16 +65,21 @@
       "optional": [
         "voice",
         "response_format",
+        "sample_rate",
         "speed",
         "stream",
         "language",
         "instructions",
-        "reference_audio_id"
+        "reference_audio_id",
+        "vq_codes",
+        "reference_text",
+        "references"
       ],
       "response_formats": ["pcm", "wav", "opus", "mp3"],
       "default_response_format": "pcm",
-      "default_sample_rate_hz": 24000,
-      "pcm_encoding": "pcm_s16le_mono_24000hz",
+      "primary_native_sample_rate_hz": 44100,
+      "supported_output_sample_rates_hz": [44100, 24000, 16000],
+      "pcm_encoding": "pcm_s16le_mono",
       "speed_range": [0.25, 4.0]
     },
     "streaming_transport": {
@@ -54,18 +90,132 @@
     "telemetry_headers": [
       "X-Alex-TTS-Model",
       "X-Alex-License-Scope",
+      "X-Alex-Hosted-Service-Allowed",
+      "X-Alex-Product-Assistant-Allowed",
       "X-Alex-Commercial-Allowed",
+      "X-Alex-Attribution",
       "X-Alex-Sample-Rate",
+      "X-Alex-Native-Sample-Rate",
+      "X-Alex-VQ-Codes-Used",
       "X-Alex-TTFA-Ms"
     ]
   },
   "models": [
     {
+      "alex_model_id": "alex-tts-drama3",
+      "aliases": ["alex-tts-assistant", "alex-tts-pt", "alex-tts-en", "alex-tts-fish-demo"],
+      "role_priority": "primary_first_party_assistant_tts",
+      "track": "product_assistant_voice_facl_v1",
+      "catalog_alignment": {
+        "voice_pipeline_spec_stage": "text_to_speech_primary_assistant_track",
+        "internal_only_roster_ids": ["alex-tts-pt", "alex-tts-en"],
+        "emit_to_public_litellm_tts_resale": false,
+        "first_party_assistant_pipeline_enabled": true,
+        "fail_closed_env_guard": {
+          "allowed_scopes": ["product-assistant-voice", "internal-demo-non-commercial"],
+          "blocked_scopes": ["public-tts-resale-api"],
+          "required_env_for_assistant": "ALEX_FISH_LICENSE_SCOPE=product-assistant-voice + (ALEX_FISH_ANNUAL_REV_UNDER_500K=1 or ALEX_FISH_COMMERCIAL_LICENSE_ID)",
+          "forbidden_env": ["ALEX_PUBLIC_TTS_RESALE=1", "ALEX_PUBLIC_BILLING=1", "ALEX_PUBLIC_API_ENABLED=1"]
+        }
+      },
+      "hf_repo": "fishaudio/drama-3",
+      "quant_hf_repo": "fishaudio/drama-3-int4",
+      "hf_verified_at": "2026-12-06",
+      "hf_last_modified": "2026-10-29T06:46:37.000Z",
+      "quant_hf_last_modified": "2026-10-14T20:54:33.000Z",
+      "license": "fish-audio-community-license-v1.0",
+      "license_document": "Fish Audio Community License Agreement v1.0 (2026-10-13)",
+      "license_url": "https://huggingface.co/fishaudio/drama-3/raw/main/LICENSE",
+      "license_hosted_service_clause": "Section III(c): Standalone third-party Hosted Services (TTS-as-a-Service API resale) are prohibited regardless of revenue; Section III(c)(1) explicitly exempts first-party assistant spoken replies delivered inside our own products/services (free < USD 500,000 aggregate annual gross revenue under Section III(a)-(b) with 'Built with Fish Audio' attribution and no distillation).",
+      "license_scope": "product-assistant-voice",
+      "attribution_required": "Built with Fish Audio",
+      "public_commercial_eligible": false,
+      "hosted_service_allowed": false,
+      "product_assistant_allowed": true,
+      "annual_revenue_threshold_usd": 500000,
+      "architecture": {
+        "model_type": "fish_omni",
+        "architectures": ["FishOmniModel"],
+        "audio_decoder_type": "fish_qwen3_audio_decoder_codebook_mtp",
+        "num_codebooks": 10,
+        "max_speakers": 16,
+        "total_params": 35899643008,
+        "active_params_b": 3.0,
+        "fp8_weight_size_gb": 41.5,
+        "int4_weight_size_gb": 24.0,
+        "sample_rate_hz": 44100,
+        "supported_output_sample_rates_hz": [44100, 24000, 16000]
+      },
+      "languages": ["pt", "en", "zh", "es", "ja", "ko", "fr", "de", "80+_total"],
+      "primary_alex_languages": ["pt-BR", "en"],
+      "capabilities": {
+        "multi_speaker_16_tags": true,
+        "inline_emotion_tags": true,
+        "multi_take_editing": true,
+        "zero_shot_voice_clone": true,
+        "pre_encoded_vq_codes_fast_path": true,
+        "streaming_resample_44100_to_24000_16000": true,
+        "streaming_sglang_omni": true
+      },
+      "serving_stack": {
+        "primary": "SGLang-Omni (sgl-omni serve --model-path fishaudio/drama-3[-int4]) behind 3-state fail-closed OpenAI /v1/audio/speech gateway with 44100Hz native + 24k/16k resample + pre-encoded vq_codes",
+        "alternative": "vLLM-Omni (vllm serve fishaudio/drama-3 --omni)",
+        "recipe_dir": "models/tts/fishaudio-drama3",
+        "env_profile": "models/tts/fishaudio-drama3/.env.example"
+      },
+      "upstream_reference_claims": {
+        "status": "upstream_vendor_claim_not_alexandria_receipt",
+        "hardware": "1x NVIDIA H200 (SGLang-Omni streaming with pre-encoded vq_codes, Seed-TTS EN)",
+        "c1_ttfa_p50_ms": 88.9,
+        "c1_ttfa_p95_ms": 90.8,
+        "c1_rtf_mean": 0.131,
+        "c16_ttfa_p50_ms": 210.1,
+        "c16_rtf_mean": 0.373,
+        "source": "https://huggingface.co/fishaudio/drama-3"
+      },
+      "vram_profiles": {
+        "rtx_4060_ti_16gb": {
+          "status": "unsupported_insufficient_vram",
+          "note": "Even fishaudio/drama-3-int4 requires ~24 GB weights + KV/vocoder overhead (>=32 GB GPU)."
+        },
+        "rtx_5090_32gb": {
+          "status": "projected_unmeasured",
+          "hf_repo": "fishaudio/drama-3-int4",
+          "quant": "hybrid_w4a16_gptq_marlin",
+          "est_vram_gb": 26.5,
+          "est_max_concurrency": 4,
+          "est_ttfa_p50_ms": 135,
+          "est_rtf": 0.22
+        },
+        "rtx_pro_6000_96gb": {
+          "status": "projected_unmeasured",
+          "hf_repo": "fishaudio/drama-3",
+          "quant": "fp8_moe_bf16_dense",
+          "est_vram_gb": 48.0,
+          "est_max_concurrency": 32,
+          "est_ttfa_p50_ms": 105,
+          "est_rtf": 0.18
+        },
+        "a100_80gb": {
+          "status": "projected_unmeasured",
+          "hf_repo": "fishaudio/drama-3-int4",
+          "quant": "hybrid_w4a16_gptq_marlin_sm80",
+          "note": "Ampere SM80 lacks native FP8 Tensor Cores; use drama-3-int4 (GPTQ-Marlin SM80+).",
+          "est_vram_gb": 29.0,
+          "est_max_concurrency": 16,
+          "est_ttfa_p50_ms": 130,
+          "est_rtf": 0.24
+        }
+      }
+    },
+    {
       "alex_model_id": "alex-tts-qwen3",
-      "track": "public_commercial_apache2",
+      "role_priority": "optional_apache2_fallback_public_tts_resale_only",
+      "track": "public_commercial_apache2_fallback",
+      "demotion_note": "Voice quality at 1.7B is significantly weaker than FishAudio Drama 3; retained strictly as an optional Apache-2.0 fallback when offering standalone third-party public TTS-as-a-Service API resale.",
       "catalog_alignment": {
         "voice_pipeline_spec_stage": "text_to_speech_public_track",
-        "catalog_status": "wave2_public_replacement_path",
+        "catalog_status": "optional_apache2_public_resale_fallback",
         "emit_to_public_litellm_when_live": true
       },
       "hf_repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
@@ -75,6 +225,7 @@
       "license_scope": "public-commercial-apache-2.0",
       "public_commercial_eligible": true,
       "hosted_service_allowed": true,
+      "product_assistant_allowed": true,
       "architecture": {
         "model_type": "qwen3_tts",
         "architectures": ["Qwen3TTSForConditionalGeneration"],
@@ -96,7 +247,7 @@
         "streaming_dual_track": true
       },
       "serving_stack": {
-        "primary": "qwen-tts (PyTorch BF16 + FlashAttention-2) wrapped in OpenAI /v1/audio/speech FastAPI adapter",
+        "primary": "qwen-tts (PyTorch BF16 + SDPA/FA2) wrapped in OpenAI /v1/audio/speech FastAPI adapter",
         "alternative": "vLLM-Omni (vllm serve Qwen/Qwen3-TTS-12Hz-1.7B-Base --omni)",
         "recipe_dir": "models/tts/qwen3-tts",
         "env_profile": "models/tts/qwen3-tts/.env.qwen3-tts-1.7b-pt-en.example"
@@ -143,10 +294,12 @@
     },
     {
       "alex_model_id": "alex-tts-spero1",
-      "track": "public_commercial_apache2",
+      "role_priority": "optional_apache2_fallback_public_tts_resale_only",
+      "track": "public_commercial_apache2_fallback",
+      "demotion_note": "English-only Apache-2.0 fallback retained strictly for standalone third-party public TTS-as-a-Service API resale; first-party Automagik/Alex/Jerry assistants use FishAudio Drama 3.",
       "catalog_alignment": {
         "voice_pipeline_spec_stage": "text_to_speech_public_track",
-        "catalog_status": "wave2_public_replacement_path",
+        "catalog_status": "optional_apache2_public_resale_fallback",
         "emit_to_public_litellm_when_live": true
       },
       "hf_repo": "cloud0day3/spero-1",
@@ -158,6 +311,7 @@
       "license_scope": "public-commercial-apache-2.0",
       "public_commercial_eligible": true,
       "hosted_service_allowed": true,
+      "product_assistant_allowed": true,
       "architecture": {
         "model_type": "spero-tts",
         "architectures": ["SperoTTS"],
@@ -222,100 +376,6 @@
           "est_rtf": 0.22
         }
       }
-    },
-    {
-      "alex_model_id": "alex-tts-fish-demo",
-      "track": "internal_demo_only_non_commercial",
-      "catalog_alignment": {
-        "internal_only_roster_ids": ["alex-tts-pt", "alex-tts-en"],
-        "emit_to_public_litellm_when_live": false,
-        "fail_closed_env_guard": {
-          "required_env": "ALEX_INTERNAL_DEMO_ONLY=1",
-          "forbidden_env": "ALEX_PUBLIC_BILLING=1"
-        }
-      },
-      "hf_repo": "fishaudio/drama-3",
-      "quant_hf_repo": "fishaudio/drama-3-int4",
-      "hf_verified_at": "2026-12-06",
-      "hf_last_modified": "2026-10-29T06:46:37.000Z",
-      "quant_hf_last_modified": "2026-10-14T20:54:33.000Z",
-      "license": "fish-audio-research-license",
-      "license_document": "Fish Audio Community License Agreement v1.0 (2026-10-13)",
-      "license_hosted_service_clause": "Section III(c): Hosted Services are strictly excluded regardless of revenue without a separate written commercial license from Fish Audio.",
-      "license_scope": "internal-demo-non-commercial",
-      "public_commercial_eligible": false,
-      "hosted_service_allowed": false,
-      "architecture": {
-        "model_type": "fish_omni",
-        "architectures": ["FishOmniModel"],
-        "audio_decoder_type": "fish_qwen3_audio_decoder_codebook_mtp",
-        "num_codebooks": 10,
-        "max_speakers": 16,
-        "total_params": 35899643008,
-        "active_params_b": 3.0,
-        "fp8_weight_size_gb": 41.5,
-        "int4_weight_size_gb": 24.0,
-        "sample_rate_hz": 24000
-      },
-      "languages": ["pt", "en", "zh", "es", "ja", "ko", "fr", "de", "80+_total"],
-      "primary_alex_languages": ["pt-BR", "en"],
-      "capabilities": {
-        "multi_speaker_16_tags": true,
-        "inline_emotion_tags": true,
-        "multi_take_editing": true,
-        "zero_shot_voice_clone": true,
-        "streaming_sglang_omni": true
-      },
-      "serving_stack": {
-        "primary": "SGLang-Omni (sgl-omni serve --model-path fishaudio/drama-3[-int4]) behind fail-closed OpenAI /v1/audio/speech guard adapter",
-        "alternative": "vLLM-Omni (vllm serve fishaudio/drama-3 --omni)",
-        "recipe_dir": "models/tts/fishaudio-drama3",
-        "env_profile": "models/tts/fishaudio-drama3/.env.example"
-      },
-      "upstream_reference_claims": {
-        "status": "upstream_vendor_claim_not_alexandria_receipt",
-        "hardware": "1x NVIDIA H200 (SGLang-Omni streaming, Seed-TTS EN)",
-        "c1_ttfa_p50_ms": 88.9,
-        "c1_ttfa_p95_ms": 90.8,
-        "c1_rtf_mean": 0.131,
-        "c16_ttfa_p50_ms": 210.1,
-        "c16_rtf_mean": 0.373,
-        "source": "https://huggingface.co/fishaudio/drama-3"
-      },
-      "vram_profiles": {
-        "rtx_4060_ti_16gb": {
-          "status": "unsupported_insufficient_vram",
-          "note": "Even fishaudio/drama-3-int4 requires ~24 GB weights + KV/vocoder overhead (>=32 GB GPU)."
-        },
-        "rtx_5090_32gb": {
-          "status": "projected_unmeasured",
-          "hf_repo": "fishaudio/drama-3-int4",
-          "quant": "hybrid_w4a16_gptq_marlin",
-          "est_vram_gb": 26.5,
-          "est_max_concurrency": 4,
-          "est_ttfa_p50_ms": 135,
-          "est_rtf": 0.22
-        },
-        "rtx_pro_6000_96gb": {
-          "status": "projected_unmeasured",
-          "hf_repo": "fishaudio/drama-3",
-          "quant": "fp8_moe_bf16_dense",
-          "est_vram_gb": 48.0,
-          "est_max_concurrency": 32,
-          "est_ttfa_p50_ms": 105,
-          "est_rtf": 0.18
-        },
-        "a100_80gb": {
-          "status": "projected_unmeasured",
-          "hf_repo": "fishaudio/drama-3-int4",
-          "quant": "hybrid_w4a16_gptq_marlin_sm80",
-          "note": "Ampere SM80 lacks native FP8 Tensor Cores; use drama-3-int4 (GPTQ-Marlin SM80+).",
-          "est_vram_gb": 29.0,
-          "est_max_concurrency": 16,
-          "est_ttfa_p50_ms": 130,
-          "est_rtf": 0.24
-        }
-      }
     }
   ],
   "audited_sibling_repos": [
@@ -324,14 +384,14 @@
       "license": "apache-2.0",
       "public_commercial_eligible": true,
       "weight_size_gb": 3.83,
-      "role": "Instruction-controlled voice design seed generator -> feed into Qwen3-TTS-12Hz-1.7B-Base create_voice_clone_prompt."
+      "role": "Optional Apache-2.0 instruction-controlled voice design seed generator for public TTS fallback."
     },
     {
       "hf_repo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
       "license": "apache-2.0",
       "public_commercial_eligible": true,
       "weight_size_gb": 3.83,
-      "role": "Pre-packaged multi-speaker Apache-2.0 variant for quick baseline testing."
+      "role": "Optional Apache-2.0 multi-speaker baseline for public TTS fallback."
     },
     {
       "hf_repo": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
@@ -344,25 +404,28 @@
       "hf_repo": "fishaudio/s2-pro",
       "license": "fish-audio-research-license",
       "public_commercial_eligible": false,
+      "product_assistant_allowed": false,
       "weight_size_gb": 11.01,
-      "role": "4.56B Dual-AR FishAudio predecessor (gated non-commercial only; internal reference only)."
+      "role": "4.56B Dual-AR FishAudio predecessor under Fish Audio Research License (excluded from FACL v1.0 Section V; internal non-commercial reference only)."
     },
     {
       "hf_repo": "fishaudio/openaudio-s1-mini",
       "license": "cc-by-nc-sa-4.0",
       "public_commercial_eligible": false,
-      "role": "Legacy FishAudio model (CC-BY-NC-SA-4.0; blocked from public commercial use)."
+      "product_assistant_allowed": false,
+      "role": "Legacy FishAudio model (CC-BY-NC-SA-4.0; blocked from commercial use)."
     },
     {
       "hf_repo": "fishaudio/fish-speech-1.5",
       "license": "cc-by-nc-sa-4.0",
       "public_commercial_eligible": false,
-      "role": "Legacy FishAudio 1.5 release (CC-BY-NC-SA-4.0; blocked from public commercial use)."
+      "product_assistant_allowed": false,
+      "role": "Legacy FishAudio 1.5 release (CC-BY-NC-SA-4.0; blocked from commercial use)."
     }
   ],
   "voice_profile_schema": {
-    "schema_version": "1.0",
-    "purpose": "Consent-verified voice-actor reference profile contract for signature Alex PT-BR and EN public voices.",
+    "schema_version": "1.1",
+    "purpose": "Consent-verified voice-actor reference profile contract for signature Alex PT-BR and EN voices (pre-encoded vq_codes for Drama 3 or raw WAV for Apache-2.0 fallback).",
     "required_fields": [
       "voice_id",
       "language",
@@ -378,7 +441,8 @@
       "synthetic_fishaudio_origin": false,
       "min_reference_duration_s": 3.0,
       "max_reference_duration_s": 15.0,
-      "recommended_sample_rate_hz": 24000
+      "recommended_sample_rate_hz": 44100,
+      "fallback_sample_rate_hz": 24000
     }
   },
   "cekura_tts_bench_targets": {

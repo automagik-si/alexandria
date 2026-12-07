@@ -1082,44 +1082,54 @@
   "internal_only_roster": [
     {
       "model_id": "alex-tts-pt",
-      "display_name": "Alex Voice TTS — Brazilian Portuguese (Internal Demo Only)",
-      "class": "tts_internal_demo",
+      "display_name": "Alex Voice TTS — Brazilian Portuguese (Primary First-Party Assistant TTS)",
+      "class": "tts_first_party_assistant",
       "modality": "text_to_speech",
-      "stage": "internal_demo_license_pending",
+      "stage": "primary_first_party_assistant_tts",
       "sellable": false,
       "public_api_enabled": false,
       "weights": {
         "repo": "fishaudio/drama-3",
         "quant_option": "fishaudio/drama-3-int4",
-        "license": "fish-audio-research-license",
-        "commercial_allowed": false,
+        "license": "fish-audio-community-license-v1.0",
+        "license_scope": "product-assistant-voice",
+        "hosted_service_resale_allowed": false,
+        "first_party_assistant_allowed_under_500k_usd": true,
+        "attribution_required": "Built with Fish Audio",
+        "native_sample_rate_hz": 44100,
+        "pre_encoded_vq_codes": true,
         "active_params_b": 3.0,
         "total_params_b": 35.0
       },
-      "voice_ownership_policy": "Own Alex signature PT-BR voice as consented raw human voice-actor recordings with explicit contract; never train datasets on Fish Audio outputs.",
-      "public_replacement_path": [
-        { "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "license": "apache-2.0", "note": "97ms streaming, native PT+EN, instruction-controlled voice design" }
+      "voice_ownership_policy": "Own Alex signature PT-BR voice as consented raw human voice-actor recordings with explicit contract; display Built with Fish Audio per FACL v1.0 Section IV(a); never train or distill models on Fish Audio outputs (Section IV(b)); never expose as standalone third-party public TTS resale API (Section III(c)).",
+      "public_resale_fallback_path": [
+        { "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "license": "apache-2.0", "note": "Optional Apache-2.0 fallback strictly for standalone public TTS-as-a-Service resale (weaker voice quality than Drama 3)" }
       ]
     },
     {
       "model_id": "alex-tts-en",
-      "display_name": "Alex Voice TTS — English (Internal Demo Only)",
-      "class": "tts_internal_demo",
+      "display_name": "Alex Voice TTS — English (Primary First-Party Assistant TTS)",
+      "class": "tts_first_party_assistant",
       "modality": "text_to_speech",
-      "stage": "internal_demo_license_pending",
+      "stage": "primary_first_party_assistant_tts",
       "sellable": false,
       "public_api_enabled": false,
       "weights": {
         "repo": "fishaudio/drama-3",
         "quant_option": "fishaudio/drama-3-int4",
-        "license": "fish-audio-research-license",
-        "commercial_allowed": false,
+        "license": "fish-audio-community-license-v1.0",
+        "license_scope": "product-assistant-voice",
+        "hosted_service_resale_allowed": false,
+        "first_party_assistant_allowed_under_500k_usd": true,
+        "attribution_required": "Built with Fish Audio",
+        "native_sample_rate_hz": 44100,
+        "pre_encoded_vq_codes": true,
         "active_params_b": 3.0,
         "total_params_b": 35.0
       },
-      "voice_ownership_policy": "Own Alex signature EN voice as consented raw human voice-actor recordings; never train datasets on Fish Audio outputs.",
-      "public_replacement_path": [
-        { "repo": "cloud0day3/spero-1", "license": "apache-2.0", "released": "2026-12-03", "note": "#1 Design Arena EN fine-tune of Qwen3-TTS-12Hz-1.7B-Base" },
+      "voice_ownership_policy": "Own Alex signature EN voice as consented raw human voice-actor recordings with explicit contract; display Built with Fish Audio per FACL v1.0 Section IV(a); never train or distill models on Fish Audio outputs (Section IV(b)); never expose as standalone third-party public TTS resale API (Section III(c)).",
+      "public_resale_fallback_path": [
+        { "repo": "cloud0day3/spero-1", "license": "apache-2.0", "released": "2026-12-03", "note": "Optional Apache-2.0 EN fallback strictly for standalone public TTS-as-a-Service resale" },
         { "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "license": "apache-2.0" }
       ]
     },

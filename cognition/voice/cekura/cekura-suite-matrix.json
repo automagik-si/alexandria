@@ -132,29 +132,45 @@
         "tts-bench/tts_bench/adapters/fish_audio_http.py"
       ],
       "alex_roles": [
+        "alex-tts-drama3",
         "alex-tts"
       ],
       "models": [
         {
+          "role": "alex-tts-drama3",
+          "role_priority": "primary_first_party_assistant_tts",
+          "repo": "fishaudio/drama-3",
+          "quant_repo": "fishaudio/drama-3-int4",
+          "license": "fish-audio-community-license-v1.0",
+          "license_scope": "product-assistant-voice",
+          "attribution_required": "Built with Fish Audio",
+          "public_track": false,
+          "public_billing_allowed": false,
+          "public_tts_resale_allowed": false,
+          "product_assistant_allowed": true,
+          "native_sample_rate_hz": 44100,
+          "supported_output_sample_rates_hz": [44100, 24000, 16000],
+          "pre_encoded_vq_codes": true
+        },
+        {
           "role": "alex-tts",
+          "role_priority": "optional_apache2_fallback_public_tts_resale_only",
           "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
           "license": "apache-2.0",
           "public_track": true,
-          "public_billing_allowed": true
+          "public_billing_allowed": true,
+          "public_tts_resale_allowed": true,
+          "product_assistant_allowed": true
         },
         {
           "role": "alex-tts",
+          "role_priority": "optional_apache2_fallback_public_tts_resale_only",
           "repo": "cloud0day3/spero-1",
           "license": "apache-2.0",
           "public_track": true,
-          "public_billing_allowed": true
-        },
-        {
-          "role": "alex-tts-internal-demo",
-          "repo": "fishaudio/drama-3",
-          "license": "fish-audio-research-license",
-          "public_track": false,
-          "public_billing_allowed": false
+          "public_billing_allowed": true,
+          "public_tts_resale_allowed": true,
+          "product_assistant_allowed": true
         }
       ],
       "wire_contract": {
@@ -164,15 +180,19 @@
           "prewarm_path": "/v1/models/{model}",
           "method": "POST",
           "path": "/v1/audio/speech",
-          "default_local_base_url": "http://127.0.0.1:8100/v1",
+          "default_local_base_url": "http://127.0.0.1:8102/v1",
           "request_fields": [
             "model",
             "voice",
             "input",
-            "response_format"
+            "response_format",
+            "sample_rate",
+            "vq_codes"
           ],
           "response_format": "pcm",
+          "native_sample_rate_hz": 44100,
           "sample_rate_hz": 24000,
+          "supported_output_sample_rates_hz": [44100, 24000, 16000],
           "encoding": "pcm_s16le",
           "channels": 1,
           "leading_silence_rule": "first_10ms_window_dc_removed_rms_gt_1pct_full_scale_1ms_hop",

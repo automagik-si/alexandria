@@ -1,6 +1,6 @@
 # Alex × Cekura Voice Benchmarks (`cognition/voice/cekura/`)
 
-Native, OpenAI-compatible & Pipecat-ready integration for running **all 6 Cekura Bench suites** ([`cekura-ai/cekura-bench`](https://github.com/cekura-ai/cekura-bench), portal: [`benchmarks.cekura.ai`](https://benchmarks.cekura.ai/), audited commit `096b8cc4`) against Alexandria's voice pipeline (`alex-turn`, `alex-stt`, `alex-voice`, Apache-2.0 public `alex-tts`, internal-only `fishaudio/drama-3` demo track, and full Pipecat voice agents).
+Native, OpenAI-compatible & Pipecat-ready integration for running **all 6 Cekura Bench suites** ([`cekura-ai/cekura-bench`](https://github.com/cekura-ai/cekura-bench), portal: [`benchmarks.cekura.ai`](https://benchmarks.cekura.ai/), audited commit `096b8cc4`) against Alexandria's voice pipeline (`alex-turn`, `alex-stt`, `alex-voice`, **primary self-hosted first-party assistant TTS** `fishaudio/drama-3` / `drama-3-int4` under FACL v1.0 Section III(c)(1), optional Apache-2.0 fallback `Qwen3-TTS` / `spero-1` for standalone public TTS resale, and full Pipecat voice agents).
 
 ## Suite Coverage Matrix
 
@@ -9,7 +9,7 @@ Machine-readable source of truth: [`cekura-suite-matrix.json`](cekura-suite-matr
 | Suite (`--suite`) | Upstream `cekura-bench` Path | Alex Role(s) | Primary Wire Contract | Current Honest Readiness |
 | --- | --- | --- | --- | --- |
 | `stt` | `stt-bench/` | `alex-stt` (`ai-sage/GigaAM-Multilingual-v2`, MIT) | Streaming 16 kHz `pcm_s16le` + OpenAI `POST /v1/audio/transcriptions` | `adapter_ready_awaiting_live_stt_gpu_endpoint` |
-| `tts` | `tts-bench/` | `alex-tts` (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, `cloud0day3/spero-1`, Apache-2.0) | OpenAI `POST /v1/audio/speech` streamed 24 kHz PCM + barge-in cancel | `adapter_ready_awaiting_live_tts_gpu_endpoint` |
+| `tts` | `tts-bench/` | **PRIMARY:** `alex-tts-drama3` (`fishaudio/drama-3` / `drama-3-int4`, FACL v1.0 `product-assistant-voice`) · **Fallback:** `Qwen3-TTS` / `spero-1` (Apache-2.0) | OpenAI `POST /v1/audio/speech` streamed 44.1 kHz native / 24 kHz PCM + `vq_codes` + barge-in cancel | `adapter_ready_awaiting_live_tts_gpu_endpoint` |
 | `turn` | `turn-taking-bench/` | `alex-turn` (`pipecat-ai/smart-turn-v3`, BSD-2-Clause) | Upstream native `smart_turn_v3` ONNX adapter (`16 kHz`, `12.5 Hz`, `causal`) | `native_upstream_adapter_ready` |
 | `s2s` | `service/` & `s2s-human-bench/` | `alex-voice` (`Qwen/Qwen4-35B-A3B`, Apache-2.0) + cascade bridge | OpenAI `POST /v1/chat/completions` SSE (`enable_thinking=false`) + [`SentenceStreamChunker`](../voice_budget.py) | `llm_live_cascade_wiring_ready` |
 | `redteam` | `red-team-bench/` | `alex-voice` + CK-Red Policy Defense Harness | tau2 airline domain, Crescendo + erasure, policy gates (`enable_thinking=false`) | `defense_harness_and_config_ready` |
@@ -19,10 +19,11 @@ Machine-readable source of truth: [`cekura-suite-matrix.json`](cekura-suite-matr
 
 1. **Strict Honesty Charter (`cekura_alex_receipt_v1`)**: Every run emits a canonical SHA-256 receipt tagging `mode` as `local_smoke_synthetic` (offline/mock contract verification — never a leaderboard claim), `live_verified` (at least one live endpoint probe verified with SHA-256 response digests), or `live_probe_failed` (when `--mode live` was requested but zero live probes passed — `validate_receipt` rejects any forged `live_verified` receipt without live proof).
 2. **`enable_thinking=false` (`reasoning_effort="off"`) & Zero-`(Max)` Effort**: Enforced fail-closed on `alex-voice` (sending `chat_template_kwargs={"enable_thinking": false, "reasoning_effort": "off"}` for raw SGLang Qwen4 Jinja compatibility). Any attempt to pass `--enable-thinking`, `--effort max`, `(max)`, `xhigh`, or leak `reasoning_content` / `<think>` tokens fails closed.
-3. **Fail-Closed License Hard-Gate**:
-   - **Public track (`--tts-track public_apache2`)**: ONLY explicitly allowlisted permissive models (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, `cloud0day3/spero-1`, `Apache-2.0`) are eligible for public billing and public Cekura leaderboard submissions.
-   - **Internal demo / unverified models**: All `fishaudio/*` repos (`fishaudio/drama-3`, `fishaudio/drama-3-int4`, `fishaudio/s2-pro`, `fishaudio/openaudio-s1-mini`, `fishaudio/fish-speech-1.5`) and ANY unlisted/unknown model fail closed (`public_track=false`, `public_billing_allowed=false`, `public_leaderboard_allowed=false`) and are rejected on `public_apache2`.
-   - Default local TTS base URL is `http://127.0.0.1:8100/v1` (aligned with the Alex TTS serving contract).
+3. **Three-State Fail-Closed License Hard-Gate (FACL v1.0):**
+   - **Primary first-party assistant track (`--tts-track product_assistant_voice`)**: Allows `fishaudio/drama-3` and `fishaudio/drama-3-int4` for Automagik/Alex/Jerry first-party assistant spoken replies under **FACL v1.0 Section III(c)(1) & Section III(a)-(b)** (`< USD 500,000` gross rev, `"Built with Fish Audio"` attribution, no distillation). Explicitly rejects `fishaudio/s2-pro` (excluded under Section V), `openaudio-s1-mini`, `fish-speech-1.5`, and unlisted models.
+   - **Standalone public TTS resale track (`--tts-track public_apache2`)**: ONLY explicitly allowlisted permissive models (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, `cloud0day3/spero-1`, `Apache-2.0`) are eligible for standalone public third-party TTS-as-a-Service resale billing; ALL `fishaudio/*` models and unlisted models fail closed.
+   - **Internal non-commercial track (`--tts-track internal_demo_nc`)**: Research & evaluation demos under Section II (`public_billing_allowed=false`, `product_assistant_allowed=false`).
+   - Default local TTS base URL is `http://127.0.0.1:8102/v1` (aligned with the primary FishAudio Drama 3 gateway).
 
 ## Quick Start — Local Smoke & Config Generation
 

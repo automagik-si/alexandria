@@ -1,13 +1,17 @@
-# INTERNAL-DEMO-ONLY Compose Stack for FishAudio Drama 3 (`fishaudio/drama-3` / `drama-3-int4`)
-# HARD RULE: Gateway binds ONLY to 127.0.0.1 and enforces ALEX_INTERNAL_DEMO_ONLY=1 / ALEX_PUBLIC_BILLING=0.
+# PRIMARY SELF-HOSTED ASSISTANT TTS Compose Stack for FishAudio Drama 3 (`fishaudio/drama-3` / `drama-3-int4`)
+# FACL v1.0 3-state fail-closed guard:
+#   - product-assistant-voice (Section III(c)(1), < $500K/yr gross rev + "Built with Fish Audio") -> ALLOWED
+#   - internal-demo-non-commercial (Section II) -> ALLOWED
+#   - public-tts-resale-api (Section III(c) third-party TTS API resale) -> HARD BLOCKED (403 / exit 78)
+# Gateway binds ONLY to 127.0.0.1 / private assistant network (never exposed as a public TTS-as-a-Service API).
 services:
   fishaudio-drama3-engine:
     build:
       context: .
       dockerfile: Dockerfile
       target: sglang-omni-engine
-    image: alexandria/fishaudio-drama3-engine:internal-only
-    container_name: alex-internal-fishaudio-drama3-engine
+    image: alexandria/fishaudio-drama3-engine:assistant-tts
+    container_name: alex-fishaudio-drama3-engine
     restart: unless-stopped
     # Intentionally NO published host ports: reachable ONLY through fail-closed gateway on internal network.
     command:
@@ -30,33 +34,39 @@ services:
               count: 1
               capabilities: [gpu]
     networks:
-      - internal_demo_net
+      - assistant_tts_net
 
   fishaudio-drama3-gateway:
     build:
       context: .
       dockerfile: Dockerfile
       target: openai-guard-gateway
-    image: alexandria/fishaudio-drama3-gateway:internal-only
-    container_name: alex-internal-fishaudio-drama3-gateway
+    image: alexandria/fishaudio-drama3-gateway:assistant-tts
+    container_name: alex-fishaudio-drama3-gateway
     restart: unless-stopped
     depends_on:
       - fishaudio-drama3-engine
-    # Loopback-only binding prevents accidental public internet exposure.
+    # Loopback-only binding prevents accidental third-party public TTS-as-a-Service exposure.
     ports:
       - "127.0.0.1:${FISH_GATEWAY_PORT:-8102}:8102"
     environment:
-      ALEX_INTERNAL_DEMO_ONLY: "${ALEX_INTERNAL_DEMO_ONLY:?Set ALEX_INTERNAL_DEMO_ONLY=1 in .env for internal demo}"
+      ALEX_FISH_LICENSE_SCOPE: "${ALEX_FISH_LICENSE_SCOPE:-product-assistant-voice}"
+      ALEX_FISH_ANNUAL_REV_UNDER_500K: "${ALEX_FISH_ANNUAL_REV_UNDER_500K:-1}"
+      ALEX_FISH_COMMERCIAL_LICENSE_ID: "${ALEX_FISH_COMMERCIAL_LICENSE_ID:-}"
+      ALEX_INTERNAL_DEMO_ONLY: "${ALEX_INTERNAL_DEMO_ONLY:-0}"
+      ALEX_PUBLIC_TTS_RESALE: "${ALEX_PUBLIC_TTS_RESALE:-0}"
       ALEX_PUBLIC_BILLING: "${ALEX_PUBLIC_BILLING:-0}"
       ALEX_PUBLIC_API_ENABLED: "0"
-      ALEX_TTS_MODEL_ID: "alex-tts-fish-demo"
+      ALEX_TTS_MODEL_ID: "${ALEX_TTS_MODEL_ID:-alex-tts-drama3}"
       FISH_MODEL_PATH: "${FISH_MODEL_PATH:-fishaudio/drama-3-int4}"
       FISH_BACKEND: "${FISH_BACKEND:-sglang_omni}"
+      FISH_OUTPUT_SAMPLE_RATE: "${FISH_OUTPUT_SAMPLE_RATE:-44100}"
+      FISH_VOICES_FILE: "${FISH_VOICES_FILE:-}"
       FISH_UPSTREAM_URL: "http://fishaudio-drama3-engine:8000"
       FISH_GATEWAY_HOST: "0.0.0.0"
       FISH_GATEWAY_PORT: "8102"
     networks:
-      - internal_demo_net
+      - assistant_tts_net
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8102/health"]
       interval: 15s
@@ -65,7 +75,7 @@ services:
       start_period: 20s
 
 networks:
-  internal_demo_net:
+  assistant_tts_net:
     internal: false
 
 volumes:

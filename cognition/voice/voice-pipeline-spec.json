@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0",
-  "updated_at": "2026-12-05",
+  "schema_version": "1.1",
+  "updated_at": "2026-12-06",
   "name": "alexandria-sub-500ms-voice-pipeline",
   "languages": ["pt-BR", "en"],
   "transport": {
@@ -33,12 +33,26 @@
       "target_decode_tps": 140.0,
       "first_clause_tokens_target": 12
     },
+    "text_to_speech_primary_assistant_track": {
+      "status": "primary_first_party_assistant_tts",
+      "role": "alex-tts-drama3",
+      "models": ["fishaudio/drama-3", "fishaudio/drama-3-int4"],
+      "license": "fish-audio-community-license-v1.0",
+      "license_scope": "product-assistant-voice",
+      "license_exemption_clause": "FACL v1.0 Section III(c)(1): first-party assistant spoken replies delivered in our own products/services are explicitly NOT a Hosted Service; free under Section III(a)-(b) while aggregate Annual Gross Revenue < USD 500,000 (30d notice + 90d transition).",
+      "attribution_required": "Built with Fish Audio",
+      "public_tts_resale_allowed": false,
+      "native_sample_rate_hz": 44100,
+      "supported_output_sample_rates_hz": [44100, 24000, 16000],
+      "pre_encoded_vq_codes": true,
+      "target_first_audio_ms": 95
+    },
     "text_to_speech_public_track": {
-      "status": "open_weights_public_track",
+      "status": "optional_apache2_fallback_public_tts_resale_only",
       "models": ["Qwen/Qwen3-TTS-12Hz-1.7B-Base", "cloud0day3/spero-1"],
       "license": "apache-2.0",
       "target_first_audio_ms": 95,
-      "internal_demo_exclusion_note": "fishaudio/drama-3 is internal-demo-only (non-commercial license) and hard-blocked from public billing."
+      "note": "Retained strictly as optional Apache-2.0 fallback for standalone third-party public TTS-as-a-Service API resale; first-party Automagik/Alex/Jerry assistants use FishAudio Drama 3."
     }
   },
   "latency_targets_ms": {
