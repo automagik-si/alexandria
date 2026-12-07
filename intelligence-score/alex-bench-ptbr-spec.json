@@ -2,8 +2,8 @@
   "schema_version": "1.0",
   "section_id": "alex-bench-ptbr-v1",
   "title": "Alex-Bench PT-BR — Dedicated Brazilian Portuguese Open Intelligence Benchmark",
-  "updated_at_utc": "2026-12-07T18:25:00Z",
-  "status": "active_spec_awaiting_full_eval_runs",
+  "updated_at_utc": "2026-12-07T20:42:00Z",
+  "status": "live_partial_verified",
   "global_composite_policy": {
     "zero_ptbr_bias_in_global_score": true,
     "global_composite_ptbr_weight": 0.0,
@@ -17,8 +17,9 @@
       "attribution": "Maritaca AI / UNICAMP (Silveira et al. / Nunes et al.)",
       "source_url": "https://huggingface.co/datasets/eduagarcia/enem_challenge",
       "metric": "exact_match_accuracy_pct",
-      "status": "planned_clean_eval",
-      "latest_measured_score": null
+      "status": "live_verified",
+      "latest_measured_score": 86.0,
+      "receipt_note": "Clean Power-Trio (model: alex) 172/200 = 86.0% (0 errors); GLM-5.3-Flash 320.8B MIT 192/200 = 96.0%; Flint-v1.1-NVFP4 163/200 = 81.5% (inference-recipes@cf0565d)."
     },
     {
       "id": "bluex",

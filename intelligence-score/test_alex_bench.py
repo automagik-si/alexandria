@@ -150,19 +150,31 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(u1["id"], "U1")
         self.assertAlmostEqual(u1["aime_2025_pct"], 96.67)
         self.assertAlmostEqual(u1["ifbench_300_strict_pct"], 69.33)
-        self.assertGreaterEqual(len(evo["alex_rankings"]), 4)
+        self.assertAlmostEqual(u1["ptbr_enem_200_pct"], 86.0)
+        self.assertEqual(u1["wh_per_1m_out"], evo["milestones"][0]["wh_per_1m_out"])
+        self.assertGreaterEqual(len(evo["alex_rankings"]), 5)
         self.assertNotIn("aa_v502_self_eval", evo)
 
         self_eval = doc.get("aa_v502_self_eval")
         self.assertIsInstance(self_eval, dict)
+        self.assertEqual(self_eval["schema_version"], "aa-v5.0.2-exact-10term-v2")
         self.assertEqual(self_eval["verification_status"], "self_evaluated_unverified")
-        self.assertEqual(self_eval["max_public_runnable_weight_pct"], 60.0)
-        self.assertEqual(len(self_eval["components"]), 9)
+        self.assertAlmostEqual(self_eval["base_anchor_aa_v5_0_2"], 24.71)
+        self.assertEqual(self_eval["max_public_runnable_weight_pct"], 55.0)
+        self.assertEqual(len(self_eval["components"]), 10)
         total_weight = sum(c["weight_pct"] for c in self_eval["components"])
         self.assertAlmostEqual(total_weight, 100.0)
+        public_weight = sum(c["weight_pct"] for c in self_eval["components"] if c["public_runnable"])
+        self.assertAlmostEqual(public_weight, 55.0)
         for comp in self_eval["components"]:
+            self.assertIsNotNone(comp["base_qwen4_pct"])
             if not comp["public_runnable"]:
                 self.assertEqual(comp["weighted_delta_pts"], 0.0)
+
+        ptbr = doc.get("alex_bench_ptbr")
+        enem = next(d for d in ptbr["datasets"] if d["id"] == "enem")
+        self.assertEqual(enem["status"], "live_verified")
+        self.assertAlmostEqual(enem["latest_measured_score"], 86.0)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 50,
-  "bundle_sha256": "35f05e28a870eea462f6f3b73e45fd5f0fff4968b50754eba6b5c7adf3cdb496",
+  "bundle_sha256": "266ed4653c3b6681e9d453e46246f368686dc72d27ea80ab792818e9fef53b20",
   "files": [
     {
       "path": "LICENSE",
@@ -104,18 +104,18 @@
     },
     {
       "path": "intelligence-score/alex-bench-ptbr-spec.json",
-      "sha256": "05c9ae0a755a80f8ab6550163a8159f9350fe5dca7a5687f0c4ac570bac8feb8",
-      "bytes": 4848
+      "sha256": "44f11c8fb8092c138aa182b218187ef6e75338e7ac7e454c121c73d51a9fce7d",
+      "bytes": 5017
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "af21281e0d8c864695ec65801d58928b62f98f81a5a81a89eb53d3ae041a57db",
-      "bytes": 123285
+      "sha256": "d14a3f08937d3f91a03bad0eaf93a71b835d84665168b796c095fbae20d86910",
+      "bytes": 126124
     },
     {
       "path": "intelligence-score/alex-evolution.json",
-      "sha256": "dae04bf7394d2e87f70519055d121784985933acf8fbdacc2b7681e04f9b626b",
-      "bytes": 11426
+      "sha256": "a1301d68d699a5bc0a134a0f2f7d522c6939931beaec7a12e801814b9db7e707",
+      "bytes": 14002
     },
     {
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
@@ -179,8 +179,8 @@
     },
     {
       "path": "runtime/harness-serving-contract.json",
-      "sha256": "07c71c571edf9273721de701b0d95dd68b524c01410cb27a732320da2a80565c",
-      "bytes": 12857
+      "sha256": "cd086367c4c0565e67f1ebfd64a1f6d59ec600a257d673e883a7756f46f45e98",
+      "bytes": 12991
     },
     {
       "path": "runtime/network-resilience-spec.json",
