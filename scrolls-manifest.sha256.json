@@ -4,8 +4,8 @@
   "license_code": "Apache-2.0",
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
-  "file_count": 46,
-  "bundle_sha256": "98beacd3eac4e7a767711e07a78db0aa8806d0d67b88e2008fa7583bbf77b84f",
+  "file_count": 47,
+  "bundle_sha256": "4db07a7063054ae572833aa863340bcedeca2dbe631824df4d0d914723ce2e44",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "52f32670428d2d0f27810cae1128c788c0a1884787e61d926cb6f1dcb1f7b603",
-      "bytes": 54976
+      "sha256": "a876b62f0131518632b76753ef4336dffb468536584980cb9e0d4e8b3cb5cbe3",
+      "bytes": 58792
     },
     {
       "path": "canaries.json",
@@ -163,6 +163,11 @@
       "bytes": 5939
     },
     {
+      "path": "runtime/harness-serving-contract.json",
+      "sha256": "683a0745faba39565175ffda65ab3fa81b7b14e791e71fbab529dc3e9866ef0f",
+      "bytes": 10824
+    },
+    {
       "path": "runtime/network-resilience-spec.json",
       "sha256": "a489f61b147ae427cf3b51f45b658cc75d17d5c053084bf4433f0055c213bd73",
       "bytes": 6657
@@ -174,8 +179,8 @@
     },
     {
       "path": "scrolls.json",
-      "sha256": "f96a6533aebaa2ca9eb096a958cdb309f756251c8cc2f63079ed58cfb902f110",
-      "bytes": 12141
+      "sha256": "428ef43d0be47413bffd8bf004d103cdd64aae7a93b103eb2bc7b329fa1d97f4",
+      "bytes": 12467
     },
     {
       "path": "scrolls/warnings/README.md",
@@ -229,12 +234,12 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "bb6e1d385ed0ce2818ca9715cf3807dbd418e566934fe30e24527fbf69a8da2a",
-      "bytes": 104326
+      "sha256": "7f9d959c64561909f75db56524aab70e882bd5dd052ee0c168c88bb8b220f0a1",
+      "bytes": 108003
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "d59059510e01053c9184605a274ca99fdd5a528d95e75a732ea21cd95ef829a4",
+      "sha256": "cd7962857c142b0ad7b5204a4ee59d3004ad2ac226feff4c2bc7b9124333ea83",
       "bytes": 19426
     }
   ]

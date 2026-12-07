@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-07",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "bridges": [
     "https://github.com/namastex888/inference-recipes"
@@ -332,6 +332,14 @@
       "path": "commons/distill/distill_pipeline.py",
       "status": "tested_reference",
       "format": "python"
+    },
+    {
+      "id": "scroll:runtime/harness-serving-contract@1",
+      "area": "runtime",
+      "title": "Harness <-> Router <-> Serving Co-Design Contract (3 Tiers, X-Alex-Speed & Disposable Task Subagents)",
+      "path": "runtime/harness-serving-contract.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }
