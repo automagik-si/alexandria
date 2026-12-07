@@ -16,10 +16,12 @@ Usage:
 
 from __future__ import annotations
 
+from decimal import Decimal
 import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -67,9 +69,66 @@ def git_head_sha() -> str:
         return "unknown"
 
 
+def js_number_to_string(value: float) -> str:
+    """Format an IEEE-754 float identically to ECMA-262 Number::toString(x, 10)."""
+    if not math.isfinite(value):
+        raise ValueError(f"Non-finite float {value!r} cannot be serialized to strict JSON")
+    if value == 0.0:
+        return "0"
+    neg = value < 0
+    dec = Decimal(repr(abs(value))).normalize()
+    digits = "".join(str(d) for d in dec.as_tuple().digits).rstrip("0") or "0"
+    n = dec.adjusted() + 1
+    k = len(digits)
+    if k <= n <= 21:
+        out = digits + ("0" * (n - k))
+    elif 0 < n <= 21:
+        out = f"{digits[:n]}.{digits[n:]}"
+    elif -6 < n <= 0:
+        out = f"0.{'0' * (-n)}{digits}"
+    else:
+        exp = n - 1
+        sign = "+" if exp >= 0 else "-"
+        mant = digits if k == 1 else f"{digits[0]}.{digits[1:]}"
+        out = f"{mant}e{sign}{abs(exp)}"
+    return f"-{out}" if neg else out
+
+
+def js_stringify(value: Any) -> str:
+    """Serialize JSON identically to V8 / Cloudflare Workers `JSON.stringify(JSON.parse(...))`."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        if abs(value) > 9007199254740991:
+            return js_number_to_string(float(value))
+        return str(value)
+    if isinstance(value, float):
+        return js_number_to_string(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return "[" + ",".join(js_stringify(item) for item in value) + "]"
+    if isinstance(value, dict):
+        int_keys: list[tuple[int, str]] = []
+        str_keys: list[str] = []
+        for key in value:
+            if not isinstance(key, str):
+                raise TypeError(f"JSON object keys must be str, got {type(key).__name__}")
+            if key.isdigit() and (key == "0" or not key.startswith("0")) and int(key) < 4294967295:
+                int_keys.append((int(key), key))
+            else:
+                str_keys.append(key)
+        int_keys.sort()
+        ordered_keys = [key for _, key in int_keys] + str_keys
+        return "{" + ",".join(f"{json.dumps(k, ensure_ascii=False)}:{js_stringify(value[k])}" for k in ordered_keys) + "}"
+    raise TypeError(f"Unsupported JSON value type: {type(value).__name__}")
+
+
 def compact_json_and_sha256(payload: Any) -> tuple[str, str]:
-    """Match Cloudflare Pages Worker JSON.stringify(payload): compact UTF-8 without key sorting."""
-    compact = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    """Match Cloudflare Pages Worker JSON.stringify(payload): compact UTF-8 with ECMA-262 formatting."""
+    compact = js_stringify(payload)
     digest = hashlib.sha256(compact.encode("utf-8")).hexdigest()
     return compact, digest
 
@@ -130,7 +189,7 @@ def publish_feed_dict(
     published_by: str | None = None,
 ) -> dict[str, Any]:
     env = build_envelope(feed_name, payload, source_commit=source_commit, published_by=published_by)
-    body = json.dumps(env, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    body = js_stringify(env).encode("utf-8")
     if len(body) > MAX_BODY_BYTES:
         raise ValueError(f"Feed {feed_name!r} body {len(body)} bytes exceeds {MAX_BODY_BYTES}-byte edge cap")
     if dry_run:
