@@ -24,6 +24,10 @@ export interface ModelCardLiveReceipt {
   prompts_total: number | null;
   median_decode_tps: number | null;
   p95_ttft_ms: number | null;
+  latency_scope?: string | null;
+  live_p50_ms?: number | null;
+  isolated_p50_ms?: number | null;
+  isolated_p95_ms?: number | null;
   verdict: string | null;
   receipt_path: string;
 }
@@ -277,7 +281,18 @@ export function AlexModelCards({ data, feedUrl = DEFAULT_MODEL_CARDS_URL }: Alex
               {card.live_receipt && (
                 <div className="alex-live-strip">
                   Live verified: {card.live_receipt.prompts_passed}/{card.live_receipt.prompts_total} quality ·{" "}
-                  {card.live_receipt.median_decode_tps} tok/s · {card.live_receipt.p95_ttft_ms} ms WAN TTFT
+                  {card.live_receipt.latency_scope === "co_resident_live_audit" ? (
+                    <>
+                      co-resident {card.live_receipt.p95_ttft_ms} ms p95
+                      {card.live_receipt.isolated_p95_ms != null && (
+                        <> (isolated {card.live_receipt.isolated_p95_ms} ms p95)</>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {card.live_receipt.median_decode_tps} tok/s · {card.live_receipt.p95_ttft_ms} ms WAN TTFT
+                    </>
+                  )}
                 </div>
               )}
 

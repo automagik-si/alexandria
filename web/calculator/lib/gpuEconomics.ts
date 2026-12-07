@@ -16,7 +16,7 @@ export interface GPUEconomicsDefaults {
 
 export interface GPUSpec {
   name: string;
-  rig_class?: "standard_single_gpu" | "multi_gpu_enthusiast" | "modded_vram" | "datacenter_mining";
+  rig_class?: "standard_single_gpu" | "multi_gpu_enthusiast" | "modded_vram" | "datacenter_mining" | "datacenter_gpu";
   is_reference_gpu?: boolean;
   arch?: string;
   vram_gib_total: number;

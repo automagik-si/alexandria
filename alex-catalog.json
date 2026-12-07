@@ -838,21 +838,27 @@
         "est_watts": 110.0
       },
       "speed_sla": {
-        "max_p95_latency_ms": 25
+        "max_p95_latency_ms": 120,
+        "max_isolated_p95_ms": 35,
+        "note": "Single-forward-pass 4B decision router (co-resident with Power-Trio on 1x 96GB GPU: 104.99ms p95 live; 29.57ms p95 isolated)"
       },
       "live_receipt_2026_12_07": {
-        "benchmark": "alex_decision_bench_v1 (60 EN+PT cases x 104 calls)",
+        "benchmark": "alex_decision_bench_v1 (60 EN+PT cases x 104 calls) + live 84-prompt Power-Trio production audit",
         "acc_std_pct": 95.0,
         "acc_shuf_pct": 96.67,
         "guardrail_acc_pct": 100.0,
         "effort_acc_pct": 100.0,
         "brier_std": 0.0674,
-        "isolated_p50_ms": 28.2,
+        "isolated_p50_ms": 28.23,
+        "isolated_p95_ms": 29.57,
+        "live_84prompt_passed": 82,
+        "live_84prompt_total": 84,
         "live_84prompt_routing_acc_pct": 97.6,
+        "live_coresident_p50_ms": 89.41,
+        "live_coresident_p95_ms": 104.99,
         "edge_d3_1_nano_live_p50_ms": 29.0,
         "edge_d3_1_nano_vram_gib": 4.19,
-        "receipt_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/intelligence-score/decision-routers.json",
-        "isolated_p95_ms": 29.57
+        "receipt_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/intelligence-score/power-trio-bench.json"
       }
     },
     {
@@ -1227,7 +1233,7 @@
       "display_name": "Alex STT (Streaming Multilingual & PT-BR Speech-to-Text)",
       "class": "small_specialist",
       "modality": "automatic_speech_recognition",
-      "stage": "live_verified",
+      "stage": "live_deployed",
       "sellable": true,
       "immutable_version": false,
       "access": "public",

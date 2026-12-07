@@ -85,7 +85,9 @@
           .map((card) => {
             const isStt = card.economics.billing_mode === "per_audio_second_estimated";
             const liveHtml = card.live_receipt
-              ? `<div class="alex-live-strip">Live verified: ${card.live_receipt.prompts_passed}/${card.live_receipt.prompts_total} quality · ${card.live_receipt.median_decode_tps} tok/s · ${card.live_receipt.p95_ttft_ms} ms WAN TTFT</div>`
+              ? card.live_receipt.latency_scope === "co_resident_live_audit"
+                ? `<div class="alex-live-strip">Live verified: ${card.live_receipt.prompts_passed}/${card.live_receipt.prompts_total} quality · co-resident ${card.live_receipt.p95_ttft_ms} ms p95${card.live_receipt.isolated_p95_ms != null ? ` (isolated ${card.live_receipt.isolated_p95_ms} ms p95)` : ""}</div>`
+                : `<div class="alex-live-strip">Live verified: ${card.live_receipt.prompts_passed}/${card.live_receipt.prompts_total} quality · ${card.live_receipt.median_decode_tps} tok/s · ${card.live_receipt.p95_ttft_ms} ms WAN TTFT</div>`
               : "";
             const challengersHtml = card.evolution.challengers.length
               ? `<ul class="alex-challenger-list">${card.evolution.challengers
