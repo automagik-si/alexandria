@@ -86,12 +86,9 @@ def default_published_by() -> str:
 def check_public_hygiene(feed_name: str, compact_text: str) -> list[str]:
     violations: list[str] = []
     for label, pattern in PRIVATE_PATTERNS:
-        m = pattern.search(compact_text)
-        if m:
-            val = m.group(0)
-            if label == "local_home_path" and val in ("/home/user", "/Users/user"):
-                continue
+        for _ in pattern.finditer(compact_text):
             violations.append(f"{feed_name}: matched {label}")
+            break
     return violations
 
 

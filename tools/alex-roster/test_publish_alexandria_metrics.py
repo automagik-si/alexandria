@@ -39,6 +39,7 @@ class PublishAlexandriaMetricsTests(unittest.TestCase):
             {"ip": ".".join(["100", "64", "1", "2"])},
             {"ip": ".".join(["192", "168", "1", "10"])},
             {"path": "/".join(["", "home", "tester", "repo"])},
+            {"paths": ["/".join(["", "home", "user"]), "/".join(["", "home", "privateacct", "repo"])]},
             {"token": "sk-" + "A" * 24},
         ]
         for bad in bad_payloads:

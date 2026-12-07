@@ -17,6 +17,8 @@ permissions:
 jobs:
   validate-and-publish:
     runs-on: ubuntu-latest
+    env:
+      ALEXANDRIA_METRICS_PUBLISH_TOKEN: ${{ secrets.ALEXANDRIA_METRICS_PUBLISH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +31,5 @@ jobs:
         run: PYTHONDONTWRITEBYTECODE=1 python3 tools/publish_alexandria_metrics.py --all --dry-run
 
       - name: Publish live feeds to Alexandria Public Metrics DB (Cloudflare D1)
-        if: ${{ secrets.ALEXANDRIA_METRICS_PUBLISH_TOKEN != '' }}
-        env:
-          ALEXANDRIA_METRICS_PUBLISH_TOKEN: ${{ secrets.ALEXANDRIA_METRICS_PUBLISH_TOKEN }}
+        if: env.ALEXANDRIA_METRICS_PUBLISH_TOKEN != ''
         run: PYTHONDONTWRITEBYTECODE=1 python3 tools/publish_alexandria_metrics.py --all

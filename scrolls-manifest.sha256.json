@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 49,
-  "bundle_sha256": "17d8f71c2075ef1e21604107f18a3fa8f0847b9f92734b33ebf83bcac048b970",
+  "bundle_sha256": "97e866fe9ff478302e53f9047b0a7ef2caba41c6a7947c7983ab814c2b5d876c",
   "files": [
     {
       "path": "LICENSE",
@@ -109,8 +109,8 @@
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "add43a638ad2a1f75eb708fde86599a3f79facd7f3e5bebecad7f07d888854be",
-      "bytes": 111396
+      "sha256": "182d8d5d0da491a2c57221d4173e15a9494bb1ed145c9f6d06fc8a9f3957e1d5",
+      "bytes": 111398
     },
     {
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
@@ -194,8 +194,8 @@
     },
     {
       "path": "scrolls/warnings/README.md",
-      "sha256": "0ac1c3681039e263bc9b1687af429c82a34c8e9da81728c11e098e32a2ea8dd0",
-      "bytes": 16288
+      "sha256": "45eb09a0f54ee4800842ea03ac57d253304d0a85217ee308742cd712bece0805",
+      "bytes": 16329
     },
     {
       "path": "sustainability/carbon-policy.md",
