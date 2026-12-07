@@ -140,6 +140,30 @@ class AlexBenchTests(unittest.TestCase):
         self.assertIn("weunfold/unfold-bench", serialized)
         self.assertIn("92.3", serialized)
 
+    def test_alex_evolution_and_aa_v502_self_eval_invariants(self) -> None:
+        doc = json.loads((Path(__file__).resolve().parent / "alex-bench.json").read_text(encoding="utf-8"))
+        evo = doc.get("alex_evolution")
+        self.assertIsInstance(evo, dict)
+        self.assertEqual(evo["product_model"], "alex")
+        self.assertGreaterEqual(len(evo["milestones"]), 2)
+        u1 = evo["milestones"][-1]
+        self.assertEqual(u1["id"], "U1")
+        self.assertAlmostEqual(u1["aime_2025_pct"], 96.67)
+        self.assertAlmostEqual(u1["ifbench_300_strict_pct"], 69.33)
+        self.assertGreaterEqual(len(evo["alex_rankings"]), 4)
+        self.assertNotIn("aa_v502_self_eval", evo)
+
+        self_eval = doc.get("aa_v502_self_eval")
+        self.assertIsInstance(self_eval, dict)
+        self.assertEqual(self_eval["verification_status"], "self_evaluated_unverified")
+        self.assertEqual(self_eval["max_public_runnable_weight_pct"], 60.0)
+        self.assertEqual(len(self_eval["components"]), 9)
+        total_weight = sum(c["weight_pct"] for c in self_eval["components"])
+        self.assertAlmostEqual(total_weight, 100.0)
+        for comp in self_eval["components"]:
+            if not comp["public_runnable"]:
+                self.assertEqual(comp["weighted_delta_pts"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

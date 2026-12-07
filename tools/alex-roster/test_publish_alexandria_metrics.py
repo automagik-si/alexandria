@@ -49,6 +49,7 @@ class PublishAlexandriaMetricsTests(unittest.TestCase):
             (1e21, "1e+21"),
             (-9.5e-5, "-0.000095"),
             ({"10": 1, "2": 2, "a": 3, "0": 4, "01": 5}, '{"0":4,"2":2,"10":1,"a":3,"01":5}'),
+            ({"²": 1, "2": 2, "a": 3}, '{"2":2,"²":1,"a":3}'),
         ]
         for value, expected in cases:
             self.assertEqual(pub.js_stringify(value), expected, f"Mismatch for {value!r}")
