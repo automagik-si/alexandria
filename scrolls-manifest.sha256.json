@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "017908c3f19de46e66ea025699cacdf32bf45d0b3d6338fdd97fc8f1ffd448c1",
+  "bundle_sha256": "45a9c5b61374c6b00dbeb11eb6732d03e5e83dc069a2982fe3681b749de8c3e8",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "24ace9c4a4c7e1a85432e9abe2724844abb7fd766c2c9d5f0cf1d16034c49826",
-      "bytes": 50641
+      "sha256": "df7e7432e747bcb69e948c901ecc6a1b224e0ff8a488bffc4ce3467469df75ed",
+      "bytes": 54596
     },
     {
       "path": "canaries.json",
@@ -94,8 +94,8 @@
     },
     {
       "path": "gpu-economics.json",
-      "sha256": "52cb481d8db4457241d1d0e4cbc6a0827834e70aa6c62b7f22b328e20b584ad4",
-      "bytes": 20456
+      "sha256": "0adee767d1a8e76f98493d0f3d9cba19173fcd77115da5b596bb03d62753922c",
+      "bytes": 21543
     },
     {
       "path": "intelligence-score/README.md",
@@ -144,8 +144,8 @@
     },
     {
       "path": "recipes.json",
-      "sha256": "3915b3dc579991a0095e24d060bae61653319e42e514b29c01b385e73a840f22",
-      "bytes": 51175
+      "sha256": "b68f94e2076f6df060677fdba676043996c2d2b36f500f988d69b2c7e586c8ee",
+      "bytes": 70485
     },
     {
       "path": "runtime/alex-agent/alex-agent-spec.json",
@@ -229,13 +229,13 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "507592e212047850d7a9f55c64c33228088956eef74feb0f6be834ccbd2e6f24",
-      "bytes": 103662
+      "sha256": "930794e73b3318557cd7b74ff74ba7a7b457f71ec6afce487b25ee68ae446f46",
+      "bytes": 104332
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "8b4c5cfb75187fa94c64e9ab3e99cab7f62816cef00fd794b688416d63842f1a",
-      "bytes": 19442
+      "sha256": "4780162a08e27add89e2c40edae0301f11f3e4dea051604f7e92c8e31253789f",
+      "bytes": 19426
     }
   ]
 }

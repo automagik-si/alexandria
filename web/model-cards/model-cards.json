@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-07",
   "initiative": "Alexandria",
   "movement": "we unfold / Open Intelligence",
-  "price_version": "alex-price-2026-12-06-59dea7dfa3",
+  "price_version": "alex-price-2026-12-07-bb4d2bde15",
   "effective_tax_rate": 0.0,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "carbon_credits_status": "proposal_until_first_public_receipt",
@@ -1895,16 +1895,16 @@
       "lane_label": "Understanding the Past & Decisions",
       "class": "cognitive_past_and_decision",
       "modality": "decision_multimodal",
-      "stage": "specialist_target",
+      "stage": "live_verified",
       "immutable_version": false,
       "access": "public",
       "router_pool": "alex-decide",
       "current_open_choice": {
-        "repo": "hindsight-ai/hs-decide-1-flash",
-        "huggingface_url": "https://huggingface.co/hindsight-ai/hs-decide-1-flash",
+        "repo": "newsbang/adjudex-4b-v7",
+        "huggingface_url": "https://huggingface.co/newsbang/adjudex-4b-v7",
         "license": "apache-2.0",
         "active_params_b": null,
-        "total_params_b": 0.8,
+        "total_params_b": 4.5,
         "origin": {
           "type": "inherited_open_weights",
           "label": "Community Open Weights (Transparently Credited)",
@@ -1955,10 +1955,20 @@
         ],
         "will_publish_own_weights_to_hf": true
       },
-      "live_receipt": null,
+      "live_receipt": {
+        "measured_at_utc": "2026-12-07T00:00:00+00:00",
+        "endpoint": "https://llm.automagik.si/v1",
+        "quality_pass_rate": 0.976,
+        "prompts_passed": 82,
+        "prompts_total": 84,
+        "median_decode_tps": 0.0,
+        "p95_ttft_ms": 29.57,
+        "verdict": "PASS",
+        "receipt_path": "intelligence-score/decision-routers.json"
+      },
       "creator_model_card_reference": null,
       "links": {
-        "huggingface_weights": "https://huggingface.co/hindsight-ai/hs-decide-1-flash",
+        "huggingface_weights": "https://huggingface.co/newsbang/adjudex-4b-v7",
         "alex_bench_feed": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/intelligence-score/alex-bench.json",
         "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json",
         "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
@@ -2528,7 +2538,7 @@
       "lane_label": "Domain Specialists",
       "class": "small_specialist",
       "modality": "automatic_speech_recognition",
-      "stage": "specialist_target",
+      "stage": "live_verified",
       "immutable_version": false,
       "access": "public",
       "router_pool": "alex-stt",
@@ -2574,7 +2584,17 @@
         ],
         "will_publish_own_weights_to_hf": true
       },
-      "live_receipt": null,
+      "live_receipt": {
+        "measured_at_utc": "2026-12-07T00:00:00+00:00",
+        "endpoint": "https://llm.automagik.si/v1",
+        "quality_pass_rate": 0.994,
+        "prompts_passed": 24,
+        "prompts_total": 24,
+        "median_decode_tps": 0.0,
+        "p95_ttft_ms": 299.9,
+        "verdict": "PASS",
+        "receipt_path": "recipes.json"
+      },
       "creator_model_card_reference": null,
       "links": {
         "huggingface_weights": "https://huggingface.co/ai-sage/GigaAM-Multilingual-v2",

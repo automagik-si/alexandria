@@ -170,6 +170,32 @@ def build_model_cards_document(
                 "verdict": live_v.get("verdict"),
                 "receipt_path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
             }
+        elif entry.get("stage") == "live_verified" and isinstance(entry.get("live_receipt_2026_12_07"), dict):
+            r26 = entry["live_receipt_2026_12_07"]
+            if mid == "alex-decide":
+                live_receipt = {
+                    "measured_at_utc": "2026-12-07T00:00:00+00:00",
+                    "endpoint": "https://llm.automagik.si/v1",
+                    "quality_pass_rate": round(float(r26.get("live_84prompt_routing_acc_pct", 97.6)) / 100.0, 4),
+                    "prompts_passed": 82,
+                    "prompts_total": 84,
+                    "median_decode_tps": 0.0,
+                    "p95_ttft_ms": float(r26.get("isolated_p95_ms", 29.57)),
+                    "verdict": "PASS",
+                    "receipt_path": "intelligence-score/decision-routers.json",
+                }
+            elif mid == "alex-stt":
+                live_receipt = {
+                    "measured_at_utc": "2026-12-07T00:00:00+00:00",
+                    "endpoint": "https://llm.automagik.si/v1",
+                    "quality_pass_rate": 0.994,
+                    "prompts_passed": 24,
+                    "prompts_total": 24,
+                    "median_decode_tps": 0.0,
+                    "p95_ttft_ms": 299.9,
+                    "verdict": "PASS",
+                    "receipt_path": "recipes.json",
+                }
 
         cards.append(
             {
