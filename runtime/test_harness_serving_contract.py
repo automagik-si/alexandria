@@ -200,6 +200,21 @@ class HarnessServingContractTests(unittest.TestCase):
             # Generated model-cards.json must carry byte-identical harness_hints
             self.assertEqual(cards_by_id[mid].get("harness_hints"), hints, mid)
 
+    def test_model_promotion_and_slop_guardrails_locked(self) -> None:
+        guardrails = self.contract["model_promotion_and_slop_guardrails"]
+        self.assertEqual(guardrails["policy_name"], "humans_dont_deserve_slop_without_lobotomy_v1")
+        self.assertTrue(guardrails["final_answer_slop_score"]["never_penalize_think_tokens"])
+        gates = guardrails["hard_promotion_gates"]
+        self.assertEqual(gates["deep_reasoning_regression_gate"]["max_allowed_regression_vs_base_pp"], 2.0)
+        self.assertTrue(gates["strict_deploy_separation"]["separate_engine_and_weight_deploys"])
+        self.assertEqual(gates["post_think_antislop_training_standard"]["think_span_loss_mask_pct"], 100.0)
+
+        # Catalog Pool A must remain pristine Base Qwen4 (never AntiSlop merged onto reasoning core)
+        alex_entry = next(m for m in self.catalog["public_roster"] if m["model_id"] == "alex")
+        pool_a = alex_entry["weights"]["power_trio_pools"]["pool_a_core"]
+        self.assertIn("Qwen4-35B-A3B-NVFP4", pool_a)
+        self.assertNotIn("AntiSlop", pool_a)
+
 
 if __name__ == "__main__":
     unittest.main()

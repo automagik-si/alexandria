@@ -3,7 +3,7 @@
   "updated_at": "2026-12-07",
   "initiative": "Alexandria",
   "movement": "we unfold / Open Intelligence",
-  "price_version": "alex-price-2026-12-07-aad4f22349",
+  "price_version": "alex-price-2026-12-07-0fb9feda28",
   "effective_tax_rate": 0.0,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "carbon_credits_status": "proposal_until_first_public_receipt",
@@ -1168,7 +1168,7 @@
             "huggingface_url": "https://huggingface.co/Sypher760/Qwen4-35B-A3B-AntiSlop-LoRA",
             "license": "apache-2.0",
             "released": null,
-            "note": "Anti-AI-slop specialist (scale=0.75, 0.00/1k slop, 0 STEM regression) for warm, natural human conversation; serve as merged NVFP4 pool under Thesis 1 hysteresis."
+            "note": "Anti-AI-slop specialist (scale=0.75, 0.00 em-dash/1k on Unfold Voice) strictly isolated to non-reasoning conversational CX/voice pools — blocked from deep reasoning/coding pools after catching -39.7 pp AIME 2025 <think> truncation."
           },
           {
             "name": "LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA",

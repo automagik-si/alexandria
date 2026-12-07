@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-07T18:23:16.778518+00:00",
+  "updated_at_utc": "2026-12-07T19:17:32.235263+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -998,7 +998,7 @@
         "tier": "fast_mid",
         "effort": "high",
         "aa_intelligence_index_v5_0_2": 21.0,
-        "aa_score_note": "High: 21 on AA v5.0.2 (~112–127 tok/s median; Alex scores +4 pts higher at 26% lower cost and up to 4.5x solo speed)",
+        "aa_score_note": "High: 21 on AA v5.0.2 (~112–127 tok/s median; Alex scores +4 pts higher at 85.5% lower cost and up to 4.8x solo speed)",
         "effort_variants": {
           "high": 21.0,
           "medium": 18.0,

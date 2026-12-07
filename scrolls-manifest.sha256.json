@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 49,
-  "bundle_sha256": "891d85e8b20414c16dfb494c85b263a5ef4f297036abb3c65c7cc3a296639d4f",
+  "bundle_sha256": "97e866fe9ff478302e53f9047b0a7ef2caba41c6a7947c7983ab814c2b5d876c",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "a876b62f0131518632b76753ef4336dffb468536584980cb9e0d4e8b3cb5cbe3",
-      "bytes": 58792
+      "sha256": "96c6b885f081d963fac37497157557aafb1824fa2ba44379201f86e7056348df",
+      "bytes": 59127
     },
     {
       "path": "canaries.json",
@@ -109,8 +109,8 @@
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "add43a638ad2a1f75eb708fde86599a3f79facd7f3e5bebecad7f07d888854be",
-      "bytes": 111396
+      "sha256": "182d8d5d0da491a2c57221d4173e15a9494bb1ed145c9f6d06fc8a9f3957e1d5",
+      "bytes": 111398
     },
     {
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
@@ -174,8 +174,8 @@
     },
     {
       "path": "runtime/harness-serving-contract.json",
-      "sha256": "683a0745faba39565175ffda65ab3fa81b7b14e791e71fbab529dc3e9866ef0f",
-      "bytes": 10824
+      "sha256": "07c71c571edf9273721de701b0d95dd68b524c01410cb27a732320da2a80565c",
+      "bytes": 12857
     },
     {
       "path": "runtime/network-resilience-spec.json",
@@ -194,8 +194,8 @@
     },
     {
       "path": "scrolls/warnings/README.md",
-      "sha256": "f4516cdfb2ea90173e5873f1b77049b29a11722c3fb3007dd4e656bebdd9b575",
-      "bytes": 13381
+      "sha256": "45eb09a0f54ee4800842ea03ac57d253304d0a85217ee308742cd712bece0805",
+      "bytes": 16329
     },
     {
       "path": "sustainability/carbon-policy.md",
@@ -244,12 +244,12 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "7f9d959c64561909f75db56524aab70e882bd5dd052ee0c168c88bb8b220f0a1",
-      "bytes": 108003
+      "sha256": "98017906bea88e4b93ea5b0caf5f664f9a7109fd4b8cdf1c07343c0955e3ba62",
+      "bytes": 108075
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "cd7962857c142b0ad7b5204a4ee59d3004ad2ac226feff4c2bc7b9124333ea83",
+      "sha256": "5c397cc34c33164bfbe0a91212e3d236936a952646a47ca4ec54342c9b8a6120",
       "bytes": 19426
     }
   ]
