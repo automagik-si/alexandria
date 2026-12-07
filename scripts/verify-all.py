@@ -45,6 +45,8 @@ CANONICAL_JSON_FILES = [
     "intelligence-score/arenas/plain-clarity-prompts.json",
     "intelligence-score/arenas/live-app-craft-prompts.json",
     "intelligence-score/alex-bench.json",
+    "intelligence-score/decision-routers.json",
+    "intelligence-score/power-trio-bench.json",
     "intelligence-score/cluster-capacity/2026-12-05-cluster-saturation.json",
     "intelligence-score/cluster-capacity/2026-12-06-radix-cache-proof.json",
     "runtime/global-pops.json",

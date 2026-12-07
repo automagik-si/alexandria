@@ -179,7 +179,7 @@ export function GPUEconomics() {
           <h1>GPU Rent vs Buy &amp; Payback Calculator</h1>
           <p className="subtitle">
             Measured cost of <strong>Open Tokens</strong> (tokens produced by open-weight models — never a tradable or crypto token) across{" "}
-            {Object.keys(catalog.gpus).length} GPUs running <strong>{catalog.model || "open-weight models"}</strong>. Paste your local usage from{" "}
+            {new Set(catalog.entries.map((entry) => entry.gpu)).size} GPUs running <strong>{catalog.model || "open-weight models"}</strong>. Paste your local usage from{" "}
             <code className="mono">npx worthit workload</code> to see whether to keep your API, start by renting, or buy hardware.
           </p>
         </div>

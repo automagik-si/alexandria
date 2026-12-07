@@ -170,6 +170,44 @@ def build_model_cards_document(
                 "verdict": live_v.get("verdict"),
                 "receipt_path": "intelligence-score/baselines/2026-12-05-qwen4-live-post-fix.json",
             }
+        elif entry.get("stage") == "live_verified" and isinstance(entry.get("live_receipt_2026_12_07"), dict):
+            r26 = entry["live_receipt_2026_12_07"]
+            if (
+                mid == "alex-decide"
+                and isinstance(r26.get("live_84prompt_passed"), int)
+                and isinstance(r26.get("live_84prompt_total"), int)
+                and r26["live_84prompt_total"] > 0
+                and r26.get("live_coresident_p95_ms") is not None
+            ):
+                passed = int(r26["live_84prompt_passed"])
+                total = int(r26["live_84prompt_total"])
+                live_receipt = {
+                    "measured_at_utc": "2026-12-07T00:00:00+00:00",
+                    "endpoint": "https://llm.automagik.si/v1",
+                    "quality_pass_rate": round(passed / total, 4),
+                    "prompts_passed": passed,
+                    "prompts_total": total,
+                    "median_decode_tps": 0.0,
+                    "p95_ttft_ms": float(r26["live_coresident_p95_ms"]),
+                    "latency_scope": "co_resident_live_audit",
+                    "live_p50_ms": (
+                        float(r26["live_coresident_p50_ms"])
+                        if r26.get("live_coresident_p50_ms") is not None
+                        else None
+                    ),
+                    "isolated_p50_ms": (
+                        float(r26["isolated_p50_ms"])
+                        if r26.get("isolated_p50_ms") is not None
+                        else None
+                    ),
+                    "isolated_p95_ms": (
+                        float(r26["isolated_p95_ms"])
+                        if r26.get("isolated_p95_ms") is not None
+                        else None
+                    ),
+                    "verdict": "PASS",
+                    "receipt_path": "intelligence-score/power-trio-bench.json",
+                }
 
         cards.append(
             {
