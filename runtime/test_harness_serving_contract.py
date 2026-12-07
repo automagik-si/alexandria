@@ -97,8 +97,8 @@ class HarnessServingContractTests(unittest.TestCase):
         self.assertIn("license_audit_pending", dflash["license_status"])
 
         headers = self.contract["http_header_contract"]
-        self.assertIn("cache_salt", headers["security_invariant"])
-        self.assertIn("HMAC", headers["security_invariant"])
+        self.assertIn("cache_salt = HMAC(edge_secret, tenant_id)", headers["security_invariant"])
+        self.assertIn("HMAC(edge_secret, tenant_id || session_id)", headers["security_invariant"])
         for req_h in (
             "X-Alex-Session-ID",
             "X-Alex-Parent-Session-ID",
@@ -107,6 +107,8 @@ class HarnessServingContractTests(unittest.TestCase):
             "X-Alex-Context-Budget",
         ):
             self.assertIn(req_h, headers["request_headers_harness_to_router"])
+        self.assertIn("65536", headers["request_headers_harness_to_router"]["X-Alex-Context-Budget"])
+        self.assertIn("alex-eco-spare", headers["request_headers_harness_to_router"]["X-Alex-Role"])
         for resp_h in (
             "X-Alex-Pool-Served",
             "X-Alex-Speed-Applied",
@@ -118,6 +120,8 @@ class HarnessServingContractTests(unittest.TestCase):
             "X-Alex-Cost-USD",
         ):
             self.assertIn(resp_h, headers["response_headers_router_to_harness"])
+        self.assertIn("alex-eco-spare", headers["response_headers_router_to_harness"]["X-Alex-Pool-Served"])
+        self.assertNotIn("alex-free", headers["response_headers_router_to_harness"]["X-Alex-Pool-Served"])
 
     def test_catalog_and_model_cards_harness_hints_match_contract(self) -> None:
         self.assertTrue(
