@@ -35,6 +35,8 @@ DEFAULT_UNFOLD_RESULTS_URL = "https://raw.githubusercontent.com/weunfold/unfold-
 DEFAULT_PILLAR_RECEIPTS = REPO_ROOT / "intelligence-score" / "pillar-receipts.json"
 DEFAULT_FRONTIER_LANDSCAPE = REPO_ROOT / "intelligence-score" / "frontier-landscape.json"
 DEFAULT_QUANT_BENCHMARKS = REPO_ROOT / "intelligence-score" / "quant_benchmarks.json"
+DEFAULT_SLOP_SPEC = REPO_ROOT / "intelligence-score" / "final-answer-slop-spec.json"
+DEFAULT_PTBR_SPEC = REPO_ROOT / "intelligence-score" / "alex-bench-ptbr-spec.json"
 DEFAULT_OUT_JSON = REPO_ROOT / "intelligence-score" / "alex-bench.json"
 DEFAULT_OUT_MD = REPO_ROOT / "intelligence-score" / "ALEX-BENCH.md"
 USER_AGENT = "alexandria-alex-bench/2.0 (+https://github.com/automagik-si/alexandria)"
@@ -330,6 +332,44 @@ def build_alex_bench(
             "formula": "Equal-weight sum (0-300) and mean (0-100) across the 3 normalized pillars.",
             "strict_completeness_rule": "Composite scores remain null until all 3 pillars carry completed verified receipts (including at least one clean 5/5 Realism Mark stack) — partial pillars are shown transparently without rescaling.",
         },
+        "final_answer_slop_policy": {
+            "spec_path": "intelligence-score/final-answer-slop-spec.json",
+            "scorer_module": "intelligence-score/final_answer_slop.py",
+            "scorer_id": "alex-bench-final-answer-slop-v2-data-driven",
+            "zero_hardcoded_word_lists": True,
+            "deterministic_zero_llm_judge": True,
+            "final_answer_only_after_think": True,
+            "zero_ptbr_bias_in_global_score": True,
+            "signals": [
+                "pre2022_reference_corpus_log_odds_and_kl",
+                "cross_prompt_opener_shannon_entropy",
+                "cross_prompt_ngram_template_reuse_and_distinct_n",
+                "token_punctuation_formatting_and_script_density",
+            ],
+            "metrics": [
+                "unslop_score",
+                "slop_index",
+                "em_dashes_per_1k",
+                "headings_per_1k",
+                "bold_bullets_per_1k",
+                "exclamations_per_1k",
+                "unexpected_script_leak_count",
+                "opener_entropy_norm",
+                "top_opener_share",
+                "cross_prompt_trigram_reuse_rate",
+                "cross_prompt_4gram_reuse_rate",
+                "distinct_2",
+                "distinct_3",
+                "reference_kl_nats",
+                "overrepresented_token_share_z3",
+            ],
+            "anti_lobotomy_rule": "Pristine base weights stay on deep reasoning/coding/SWE pools (<= 2.0 pp max regression on AIME 2025 / Open AA-Mirror); separate engine vs weight deploys; style adapters stay isolated to prose/voice pools unless trained with 100% <think> loss masking.",
+        },
+        "alex_bench_ptbr": (
+            json.loads(DEFAULT_PTBR_SPEC.read_text(encoding="utf-8"))
+            if DEFAULT_PTBR_SPEC.is_file()
+            else None
+        ),
         "pillars": {
             "realism_mark": {
                 "id": "realism_mark",
@@ -377,6 +417,8 @@ def render_markdown(doc: dict[str, Any]) -> str:
         "- **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.",
         "- **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.",
         "- **Strict Honesty Rule:** Composite scores remain `null` until all 3 pillars have completed verified receipts (including clean `5/5` Realism Mark stacks) — never rescaled or invented.",
+        "- **Final-Answer Unslop Standard (`alex-bench-final-answer-slop-v2-data-driven`):** 100% data-driven, zero-hardcoded-word-list, zero-LLM-judge scorer ([`final-answer-slop-spec.json`](final-answer-slop-spec.json) · [`final_answer_slop.py`](final_answer_slop.py)) run strictly post-`</think>` via pre-2022 human reference log-odds/KL divergence, cross-prompt opener & n-gram entropy, and token/formatting density, paired with an anti-lobotomy `<= 2.0 pp` Open AA-Mirror reasoning gate.",
+        "- **Dedicated Brazilian Portuguese Section (`Alex-Bench PT-BR`):** [`alex-bench-ptbr-spec.json`](alex-bench-ptbr-spec.json) — zero Portuguese bias in global composite (`global_composite_ptbr_weight: 0.0`); dedicated Brazilian academic benchmark section covering ENEM, BLUEX (FUVEST/UNICAMP), OAB, Revalida, ASSIN 2, Poeta, Unfold Voice PT-BR, and BrWaC pre-2022 unslop.",
         "",
         "## Pillar Status",
         "",

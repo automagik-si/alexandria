@@ -4,8 +4,8 @@
   "license_code": "Apache-2.0",
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
-  "file_count": 47,
-  "bundle_sha256": "4db07a7063054ae572833aa863340bcedeca2dbe631824df4d0d914723ce2e44",
+  "file_count": 49,
+  "bundle_sha256": "891d85e8b20414c16dfb494c85b263a5ef4f297036abb3c65c7cc3a296639d4f",
   "files": [
     {
       "path": "LICENSE",
@@ -99,13 +99,18 @@
     },
     {
       "path": "intelligence-score/README.md",
-      "sha256": "81d6b59030e328395dbfa951cc3b48a2238670c5a5b50369676271a1495f08cb",
-      "bytes": 4972
+      "sha256": "ec93891ac60febb7daa82eee87828630648913f7b57a140e171fa21b9b0b8e29",
+      "bytes": 5939
+    },
+    {
+      "path": "intelligence-score/alex-bench-ptbr-spec.json",
+      "sha256": "05c9ae0a755a80f8ab6550163a8159f9350fe5dca7a5687f0c4ac570bac8feb8",
+      "bytes": 4848
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "95826d9494e0446667ca5dc57a12bebc5de170b251bf73e01d279ae63577196f",
-      "bytes": 104967
+      "sha256": "add43a638ad2a1f75eb708fde86599a3f79facd7f3e5bebecad7f07d888854be",
+      "bytes": 111396
     },
     {
       "path": "intelligence-score/baselines/2026-12-05-qwen4-live-baseline.json",
@@ -131,6 +136,11 @@
       "path": "intelligence-score/engine-quality-ranking.json",
       "sha256": "4d40c9c1fc00804e0d6c8ca20bfa142d2ccd2c53e870f86708febb19909a988b",
       "bytes": 15208
+    },
+    {
+      "path": "intelligence-score/final-answer-slop-spec.json",
+      "sha256": "59d6005fa6afdcc8c746aa38a5dd3ce66cd54ca1068d362035fe6c8ed5ba943a",
+      "bytes": 6221
     },
     {
       "path": "jerry-pools.json",
@@ -179,8 +189,8 @@
     },
     {
       "path": "scrolls.json",
-      "sha256": "428ef43d0be47413bffd8bf004d103cdd64aae7a93b103eb2bc7b329fa1d97f4",
-      "bytes": 12467
+      "sha256": "8a5981266cddc347de9cd417f5f142986e11078c8c969c0fee023cc7f5072c7b",
+      "bytes": 13219
     },
     {
       "path": "scrolls/warnings/README.md",

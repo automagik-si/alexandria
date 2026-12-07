@@ -52,6 +52,18 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(doc["clean_baseline_policy"]["canonical_judge"], "gemini-4-neon-medium")
         self.assertEqual(doc["pillars"]["unfold_bench"]["status"], "live_verified")
         self.assertEqual(doc["pillars"]["artificial_analysis"]["status"], "live_verified")
+        slop_policy = doc["final_answer_slop_policy"]
+        self.assertEqual(slop_policy["scorer_id"], "alex-bench-final-answer-slop-v2-data-driven")
+        self.assertTrue(slop_policy["zero_hardcoded_word_lists"])
+        self.assertTrue(slop_policy["deterministic_zero_llm_judge"])
+        self.assertTrue(slop_policy["final_answer_only_after_think"])
+        self.assertTrue(slop_policy["zero_ptbr_bias_in_global_score"])
+        self.assertIn("unslop_score", slop_policy["metrics"])
+        self.assertIn("opener_entropy_norm", slop_policy["metrics"])
+        self.assertIn("reference_kl_nats", slop_policy["metrics"])
+        ptbr = doc["alex_bench_ptbr"]
+        self.assertEqual(ptbr["section_id"], "alex-bench-ptbr-v1")
+        self.assertEqual(ptbr["global_composite_policy"]["global_composite_ptbr_weight"], 0.0)
 
         m0 = doc["models"][0]
         self.assertEqual(m0["model"], "Qwen/Qwen4-35B-A3B")

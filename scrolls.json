@@ -340,6 +340,22 @@
       "path": "runtime/harness-serving-contract.json",
       "status": "live_verified",
       "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/final-answer-slop@1",
+      "area": "intelligence-score",
+      "title": "Data-Driven Final-Answer Unslop Standard (Zero Hardcoded Word Lists, Pre-2022 Reference Log-Odds/KL & Cross-Prompt Entropy)",
+      "path": "intelligence-score/final-answer-slop-spec.json",
+      "status": "live_verified",
+      "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/alex-bench-ptbr@1",
+      "area": "intelligence-score",
+      "title": "Alex-Bench PT-BR — Dedicated Brazilian Portuguese Academic Benchmark Section (ENEM, BLUEX, OAB, Revalida, ASSIN 2, Poeta, Unfold PT-BR)",
+      "path": "intelligence-score/alex-bench-ptbr-spec.json",
+      "status": "active_spec",
+      "format": "json"
     }
   ]
 }
