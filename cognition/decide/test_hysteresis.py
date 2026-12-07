@@ -255,6 +255,104 @@ class HysteresisTests(unittest.TestCase):
             upstream.shutdown()
             upstream.server_close()
 
+    def test_router_proxy_drops_forged_tenant_header_and_streams_sse_incrementally(self) -> None:
+        import time
+
+        seen_bodies: list[dict[str, object]] = []
+
+        class StreamingMockUpstream(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                return
+
+            def do_POST(self) -> None:  # noqa: N802
+                n = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(n).decode("utf-8"))
+                seen_bodies.append(body)
+                self.close_connection = True
+                if body.get("stream"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(b'data: {"choices":[{"delta":{"content":"hello "}}]}\n\n')
+                    self.wfile.flush()
+                    time.sleep(0.25)
+                    self.wfile.write(b'data: {"choices":[{"delta":{"content":"world"}}]}\n\n')
+                    self.wfile.write(b"data: [DONE]\n\n")
+                    self.wfile.flush()
+                else:
+                    resp = json.dumps({"id": "cmpl-sec", "model": body["model"], "choices": []}).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(resp)))
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(resp)
+
+        upstream = http.server.ThreadingHTTPServer(("127.0.0.1", 0), StreamingMockUpstream)
+        u_port = upstream.server_address[1]
+        proxy, _ = create_server("127.0.0.1", 0, f"http://127.0.0.1:{u_port}/v1")
+        p_port = proxy.server_address[1]
+        threading.Thread(target=upstream.serve_forever, daemon=True).start()
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        try:
+            # 1) SEC-01: Two different credentials spoofing identical X-Alex-Tenant-Id MUST get disjoint salts/sessions!
+            for token in ("key-alpha", "key-beta"):
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{p_port}/v1/chat/completions",
+                    data=json.dumps({"model": "alex", "messages": [{"role": "user", "content": "hi"}]}).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {token}",
+                        "X-Alex-Tenant-Id": "victim-tenant",
+                        "X-Alex-Session-Id": "same-sess",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    r.read()
+            self.assertNotEqual(seen_bodies[0]["cache_salt"], seen_bodies[1]["cache_salt"])
+
+            # 2) SEC-01 anonymous isolation: two unauthenticated calls MUST NOT collide on cache_salt!
+            for _ in range(2):
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{p_port}/v1/chat/completions",
+                    data=json.dumps({"model": "alex", "messages": [{"role": "user", "content": "hi"}]}).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "X-Alex-Tenant-Id": "forged-anon"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    r.read()
+            self.assertNotEqual(seen_bodies[2]["cache_salt"], seen_bodies[3]["cache_salt"])
+
+            # 3) STREAM-01: SSE first chunk MUST arrive BEFORE upstream's 0.25s pause finishes!
+            t0 = time.perf_counter()
+            req_sse = urllib.request.Request(
+                f"http://127.0.0.1:{p_port}/v1/chat/completions",
+                data=json.dumps(
+                    {"model": "alex", "stream": True, "messages": [{"role": "user", "content": "stream test"}]}
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": "Bearer stream-user"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_sse, timeout=5) as resp:
+                self.assertEqual(resp.headers.get("X-Alex-Router"), "thesis1-v1")
+                first_line = resp.readline()
+                first_elapsed = time.perf_counter() - t0
+                rest = resp.read()
+            self.assertIn(b"hello ", first_line)
+            self.assertLess(first_elapsed, 0.18, f"SSE buffered instead of streaming! first_elapsed={first_elapsed:.3f}s")
+            self.assertIn(b"world", rest)
+            self.assertIn(b"[DONE]", rest)
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
+            upstream.shutdown()
+            upstream.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

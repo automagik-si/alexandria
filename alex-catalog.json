@@ -427,7 +427,16 @@
         "graduate_or_review_days": 90,
         "held_out_eval": "alexandria-cx-human-naturalness-ptbr-en-v1",
         "challengers": [
-          "Qwen4-35B-A3B conversational / zero-slop LoRA trained on consented PT-BR & EN human-rated CX dialogues"
+          {
+            "repo": "Sypher760/Qwen4-35B-A3B-AntiSlop-LoRA",
+            "license": "apache-2.0",
+            "note": "Anti-AI-slop specialist (scale=0.75, 0.00/1k slop, 0 STEM regression) for warm, natural human conversation; serve as merged NVFP4 pool under Thesis 1 hysteresis."
+          },
+          {
+            "repo": "LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA",
+            "license": "apache-2.0",
+            "note": "17.7 MiB lm_head-only output layer fix eliminating PT-BR/EN/Hanzi bleed (100% mathematically KV+GDN reusable with multi-head output switching)."
+          }
         ],
         "promotion_rule": "Must beat baseline Qwen4-35B-A3B on BOTH human-naturalness score AND speed_sla."
       },
@@ -469,10 +478,9 @@
         "held_out_eval": "realism-bench-v2 + livecodebench-v6",
         "challengers": [
           {
-            "repo": "sliderforthewin/Looped-Qwen4-35B-A3B",
-            "license": "mit",
-            "released": "2026-12-05",
-            "note": "+18.33 pp LiveCodeBench v6, +6.67 pp AIME24, -13.9% tokens AIME25 on untouched Qwen4 weights; must pass speed_sla on our hardware."
+            "repo": "jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA",
+            "license": "apache-2.0",
+            "note": "65.1 MB Null-Space KL SVD Soup SWE specialist (+3.10 pp Deep Thinking, +3.00 pp IFEval, 3x fewer multi-file agent errors); serve as merged NVFP4 pool under Thesis 1 hysteresis. (Replaced sliderforthewin/Looped-Qwen4-35B-A3B v1 after author audit retracted +18.33 pp headline.)"
           }
         ]
       },
@@ -513,7 +521,16 @@
         "graduate_or_review_days": 90,
         "held_out_eval": "flores-ptbr-es-en-global-v1",
         "challengers": [
-          "Compact multilingual open translation specialists + indigenous LatAm corpora (Guarani, Quechua, Nheengatu)"
+          {
+            "repo": "RheinIndustries/Qwen4-35B-A3B-EuroMT-v2-NVFP4",
+            "license": "apache-2.0",
+            "note": "Pre-merged NVFP4 12-language European/Portuguese translation specialist (serve as merged pool under Thesis 1 hysteresis; includes 62 modules_to_save)."
+          },
+          {
+            "repo": "RheinIndustries/Qwen4-35B-A3B-EuroGEC-v2-NVFP4",
+            "license": "apache-2.0",
+            "note": "Pre-merged NVFP4 companion grammar correction specialist."
+          }
         ]
       },
       "economics_ref": {
