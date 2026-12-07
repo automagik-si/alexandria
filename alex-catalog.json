@@ -433,9 +433,9 @@
         },
         "verbatim_tail_landing_tokens": 36700,
         "max_turns_policy": "flexible_while_progressing",
-        "fast_mode_allowed": true,
+        "fast_mode_allowed": false,
         "speed_header": "X-Alex-Speed",
-        "fast_parent_pool": "alex-fast",
+        "fast_parent_pool": null,
         "task_subagent": {
           "tool_name": "task",
           "telemetry_section": "Task Bench",
@@ -446,12 +446,12 @@
           "default_max_output_tokens": 16384,
           "hard_max_output_tokens": 32768,
           "standard_pool": "alex-eco",
-          "fast_pool": "alex-swarm",
+          "fast_pool": null,
           "concurrency": {
             "standard_default": 4,
             "standard_burst_max": 6,
-            "fast_default": 6,
-            "fast_burst_max_dedicated_pool": 8
+            "fast_default": 4,
+            "fast_burst_max_dedicated_pool": 6
           }
         }
       },

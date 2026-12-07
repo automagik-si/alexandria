@@ -40,18 +40,24 @@ class HarnessServingContractTests(unittest.TestCase):
         self.assertTrue(by_id["alex"]["fast_mode_allowed"])
         self.assertEqual(by_id["alex"]["fast_parent_pool"], "alex-fast")
 
-        # Eco tier MUST stay on alex-eco in standard mode (never silently billing swarm rates/energy)
+        # Eco tier MUST stay strictly on alex-eco (fail-closes --fast; never silently bills swarm/fast)
         self.assertEqual(by_id["alex-eco"]["task_subagent_pool"], "alex-eco")
-        self.assertEqual(by_id["alex-eco"]["fast_task_subagent_pool"], "alex-swarm")
-        self.assertTrue(by_id["alex-eco"]["fast_mode_allowed"])
-        self.assertEqual(by_id["alex-eco"]["fast_parent_pool"], "alex-fast")
+        self.assertFalse(by_id["alex-eco"]["fast_mode_allowed"])
+        self.assertIsNone(by_id["alex-eco"]["fast_parent_pool"])
+        self.assertIsNone(by_id["alex-eco"]["fast_task_subagent_pool"])
+        self.assertEqual(by_id["alex-eco"]["task_concurrency"]["standard_default"], 4)
+        self.assertEqual(by_id["alex-eco"]["task_concurrency"]["standard_burst_max"], 6)
+        self.assertEqual(by_id["alex-eco"]["task_concurrency"]["fast_default"], 4)
+        self.assertEqual(by_id["alex-eco"]["task_concurrency"]["fast_burst_max_dedicated_pool"], 6)
 
-        # Free tier stays on spare capacity and clamps --fast to standard
+        # Free tier stays on spare capacity, fail-closes --fast, and caps output at 8192
         self.assertEqual(by_id["alex-free"]["parent_pool"], "alex-eco-spare")
         self.assertEqual(by_id["alex-free"]["task_subagent_pool"], "alex-eco-spare")
         self.assertFalse(by_id["alex-free"]["fast_mode_allowed"])
         self.assertIsNone(by_id["alex-free"]["fast_parent_pool"])
         self.assertIsNone(by_id["alex-free"]["fast_task_subagent_pool"])
+        self.assertEqual(by_id["alex-free"]["default_max_output_tokens_override"], 8192)
+        self.assertEqual(by_id["alex-free"]["hard_max_output_tokens_override"], 8192)
         self.assertEqual(by_id["alex-free"]["task_concurrency"]["standard_default"], 2)
         self.assertEqual(by_id["alex-free"]["task_concurrency"]["fast_burst_max_dedicated_pool"], 2)
 
@@ -82,7 +88,9 @@ class HarnessServingContractTests(unittest.TestCase):
         self.assertEqual(speed["header"], "X-Alex-Speed")
         self.assertEqual(speed["allowed_values"], ["standard", "fast"])
         self.assertEqual(speed["default"], "standard")
-        self.assertEqual(speed["fast_routing_and_hysteresis"]["paid_tiers_only"], ["alex", "alex-eco"])
+        self.assertEqual(speed["fast_routing_and_hysteresis"]["paid_tiers_only"], ["alex"])
+        self.assertIn("alex-eco", speed["fast_routing_and_hysteresis"]["non_fast_tier_behavior"])
+        self.assertIn("alex-free", speed["fast_routing_and_hysteresis"]["non_fast_tier_behavior"])
 
         # DFlash2 remains honestly labelled license_audit_pending until upstream HF tag is confirmed
         dflash = speed["fast_routing_and_hysteresis"]["fast_pool_backends"]["dflash2_speculative_crossover"]
@@ -141,16 +149,16 @@ class HarnessServingContractTests(unittest.TestCase):
             self.assertEqual(hints["contract_ref"], "runtime/harness-serving-contract.json", mid)
             self.assertEqual(hints["parent_serving_context_window"], parent_cfg["serving_context_window"], mid)
             self.assertEqual(hints["parent_serving_context_window"], entry["limits"]["max_input_tokens"], mid)
-            self.assertEqual(
-                hints["default_max_output_tokens"],
+            expected_default_out = tier.get(
+                "default_max_output_tokens_override",
                 min(parent_cfg["default_max_output_tokens"], tier_out_cap),
-                mid,
             )
-            self.assertEqual(
-                hints["hard_max_output_tokens"],
+            expected_hard_out = tier.get(
+                "hard_max_output_tokens_override",
                 min(parent_cfg["hard_max_output_tokens"], tier_out_cap),
-                mid,
             )
+            self.assertEqual(hints["default_max_output_tokens"], expected_default_out, mid)
+            self.assertEqual(hints["hard_max_output_tokens"], expected_hard_out, mid)
             self.assertLessEqual(hints["hard_max_output_tokens"], tier_out_cap, mid)
             self.assertEqual(hints["compaction_trigger_tokens"]["min"], parent_cfg["compaction_trigger_tokens"]["min"])
             self.assertEqual(hints["compaction_trigger_tokens"]["max"], parent_cfg["compaction_trigger_tokens"]["max"])
@@ -170,16 +178,16 @@ class HarnessServingContractTests(unittest.TestCase):
             self.assertEqual(sub["compaction_allowed"], task_cfg["compaction_allowed"], mid)
             self.assertEqual(sub["soft_context_cap"], task_cfg["soft_context_cap"], mid)
             self.assertEqual(sub["hard_context_cap"], task_cfg["hard_context_cap"], mid)
-            self.assertEqual(
-                sub["default_max_output_tokens"],
+            expected_sub_default_out = tier.get(
+                "default_max_output_tokens_override",
                 min(task_cfg["default_max_output_tokens"], tier_out_cap),
-                mid,
             )
-            self.assertEqual(
-                sub["hard_max_output_tokens"],
+            expected_sub_hard_out = tier.get(
+                "hard_max_output_tokens_override",
                 min(task_cfg["hard_max_output_tokens"], tier_out_cap),
-                mid,
             )
+            self.assertEqual(sub["default_max_output_tokens"], expected_sub_default_out, mid)
+            self.assertEqual(sub["hard_max_output_tokens"], expected_sub_hard_out, mid)
             self.assertLessEqual(sub["hard_max_output_tokens"], tier_out_cap, mid)
             self.assertEqual(sub["standard_pool"], tier["task_subagent_pool"], mid)
             self.assertEqual(sub["fast_pool"], tier["fast_task_subagent_pool"], mid)

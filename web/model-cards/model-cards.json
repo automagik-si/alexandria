@@ -3,7 +3,7 @@
   "updated_at": "2026-12-07",
   "initiative": "Alexandria",
   "movement": "we unfold / Open Intelligence",
-  "price_version": "alex-price-2026-12-07-e423f5d363",
+  "price_version": "alex-price-2026-12-07-aad4f22349",
   "effective_tax_rate": 0.0,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "carbon_credits_status": "proposal_until_first_public_receipt",
@@ -541,9 +541,9 @@
         },
         "verbatim_tail_landing_tokens": 36700,
         "max_turns_policy": "flexible_while_progressing",
-        "fast_mode_allowed": true,
+        "fast_mode_allowed": false,
         "speed_header": "X-Alex-Speed",
-        "fast_parent_pool": "alex-fast",
+        "fast_parent_pool": null,
         "task_subagent": {
           "tool_name": "task",
           "telemetry_section": "Task Bench",
@@ -554,12 +554,12 @@
           "default_max_output_tokens": 16384,
           "hard_max_output_tokens": 32768,
           "standard_pool": "alex-eco",
-          "fast_pool": "alex-swarm",
+          "fast_pool": null,
           "concurrency": {
             "standard_default": 4,
             "standard_burst_max": 6,
-            "fast_default": 6,
-            "fast_burst_max_dedicated_pool": 8
+            "fast_default": 4,
+            "fast_burst_max_dedicated_pool": 6
           }
         }
       }
