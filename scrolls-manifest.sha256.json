@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 50,
-  "bundle_sha256": "cb8fbbc8681b888dc43c4247838272d83185d83ccd620ded4cc198fd636f0e75",
+  "bundle_sha256": "35f05e28a870eea462f6f3b73e45fd5f0fff4968b50754eba6b5c7adf3cdb496",
   "files": [
     {
       "path": "LICENSE",
@@ -109,8 +109,8 @@
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "6c2bdca38868b29508273d683ec96255b6246a09990924f907e5a58101728315",
-      "bytes": 121716
+      "sha256": "af21281e0d8c864695ec65801d58928b62f98f81a5a81a89eb53d3ae041a57db",
+      "bytes": 123285
     },
     {
       "path": "intelligence-score/alex-evolution.json",
