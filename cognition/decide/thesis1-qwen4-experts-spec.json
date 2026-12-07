@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-07",
+  "name": "alexandria-thesis1-composite-small-models-spec",
+  "core_thesis": "Reaching frontier quality (e.g., Claude Sonnet 5.5) is NOT a single-model vs single-model fight — it is an orchestrated swarm of specialized small open-weight models routed dynamically via `model: alex` + a single-forward-pass Decision Model (`alex-decide`) with cache-aware Thesis 1 hysteresis and tiny zero-invalidation sidecars.",
+  "critical_fixes_tracked": [
+    {
+      "id": "SEC-01",
+      "file": "cognition/decide/router_proxy.py",
+      "status": "fixed_with_regression_test",
+      "summary": "Dropped inbound client-supplied `x-alex-tenant-id` header at edge; `cache_salt` and session isolation derive strictly from verified Bearer credentials (and fresh ephemeral per-request salts for unauthenticated callers) to defeat cross-tenant PROMPTPEEK spoofing."
+    },
+    {
+      "id": "STREAM-01",
+      "file": "cognition/decide/router_proxy.py",
+      "status": "fixed_with_regression_test",
+      "summary": "Replaced buffered `resp.read()` with incremental chunked SSE pass-through while preserving `X-Alex-*` observability headers."
+    },
+    {
+      "id": "CACHE-01",
+      "file": "Qwen/Qwen4-35B-A3B/chat_template.jinja",
+      "status": "protocol_specified_awaiting_gateway_token_log",
+      "summary": "Stock Qwen4 template writes `Reasoning effort is set to {effort}.` at token ~5 and `<tools>` immediately after; naive effort or tool_subset switches drop Radix hit near 0%. Mitigation: Immutable-Prefix + Gateway Token-ID Log + Tail-Control Protocol (frozen H0 header + sorted tool superset + tail effort/role/date controls + XGrammar tool mask + SGLang `--enable-session-radix-cache`)."
+    }
+  ],
+  "decision_model": {
+    "primary": {
+      "model_id": "alex-decide",
+      "hf_repo": "hindsight-ai/hs-decide-1-flash",
+      "license": "apache-2.0",
+      "params_b": 0.8,
+      "endpoint": "POST /v1/systemone",
+      "latency_target_ms": 15,
+      "single_pass_questions": {
+        "expert_pool": {
+          "type": "choice",
+          "options": ["q4-base", "q4-swe-agent", "q4-antislop", "q4-euromt", "alex-vision"]
+        },
+        "output_head": {
+          "type": "choice",
+          "options": ["base", "ptbr_fix", "style_human"]
+        },
+        "effort_tier": {
+          "type": "score",
+          "levels": ["off", "low", "high", "xhigh"]
+        },
+        "needs_date": {"type": "bool"},
+        "needs_memory_guard": {"type": "bool"},
+        "needs_ocr_triage": {"type": "bool"}
+      }
+    },
+    "escalation_pro": {
+      "model_id": "alex-decide-pro",
+      "hf_repo": "Cloudflare/clef-flash",
+      "license": "apache-2.0",
+      "params_b": 9.0
+    }
+  },
+  "qwen4_expert_roster_thesis1": [
+    {
+      "expert_id": "q4-base",
+      "hf_repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+      "license": "apache-2.0",
+      "kv_tier": "tier_1a_immutable_prefix_tail_control",
+      "kv_reuse_expected": "94-99% when tail <= 6.4% of cached ctx",
+      "role": "Default general, math, science, and low-TTFT voice (`enable_thinking=false`)"
+    },
+    {
+      "expert_id": "q4-ptbr-head",
+      "hf_repo": "LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA",
+      "license": "apache-2.0",
+      "size_mib": 17.7,
+      "target_modules": ["lm_head"],
+      "kv_tier": "tier_1b_multi_head_output_layer",
+      "kv_reuse_expected": "100.0% exact KV+GDN+MTP reuse via sampling-time multi-head output layer switch (stock --enable-lora hashes lora_id in prefix key -> 0% reuse; serve as merged pool until multi-head patch lands)",
+      "role": "PT-BR & 60-language anti-leakage (eliminates EN/Hanzi bleed in PT-BR voice & CX)"
+    },
+    {
+      "expert_id": "q4-swe-agent",
+      "hf_repo": "jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA",
+      "license": "apache-2.0",
+      "size_mib": 65.1,
+      "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "in_proj_qkv", "in_proj_a", "in_proj_b", "in_proj_z", "out_proj"],
+      "kv_tier": "tier_3_merged_pool_thesis1_hysteresis",
+      "kv_reuse_expected": "0% cross-model; full warm Radix cache hit within pinned coding session",
+      "role": "Multi-file SWE, tool calling, strict IFEval/IFBench, Realism Mark coding (+3.10 pp Deep Thinking, +3.00 pp IFEval, 3x fewer agent errors)"
+    },
+    {
+      "expert_id": "q4-antislop",
+      "hf_repo": "Sypher760/Qwen4-35B-A3B-AntiSlop-LoRA",
+      "recommended_scale": 0.75,
+      "license": "apache-2.0",
+      "size_mib": 31.9,
+      "kv_tier": "tier_3_merged_pool_thesis1_hysteresis",
+      "companion_lm_head_option": "Gryphe/Qwen4-35B-A3B-StyleTune",
+      "role": "Natural human conversation, Brazilian ginga / US conversational warmth, zero AI slop (0.00/1k slop, 0 STEM regression)"
+    },
+    {
+      "expert_id": "q4-euromt",
+      "hf_repo": "RheinIndustries/Qwen4-35B-A3B-EuroMT-v2-NVFP4",
+      "companion_gec": "RheinIndustries/Qwen4-35B-A3B-EuroGEC-v2-NVFP4",
+      "license": "apache-2.0",
+      "kv_tier": "tier_3_merged_pool_thesis1_hysteresis",
+      "serving_note": "Includes 62 modules_to_save (L1 PLE + router gates); serve as merged NVFP4 pool rather than adapter LoRA.",
+      "role": "12-language European & Portuguese translation and grammar correction"
+    }
+  ],
+  "explicitly_rejected_or_deferred": [
+    {
+      "hf_repo": "sliderforthewin/Looped-Qwen4-35B-A3B",
+      "status": "rejected_retracted_by_author",
+      "reason": "Author's own audit retracted the +18.33 pp LCB headline (+0.80 pp across full 454-problem LCB, CI [-0.2, +1.8], p=1.000 on 1,066 paired problems, README advises T=1; costs 1.8x compute and 110.5 MiB GDN checkpoints)."
+    },
+    {
+      "hf_repo": "0xBakeer/Loop4-HC-v3.0-Qwen4-35B-A3B",
+      "status": "deferred_phase_2",
+      "reason": "Genuine Prompt-Split T=3 preserves prompt KV, but modest macro gain (+1.19 pp greedy); defer behind higher-leverage Pi-Agent + Multilingual-Fix + AntiSlop experts."
+    },
+    {
+      "hf_repo": "RadixArk/Qwen4-35B-A3B-Dflash2",
+      "status": "internal_license_unverified",
+      "reason": "Missing explicit Apache-2.0/MIT license metadata on HuggingFace."
+    }
+  ],
+  "multi_stt_ptbr_pipeline": {
+    "models": [
+      {"hf_repo": "ai-sage/GigaAM-Multilingual-v2", "license": "mit", "params_m": 776, "pt_wer_pct": 4.32, "role": "Primary lowest PT WER acoustic backbone (160-640ms streaming)"},
+      {"hf_repo": "nvidia/parakeet-tdt-0.6b-v3", "license": "cc-by-4.0", "params_m": 600, "pt_wer_pct": 5.75, "role": "Fast throughput, word timestamps & punctuation"},
+      {"hf_repo": "faster-whisper-large-v3-turbo", "license": "mit", "params_m": 809, "pt_wer_pct": 5.24, "role": "Regional PT-BR accents & EN/PT code-switching (gated behind Silero VAD + smart-turn-v3)"},
+      {"hf_repo": "Qwen/Qwen3-ASR-1.7B-hf", "license": "apache-2.0", "params_m": 1700, "pt_wer_pct": 5.49, "role": "Context-prompted Brazilian domain slots (CPF, PIX, brands, SKUs)"}
+    ],
+    "consolidator": {
+      "stage_1_cpu_rover": "When top-2/3 agree within CER < 3% (~70-80% of turns), emit in <2 ms at zero LLM cost.",
+      "stage_2_decision_gate": "On disagreement or high-stakes slot (CPF/PIX/money/name), route aligned spans through hs-decide-1-flash (<15 ms); isolated Qwen4 think=off fusion only on full 4-way disagreement.",
+      "lgpd_privacy_rule": "Raw call-center audio stays strictly private local held-out; public benchmark splits publish aggregate receipts and anonymized synthetic replays only."
+    }
+  },
+  "verification_gates_k1_to_k6": [
+    "K1: 6-turn effort sweep (off/high/xhigh) preserves cached_tokens >= P + H_{n-1} every turn via tail control",
+    "K2: Per-turn tool_subset switch preserves KV hit while XGrammar enforces disallowed tool mask",
+    "K3: Client drops reasoning_content -> gateway token-ID log preserves exact prefix KV hit",
+    "K4: Edit turn 2 of 6 -> recompute strictly bounded to forked span",
+    "K5: Cross-tenant isolation + forged x-alex-tenant-id rejected fail-closed",
+    "K6: Tail-control effort within noise band of header effort; tool superset + XGrammar within BFCL noise band"
+  ]
+}

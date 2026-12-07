@@ -30,6 +30,7 @@ import secrets
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -83,16 +84,39 @@ def estimate_messages_tokens(messages: list[dict[str, Any]]) -> tuple[int, bool,
     return max(1, total_chars // 4), has_image, latest_user
 
 
+INFERENCE_CACHE_SALT_PATHS = frozenset({"/v1/chat/completions", "/v1/completions", "/v1/responses"})
+AUTH_SCHEMES_REQUIRING_TOKEN = frozenset({"bearer", "basic", "token", "apikey", "api-key"})
+
+
+def normalize_request_path(raw_path: str) -> str:
+    """Strip query/fragment and collapse duplicate slashes before routing or security checks."""
+    path_only = urllib.parse.urlsplit(raw_path).path
+    collapsed = re.sub(r"/+", "/", path_only).rstrip("/")
+    return collapsed or "/"
+
+
 def derive_tenant_fingerprint(headers: dict[str, str]) -> str:
-    """Derive a non-reversible per-tenant scope from trusted tenant header or bearer credential."""
+    """Derive a non-reversible per-tenant scope STRICTLY from authenticated credentials.
+
+    SEC-01: Inbound `X-Alex-Tenant-Id` headers are NEVER trusted or read (dropped fail-closed to
+    prevent cross-tenant PROMPTPEEK cache_salt spoofing). Bare scheme-only headers like
+    `Authorization: Bearer` with an empty token also resolve to `anon`.
+    """
     lower = {k.lower(): v for k, v in headers.items()}
-    tenant = (lower.get("x-alex-tenant-id") or "").strip()
-    if tenant:
-        return "tid:" + hashlib.sha256(tenant.encode("utf-8")).hexdigest()[:24]
     auth = (lower.get("authorization") or "").strip()
-    if auth:
-        return "auth:" + hashlib.sha256(auth.encode("utf-8")).hexdigest()[:24]
-    return "anon"
+    if not auth:
+        return "anon"
+    parts = auth.split(None, 1)
+    if len(parts) == 1:
+        if parts[0].lower() in AUTH_SCHEMES_REQUIRING_TOKEN:
+            return "anon"
+        credential = parts[0]
+    else:
+        token = parts[1].strip()
+        if not token:
+            return "anon"
+        credential = f"{parts[0].lower()}:{token}"
+    return "auth:" + hashlib.sha256(credential.encode("utf-8")).hexdigest()[:24]
 
 
 def derive_session_id(
@@ -101,8 +125,16 @@ def derive_session_id(
     *,
     edge_secret: bytes,
 ) -> str:
-    """Derive a server-minted tenant-scoped session affinity key: HMAC(edge_secret, tenant || session)."""
-    lower = {k.lower(): v for k, v in headers.items()}
+    """Derive a server-minted tenant-scoped session affinity key: HMAC(edge_secret, tenant || session).
+
+    Unauthenticated (`anon`) requests receive a fresh ephemeral session ID per request so anonymous
+    callers cannot cross-poison each other's session pin state.
+    """
+    lower = {k.lower(): v for k, v in headers.items() if k.lower() != "x-alex-tenant-id"}
+    tenant_fp = derive_tenant_fingerprint(lower)
+    if tenant_fp == "anon":
+        ephemeral = secrets.token_hex(16)
+        return hmac.new(edge_secret, f"sess:anon:{ephemeral}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
     explicit = (lower.get("x-alex-session-id") or "").strip()
     if explicit:
         raw_session = f"hdr:{explicit[:128]}"
@@ -114,13 +146,20 @@ def derive_session_id(
             text = content if isinstance(content, str) else json.dumps(content, sort_keys=True)
             seed_parts.append(f"{role}:{text[:512]}")
         raw_session = "msg:" + ("|".join(seed_parts) or "anon-session")
-    tenant_fp = derive_tenant_fingerprint(lower)
     return hmac.new(edge_secret, f"sess:{tenant_fp}:{raw_session}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
 def derive_cache_salt(headers: dict[str, str], *, edge_secret: bytes) -> str:
-    """Mint an unforgeable per-tenant vLLM/SGLang prefix-cache isolation salt."""
+    """Mint an unforgeable per-tenant vLLM/SGLang prefix-cache isolation salt.
+
+    Authenticated callers get a deterministic HMAC over their verified credential fingerprint.
+    Unauthenticated callers receive a fresh ephemeral per-request salt so anonymous traffic can
+    NEVER share a KV prefix cache across distinct users.
+    """
     tenant_fp = derive_tenant_fingerprint(headers)
+    if tenant_fp == "anon":
+        ephemeral = secrets.token_hex(16)
+        return hmac.new(edge_secret, f"salt:anon:{ephemeral}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
     return hmac.new(edge_secret, f"salt:{tenant_fp}".encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
@@ -241,24 +280,29 @@ class RouterEngine:
 
 def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandler]:
     class AlexRouterHandler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return
 
         def _send_json(self, code: int, payload: dict[str, Any], extra_headers: dict[str, str] | None = None) -> None:
             raw = json.dumps(payload).encode("utf-8")
+            self.close_connection = True
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Connection", "close")
             for k, v in (extra_headers or {}).items():
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(raw)
 
         def do_GET(self) -> None:  # noqa: N802
-            if self.path == "/healthz":
+            norm_path = normalize_request_path(self.path)
+            if norm_path == "/healthz":
                 self._send_json(200, {"status": "ok", "router": "alex-thesis1-v1"})
                 return
-            if self.path == "/v1/alex/stats":
+            if norm_path == "/v1/alex/stats":
                 self._send_json(200, engine.stats())
                 return
             self._forward_upstream("GET", None, {})
@@ -267,19 +311,27 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length) if length > 0 else b""
             extra_headers: dict[str, str] = {}
+            norm_path = normalize_request_path(self.path)
 
-            if self.path.rstrip("/") == "/v1/chat/completions" and raw:
+            stream_requested = False
+            if norm_path in INFERENCE_CACHE_SALT_PATHS and raw:
                 try:
                     body = json.loads(raw.decode("utf-8"))
                 except json.JSONDecodeError:
                     self._send_json(400, {"error": "Invalid JSON body"})
                     return
-                hdrs = {k.lower(): v for k, v in self.headers.items()}
+                if not isinstance(body, dict):
+                    self._send_json(400, {"error": "JSON body must be an object"})
+                    return
+                stream_requested = bool(body.get("stream", False))
+                # SEC-01: Drop untrusted client-supplied x-alex-tenant-id header at edge.
+                hdrs = {k.lower(): v for k, v in self.headers.items() if k.lower() != "x-alex-tenant-id"}
                 # Strip any client-supplied cache_salt and inject server-minted per-tenant HMAC cache_salt (PROMPTPEEK defense)
+                body.pop("cache_salt", None)
                 if isinstance(body.get("extra_body"), dict):
                     body["extra_body"].pop("cache_salt", None)
                 body["cache_salt"] = engine.mint_cache_salt(hdrs)
-                if body.get("model") == "alex":
+                if norm_path == "/v1/chat/completions" and body.get("model") == "alex":
                     sid, outcome = engine.route_chat_request(hdrs, body)
                     body["model"] = outcome.chosen_model
                     extra_headers = {
@@ -294,9 +346,16 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
                     }
                 raw = json.dumps(body).encode("utf-8")
 
-            self._forward_upstream("POST", raw, extra_headers)
+            self._forward_upstream("POST", raw, extra_headers, stream_requested=stream_requested)
 
-        def _forward_upstream(self, method: str, raw_body: bytes | None, extra_headers: dict[str, str]) -> None:
+        def _forward_upstream(
+            self,
+            method: str,
+            raw_body: bytes | None,
+            extra_headers: dict[str, str],
+            *,
+            stream_requested: bool = False,
+        ) -> None:
             rel = self.path
             base = engine.upstream_base.rstrip("/")
             if base.endswith("/v1") and rel.startswith("/v1/"):
@@ -315,23 +374,54 @@ def make_handler(engine: RouterEngine) -> type[http.server.BaseHTTPRequestHandle
             req = urllib.request.Request(url, data=raw_body, headers=fwd_headers, method=method)
             try:
                 with urllib.request.urlopen(req, timeout=120.0) as resp:
-                    payload = resp.read()
-                    self.send_response(resp.status)
                     ct = resp.headers.get("Content-Type", "application/json")
-                    self.send_header("Content-Type", ct)
-                    self.send_header("Content-Length", str(len(payload)))
+                    is_sse = stream_requested or ct.lower().startswith("text/event-stream")
                     cost_hdr = resp.headers.get("x-litellm-response-cost")
-                    if cost_hdr:
-                        self.send_header("x-litellm-response-cost", cost_hdr)
-                    for k, v in extra_headers.items():
-                        self.send_header(k, v)
-                    self.end_headers()
-                    self.wfile.write(payload)
+                    self.close_connection = True
+                    if is_sse:
+                        # STREAM-01: Incremental chunked SSE pass-through (zero resp.read() buffering!)
+                        self.send_response(resp.status)
+                        self.send_header("Content-Type", ct)
+                        self.send_header("Cache-Control", "no-cache")
+                        self.send_header("Transfer-Encoding", "chunked")
+                        self.send_header("Connection", "close")
+                        if cost_hdr:
+                            self.send_header("x-litellm-response-cost", cost_hdr)
+                        for k, v in extra_headers.items():
+                            self.send_header(k, v)
+                        self.end_headers()
+                        try:
+                            while True:
+                                chunk = resp.readline()
+                                if not chunk:
+                                    break
+                                self.wfile.write(f"{len(chunk):X}\r\n".encode("ascii"))
+                                self.wfile.write(chunk)
+                                self.wfile.write(b"\r\n")
+                                self.wfile.flush()
+                            self.wfile.write(b"0\r\n\r\n")
+                            self.wfile.flush()
+                        except (BrokenPipeError, ConnectionResetError, OSError):
+                            return
+                    else:
+                        payload = resp.read()
+                        self.send_response(resp.status)
+                        self.send_header("Content-Type", ct)
+                        self.send_header("Content-Length", str(len(payload)))
+                        self.send_header("Connection", "close")
+                        if cost_hdr:
+                            self.send_header("x-litellm-response-cost", cost_hdr)
+                        for k, v in extra_headers.items():
+                            self.send_header(k, v)
+                        self.end_headers()
+                        self.wfile.write(payload)
             except urllib.error.HTTPError as err:
                 payload = err.read()
+                self.close_connection = True
                 self.send_response(err.code)
                 self.send_header("Content-Type", err.headers.get("Content-Type", "application/json"))
                 self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
                 self.end_headers()

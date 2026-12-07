@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 46,
-  "bundle_sha256": "17de9d99beb416089745403ff45f9bbeff481fd51a908adf9a93a16c7f286349",
+  "bundle_sha256": "017908c3f19de46e66ea025699cacdf32bf45d0b3d6338fdd97fc8f1ffd448c1",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "764e4cf94eb519c7d47ba29c4d26155a3103f8322cc02c9e5b8a4f4535734a63",
-      "bytes": 49641
+      "sha256": "24ace9c4a4c7e1a85432e9abe2724844abb7fd766c2c9d5f0cf1d16034c49826",
+      "bytes": 50641
     },
     {
       "path": "canaries.json",
@@ -229,12 +229,12 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "5ab233f446bb1ad8f290a78a6666d6ce15675a71566c8c53c554f65e2d5b03e9",
-      "bytes": 102622
+      "sha256": "507592e212047850d7a9f55c64c33228088956eef74feb0f6be834ccbd2e6f24",
+      "bytes": 103662
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "5230f75a74af8d7a38a081eb782cc9b5c69b6adf3f74b3210af733eeeaf5c75d",
+      "sha256": "8b4c5cfb75187fa94c64e9ab3e99cab7f62816cef00fd794b688416d63842f1a",
       "bytes": 19442
     }
   ]
