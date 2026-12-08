@@ -258,9 +258,11 @@ def specialist_summary(row: dict[str, Any]) -> str:
             f"Router {vm.get('live_router_acc_84prompts_pct', 97.6)}% ({vm.get('live_router_p50_ms', 89.4)} ms)"
         )
     if cat == "tts":
+        x_rt = vm.get("c16_aggregate_x_realtime")
+        rt_part = f"**{x_rt}×** real-time (`c=16`)" if x_rt is not None else f"RTF **{vm.get('c1_rtf_mean')}**"
         return (
             f"**{vm.get('c1_ttfa_p50_ms')} ms** plain / **{vm.get('c1_cloned_ttfa_p50_ms')} ms** cloned TTFA · "
-            f"**{vm.get('c1_rtf_mean')}×** real-time · 44.1 kHz"
+            f"{rt_part} · 44.1 kHz"
         )
     if cat == "router":
         p50 = vm.get("isolated_p50_ms") or vm.get("live_p50_ms_fla")

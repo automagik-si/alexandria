@@ -280,6 +280,6 @@ Full receipts: [`models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md`](m
 [`automagik.si/alexandria/`](https://automagik.si/alexandria/) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/) · [`status.automagik.si`](https://status.automagik.si) · [`realism.automagik.si`](https://realism.automagik.si) · [`llms.txt`](llms.txt)
 
 *Code: [Apache-2.0](LICENSE) · Scrolls & Data: [CC BY 4.0](LICENSE-DATA)*  
-*Canonical: [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · Recipes bridge: [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes)*
+*Canonical: [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · Local GPU recipes: [`recipes/`](recipes/) (consolidated from former `namastex888/inference-recipes`)*
 
 </div>
