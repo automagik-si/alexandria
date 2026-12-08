@@ -4,8 +4,8 @@
   "license_code": "Apache-2.0",
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
-  "file_count": 50,
-  "bundle_sha256": "8a0a1677d088b30db511bd2b83812699fb19dceaad456710d25e1052e9b40ab8",
+  "file_count": 51,
+  "bundle_sha256": "99ae6390386705e71dab7b08ea50836e801938450459927d557d6bec8276a03d",
   "files": [
     {
       "path": "LICENSE",
@@ -103,14 +103,19 @@
       "bytes": 5939
     },
     {
+      "path": "intelligence-score/aa-visual-benchmarks.json",
+      "sha256": "dd46e8289afaa189bbb67cce85cfc7142d331ef61fdfb96d81e5ec3a521ee02f",
+      "bytes": 49242
+    },
+    {
       "path": "intelligence-score/alex-bench-ptbr-spec.json",
       "sha256": "4b5c6d023e46fa83f6daca76028818c06583b7519134747287f7362b8874353d",
       "bytes": 5801
     },
     {
       "path": "intelligence-score/alex-bench.json",
-      "sha256": "34a2ff15e26ebfa972e1ced373cc1763463014c813a3d8b48c3cf8bd971b9d96",
-      "bytes": 140592
+      "sha256": "6f2111ea328dae870a50bc8099d0e6d0c8f09534d34a776095ba99819872802b",
+      "bytes": 193139
     },
     {
       "path": "intelligence-score/alex-evolution.json",
@@ -194,8 +199,8 @@
     },
     {
       "path": "scrolls.json",
-      "sha256": "ecc61288d2c5e78bf98873b0c1804705c2fa8c0ce013511579eb0b55f254bacc",
-      "bytes": 13570
+      "sha256": "a84e74fefc1cde98db307c7c53f46e19bed97ff7f9232687762b53da7d88692b",
+      "bytes": 13915
     },
     {
       "path": "scrolls/warnings/README.md",
