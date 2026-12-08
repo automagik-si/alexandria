@@ -23,12 +23,14 @@ class BrainSeedTests(unittest.TestCase):
         docs_b, manifest_b = pack.build_pack()
         self.assertEqual(manifest_a["bundle_sha256"], manifest_b["bundle_sha256"])
         self.assertEqual(len(docs_a), manifest_a["document_count"])
-        self.assertEqual(manifest_a["categories"]["recipe"], 33)
+        recipes_count = len(json.loads((pack.REPO_ROOT / "recipes.json").read_text(encoding="utf-8"))["recipes"])
+        self.assertEqual(manifest_a["categories"]["recipe"], recipes_count)
         self.assertEqual(manifest_a["categories"]["catalog"], 1)
         self.assertEqual(manifest_a["categories"]["benchmark"], 3)
         self.assertGreaterEqual(manifest_a["categories"]["scroll"], 3)
         ids = {d["id"] for d in docs_a}
         self.assertIn("recipe:qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k", ids)
+        self.assertIn("recipe:zelo-v3/rtx-pro-6000-maxq-96gb/sglang-bf16-fp8-omnimodal", ids)
         self.assertIn("catalog:open-roster", ids)
         self.assertIn("bench:alex-bench", ids)
 
