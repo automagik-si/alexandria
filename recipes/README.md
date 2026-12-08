@@ -127,13 +127,13 @@ git clone https://github.com/automagik-si/alexandria.git
 cd alexandria
 
 # 1) Dual consumer 16GB GPUs (2× RTX 4060 Ti, no P2P): 6×131K Swarm + Piped-MTP (124–293 tok/s)
-./deploy.sh --recipe qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp
+./deploy.sh --model qwen4 --profile strata-swarm-6x131k-pipedmtp --strata-dir /path/to/strata --strata-data-dir /data/qwen4-strata --ple-gguf /data/qwen4-gguf/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf --dry-run
 
 # 2) Dual consumer 16GB GPUs: Pure FP16 KV 262K single-stream coding (127–205 tok/s)
-./deploy.sh --recipe qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-262k-mtp-pipe2
+./deploy.sh --model qwen4 --profile strata-262k-mtp-pipe2 --strata-dir /path/to/strata --strata-data-dir /data/qwen4-strata --ple-gguf /data/qwen4-gguf/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf --dry-run
 
 # 3) Dual consumer 16GB GPUs: SGLang NVFP4 Pure BF16 KV 131K×32 (588.6 tok/s)
-./deploy.sh --recipe qwen4-35b-a3b/rtx-4060-ti-16gb-x2/sglang-131k-nvfp4-s32
+./deploy.sh --model qwen4 --profile sglang-131k-nvfp4-s32 --model-dir /data/Qwen4-35B-A3B-NVFP4 --venv /path/to/sglang/.venv --sglang-src /path/to/sglang-qwen4-src --dry-run
 
 # 4) Inspect any of the 33 recipes (JSON + agent_prompt for automated setup)
 python3 -c "import json; [print(r['id']) for r in json.load(open('recipes.json'))['recipes']]"
