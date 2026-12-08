@@ -203,8 +203,17 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(assin2["status"], "live_verified")
         self.assertAlmostEqual(assin2["latest_measured_score"], 96.5)
 
+        aa_vis_path = SCORE_DIR / "aa-visual-benchmarks.json"
+        standalone_vis_raw = aa_vis_path.read_text(encoding="utf-8")
+        standalone_vis = json.loads(standalone_vis_raw)
+        self.assertNotRegex(standalone_vis_raw, r"(?i)\(\s*max\s*\)|\bqwen4\s+max\b|-max\b")
+        self.assertNotRegex(standalone_vis_raw, r"(?i)RTX\s*5090|RTX\s*PRO\s*6000|RTX\s*PRO\s*5000|CMP\s*170HX")
+
         aa_vis = doc.get("aa_visual_benchmarks")
         self.assertIsInstance(aa_vis, dict)
+        self.assertEqual(aa_vis, standalone_vis)
+        ranking_for_build = json.loads((SCORE_DIR / "engine-quality-ranking.json").read_text(encoding="utf-8"))
+        self.assertEqual(build_alex_bench(engine_ranking=ranking_for_build)["aa_visual_benchmarks"], standalone_vis)
         self.assertTrue(aa_vis["zero_max_policy"])
         vis_raw = json.dumps(aa_vis)
         self.assertNotRegex(vis_raw, r"(?i)\(\s*max\s*\)|\bqwen4\s+max\b|-max\b")
@@ -212,6 +221,10 @@ class AlexBenchTests(unittest.TestCase):
         self.assertGreaterEqual(len(aa_vis["aa_models_landscape"]), 20)
         self.assertTrue(any(m.get("is_alex") for m in aa_vis["aa_models_landscape"]))
         self.assertTrue(any(m.get("is_vanilla_base") for m in aa_vis["aa_models_landscape"]))
+        h2h_intel = aa_vis["head_to_head_3up"]["intelligence_open_mirror"]["entries"]
+        vanilla_h2h = next(e for e in h2h_intel if e["group"] == "vanilla")
+        self.assertAlmostEqual(vanilla_h2h["value"], 71.7)
+        self.assertIn("3-suite", vanilla_h2h["detail"])
         self.assertEqual(len(aa_vis["coding_agents_harnesses"]["harnesses"]), 14)
         self.assertIsNone(aa_vis["coding_agents_harnesses"]["alex_harness_status"]["index_score"])
         for suite_key in ("ifbench", "gpqa_diamond", "aime_2025"):

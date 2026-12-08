@@ -29,10 +29,10 @@
           "detail": "AIME 86.7% \u00b7 GPQA 76.3% \u00b7 IFBench 80.7%"
         },
         {
-          "label": "Vanilla Qwen4*",
-          "value": 69.2,
+          "label": "Vanilla Qwen4",
+          "value": 71.7,
           "group": "vanilla",
-          "detail": "2-suite local mean (AIME 93.3% \u00b7 IFBench 45.0%)"
+          "detail": "Same-quant NVFP4 3-suite mean (AIME 88.3% \u00b7 GPQA 83.3% \u00b7 IFBench 43.3%)"
         },
         {
           "label": "GLM-5.3 320B",
