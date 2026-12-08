@@ -466,13 +466,6 @@
       "subtitle": "FUVEST & UNICAMP university entrance exams (200/200, 0 errors · dedicated PT-BR track)",
       "entries": [
         {
-          "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
-          "tag": "Open 4-GPU Ref",
-          "score": 98.5,
-          "detail": "197/200 · 0 errors · 4-GPU 882.7 Wh/1M · leads 1-GPU Alex by +4.0 pp at 25.8x higher energy",
-          "kind": "reference"
-        },
-        {
           "name": "GLM-5.3-Flash 320.8B (MIT)",
           "tag": "Open 320B Ref",
           "score": 94.0,
@@ -511,13 +504,6 @@
       "higher_is_better": true,
       "subtitle": "Brazilian Bar Exam (>=50% passing cutoff · 200/200, 0 errors · dedicated PT-BR track)",
       "entries": [
-        {
-          "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
-          "tag": "Open 4-GPU Ref",
-          "score": 98.5,
-          "detail": "197/200 · 0 errors · 4-GPU 882.7 Wh/1M · leads 1-GPU Alex by +4.0 pp at 25.8x higher energy",
-          "kind": "reference"
-        },
         {
           "name": "GLM-5.3-Flash 320.8B (MIT)",
           "tag": "Open 320B Ref",
@@ -579,7 +565,7 @@
           "name": "model: alex (lm_head Clarity Adapter)",
           "tag": "Wave 1 · Held-Out 80",
           "score": 100.0,
-          "detail": "Slop v2 = 0.00 (up from 76.4 base) · 30.8 MiB · 99.25% Radix sharing · 0 transformer weights modified",
+          "detail": "Clarity 100.0 (up from 76.4 base) · Slop v2 = 0.00 · 30.8 MiB · 99.25% Radix sharing · 0 transformer weights modified",
           "kind": "alex"
         },
         {

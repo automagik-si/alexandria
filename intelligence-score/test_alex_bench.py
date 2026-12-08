@@ -238,6 +238,11 @@ class AlexBenchTests(unittest.TestCase):
         hle_comp = next(c for c in self_eval["components"] if c["key"] == "hle_diamond")
         self.assertIsNone(hle_comp["candidate_pct"])
         self.assertAlmostEqual(hle_comp["diagnostic_16k_cap_pct"], 4.67)
+        rankings_by_id = {s["suite_id"]: s["entries"] for s in evo["alex_rankings"]}
+        for suite_id in ("ifbench_300", "gpqa_diamond_198", "aime_2025", "enem_ptbr", "unslop_clarity"):
+            self.assertTrue(any("Inkling-2-Small" in e["name"] for e in rankings_by_id[suite_id]), suite_id)
+        for suite_id in ("bluex_ptbr", "oab_ptbr", "assin2_ptbr"):
+            self.assertFalse(any("Inkling-2-Small" in e["name"] for e in rankings_by_id[suite_id]), suite_id)
         k2 = next(m for m in aa_vis["aa_models_landscape"] if m["id"] == "k2-horizon-375b-a23b")
         self.assertIsNone(k2["blended_usd_per_1m"])
         self.assertIsNone(k2["cost_per_task_usd"])
