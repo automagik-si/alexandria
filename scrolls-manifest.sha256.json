@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 50,
-  "bundle_sha256": "91f5129e5551bb238adf4dd1f2f1832135a4642c6abfbdfe94f40412cf961214",
+  "bundle_sha256": "39eef17d95d32eeec974398f16c71b53f7afc4205a83447b9a37f8992fbdec99",
   "files": [
     {
       "path": "LICENSE",
@@ -179,8 +179,8 @@
     },
     {
       "path": "runtime/harness-serving-contract.json",
-      "sha256": "732496f2959fa318cfe1cbe7744ddff40db363b66110396190cac0a35723d49a",
-      "bytes": 14569
+      "sha256": "5a91e10be757da51fc22de18f8c90c086d8c601bef16a1be4636c6df26f3e632",
+      "bytes": 14948
     },
     {
       "path": "runtime/network-resilience-spec.json",

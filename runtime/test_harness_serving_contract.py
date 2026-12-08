@@ -116,7 +116,8 @@ class HarnessServingContractTests(unittest.TestCase):
             ["text", "text,vision", "text,audio", "text,vision,audio"],
         )
         self.assertEqual(caps["default"], "text")
-        self.assertTrue(caps["reverts_to_text_after_compaction_or_stubbing"])
+        self.assertTrue(caps["reverts_to_text_when_no_live_media_remains"])
+        self.assertIn("2 most recent PNG", caps["media_retention_note"])
         hygiene = self.contract["prefix_cache_hygiene_invariants"]
         self.assertIn("24 KiB", hygiene["read_kv_tax_hygiene"])
         self.assertIn("200", hygiene["read_kv_tax_hygiene"])
