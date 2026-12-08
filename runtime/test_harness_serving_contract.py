@@ -104,9 +104,23 @@ class HarnessServingContractTests(unittest.TestCase):
             "X-Alex-Parent-Session-ID",
             "X-Alex-Role",
             "X-Alex-Speed",
+            "X-Alex-Capabilities",
             "X-Alex-Context-Budget",
         ):
             self.assertIn(req_h, headers["request_headers_harness_to_router"])
+
+        caps = self.contract["capabilities_routing_policy"]
+        self.assertEqual(caps["header"], "X-Alex-Capabilities")
+        self.assertEqual(
+            caps["canonical_values"],
+            ["text", "text,vision", "text,audio", "text,vision,audio"],
+        )
+        self.assertEqual(caps["default"], "text")
+        self.assertTrue(caps["reverts_to_text_when_no_live_media_remains"])
+        self.assertIn("2 most recent PNG", caps["media_retention_note"])
+        hygiene = self.contract["prefix_cache_hygiene_invariants"]
+        self.assertIn("24 KiB", hygiene["read_kv_tax_hygiene"])
+        self.assertIn("200", hygiene["read_kv_tax_hygiene"])
         self.assertIn("65536", headers["request_headers_harness_to_router"]["X-Alex-Context-Budget"])
         self.assertIn("alex-eco-spare", headers["request_headers_harness_to_router"]["X-Alex-Role"])
         for resp_h in (
