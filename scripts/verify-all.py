@@ -79,6 +79,7 @@ TEST_DIRS = [
     "recipes",
     "tools/alex-roster",
     "tools/alex-cli",
+    "tools/brain-seed",
     "tools/economics",
     "cognition/decide",
     "cognition/past",
