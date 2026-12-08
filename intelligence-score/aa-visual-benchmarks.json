@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "updated_at_utc": "2026-12-08T02:40:00Z",
-  "source_attribution": "Alexandria locally verified receipts (inference-recipes@9bccc46) paired with Artificial Analysis public Intelligence Index v5.0.2, Evaluation pages, and Coding Agent Index v2.1 (high/xhigh production effort tiers only).",
+  "updated_at_utc": "2026-12-08T09:50:00Z",
+  "source_attribution": "Alexandria locally verified receipts (inference-recipes@37b09b9) paired with Artificial Analysis public Intelligence Index v5.0.2, Evaluation pages, and Coding Agent Index v2.1 (high/xhigh production effort tiers only).",
   "zero_max_policy": true,
   "head_to_head_3up": {
     "intelligence_open_mirror": {
@@ -27,6 +27,12 @@
           "value": 81.2,
           "group": "expert",
           "detail": "AIME 86.7% \u00b7 GPQA 76.3% \u00b7 IFBench 80.7%"
+        },
+        {
+          "label": "Inkling-2 Small",
+          "value": 81.0,
+          "group": "open",
+          "detail": "AIME 86.7% \u00b7 GPQA 89.4% \u00b7 IFBench 67.0% (4-GPU, 25.8x Wh)"
         },
         {
           "label": "Vanilla Qwen4",
@@ -666,11 +672,11 @@
       "omni_non_halluc_pct": 73.3,
       "hle_diamond_pct": 28.7,
       "gdp_pdf_pct": 25.2,
-      "open_mirror_3suite_pct": null,
-      "ifbench_pct": null,
-      "gpqa_pct": null,
-      "aime25_pct": null,
-      "note": "Official Artificial Analysis v5.0.2 (Thinking Machines)."
+      "open_mirror_3suite_pct": 81.02,
+      "ifbench_pct": 67.0,
+      "gpqa_pct": 89.39,
+      "aime25_pct": 86.67,
+      "note": "Official Artificial Analysis v5.0.2 (Thinking Machines) + Alexandria local 4/4 (81.0% Open Mirror mean, ENEM 98.5%, 4-GPU 882.7 Wh/1M)."
     },
     {
       "id": "deepseek-4.1-flash-high",
@@ -1077,6 +1083,14 @@
           "source": "alexandria_verified"
         },
         {
+          "label": "Inkling-2 Small (4-GPU)",
+          "creator": "Thinking Machines (Local)",
+          "score": 67.0,
+          "open_weights": true,
+          "group": "open",
+          "source": "alexandria_verified"
+        },
+        {
           "label": "GLM-5.3 320B",
           "creator": "Z AI (Local)",
           "score": 49.7,
@@ -1202,6 +1216,14 @@
           "open_weights": false,
           "group": "frontier",
           "source": "external_aa"
+        },
+        {
+          "label": "Inkling-2 Small (4-GPU)",
+          "creator": "Thinking Machines (Local)",
+          "score": 89.4,
+          "open_weights": true,
+          "group": "open",
+          "source": "alexandria_verified"
         },
         {
           "label": "Vanilla Qwen4 Card",
@@ -1360,6 +1382,14 @@
           "score": 86.7,
           "open_weights": true,
           "group": "expert",
+          "source": "alexandria_verified"
+        },
+        {
+          "label": "Inkling-2 Small (4-GPU)",
+          "creator": "Thinking Machines (Local)",
+          "score": 86.7,
+          "open_weights": true,
+          "group": "open",
           "source": "alexandria_verified"
         },
         {

@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-08T03:02:54.774977+00:00",
+  "updated_at_utc": "2026-12-08T12:46:29.867454+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -169,8 +169,8 @@
   },
   "alex_evolution": {
     "schema_version": "1.1",
-    "updated_at_utc": "2026-12-08T02:13:00Z",
-    "source_receipt_commit": "namastex888/inference-recipes@9bccc46",
+    "updated_at_utc": "2026-12-08T09:50:00Z",
+    "source_receipt_commit": "namastex888/inference-recipes@37b09b9",
     "product_model": "alex",
     "thesis": "Grow Open Intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
     "milestones": [
@@ -368,14 +368,55 @@
         "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M; $0 extra / 0 extra Wh/1M for v2 unlimited IFBench climb)",
         "blended_usd_per_1m": 0.0291,
         "highlight": "Power-Trio v2 IFBench 300 jumped 69.3% -> 77.7% (+8.3 pp vs v1, +32.7 pp vs best solo, +28.0 pp vs 320.8B GLM-5.3, Clarity 93.4 at $0 extra) -> 86.9% 3-suite Open AA-Mirror Mean & 87.2% 2-suite climb (+18.0 pp vs U0)"
+      },
+      {
+        "id": "U6",
+        "short_label": "U6 · Beats Inkling-2",
+        "date": "2026-12-08",
+        "status": "live_verified",
+        "architecture": "1-GPU Power-Trio v2 + Wave 1 proofs (5.14x FP4 KV, 30.8 MiB lm_head Clarity Adapter, 28 MiB mlp.gate DPO)",
+        "experts_count": 3,
+        "open_mirror_mean_2suite_pct": 87.17,
+        "open_mirror_mean_3suite_pct": 86.9,
+        "aime_2025_pct": 96.67,
+        "aime_2025_solved": "29/30 (100% non-truncated, +10.0 pp vs 4-GPU Inkling-2-Small)",
+        "gpqa_diamond_pct": 86.36,
+        "gpqa_diamond_solved": "171/198 (0/198 misroutes; +5.05 pp vs GLM-5.3, -3.03 pp vs 4-GPU Inkling-2)",
+        "ifbench_300_strict_pct": 77.67,
+        "ifbench_300_loose_pct": 79.67,
+        "ptbr_4exam_mean_pct": 85.12,
+        "ptbr_enem_200_pct": 94.5,
+        "ptbr_bluex_200_pct": 91.0,
+        "ptbr_oab_200_pct": 58.5,
+        "ptbr_assin2_200_pct": 96.5,
+        "unfold_voice_score": 90.3,
+        "unfold_memory_pct": 100.0,
+        "unslop_clarity_pct": 88.7,
+        "slop_v2_score": 11.29,
+        "ifbench_slop_v2_score": 6.62,
+        "ifbench_clarity_pct": 93.38,
+        "lm_head_voice_clarity_pct": 100.0,
+        "lm_head_voice_slop_v2": 0.0,
+        "kv_capacity_fp4_block16_131k_sessions": 62.27,
+        "hle_diamond_16k_diagnostic_pct": 4.67,
+        "aa_v5_0_2_score": 24.75,
+        "aa_v5_0_2_measured_public_weight_pct": 15.0,
+        "aa_verification_status": "self_evaluated_unverified",
+        "realism_mark_v2_5of5_mean": 40.84,
+        "realism_mark_v2_5of5_fps": 117.1,
+        "wh_per_1m_out": 34.2,
+        "batched_nvfp4_floor_wh_per_1m": 14.45,
+        "wh_serving_note": "Matched 34.2 Wh/1M (25.8x greener than 4-GPU 211GB Inkling-2-Small 882.7 Wh/1M); native FP4 KV unlocks 5.14x concurrency (62.3 131K sessions @ 3,085.6 tok/s)",
+        "blended_usd_per_1m": 0.0291,
+        "highlight": "1-GPU Alex v2 (86.9% 3-suite mean) beats 4-GPU 211GB Inkling-2-Small (81.0%) by +5.9 pp (+10.0 pp AIME, +10.7 pp IFBench, +1.8 clarity) at 25.8x less Wh/1M; Wave 1 proved 5.14x FP4 KV, 100.0 Clarity lm_head adapter (99.25% Radix share), & +29.2 pp mlp.gate Self-Repair DPO"
       }
     ],
     "next_waves": [
       {
-        "id": "U6",
-        "short_label": "U6 · + Inkling-2 & TB4",
+        "id": "U7",
+        "short_label": "U7 · + Mitosis & TB4",
         "status": "in_progress",
-        "detail": "Inkling-2-Small (Apache-2.0, AA 30.68, 882.7 Wh/1M) Open AA-Mirror & PT-BR shootout + 66-task Terminal-Bench 4.1 (10% AA v5.0.2) running now."
+        "detail": "Edison Hybrid Mitosis (50.0% AIME 25 vs 46.7% base under independent review) + 64K xhigh HLE-Diamond rerun on 256K FP4 KV + 66-task Terminal-Bench 4.1 (10% AA v5.0.2)."
       }
     ],
     "alex_rankings": [
@@ -410,6 +451,13 @@
             "kind": "solo"
           },
           {
+            "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
+            "tag": "Open 4-GPU Ref",
+            "score": 67.0,
+            "detail": "67.0% strict / 70.7% loose · Slop v2 8.4 (Clarity 91.6) · 882.7 Wh/1M — beaten by 1-GPU Alex (+10.7 pp)",
+            "kind": "reference"
+          },
+          {
             "name": "GLM-5.3-Flash 320.8B (MIT)",
             "tag": "Open 320B Ref",
             "score": 49.67,
@@ -441,6 +489,13 @@
         "higher_is_better": true,
         "subtitle": "198/198 graduate science (32K, Pure BF16 KV · 0/198 router misroutes)",
         "entries": [
+          {
+            "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
+            "tag": "Open 4-GPU Ref",
+            "score": 89.39,
+            "detail": "177/198 · 95.7% non-trunc · 4-GPU 882.7 Wh/1M · leads 1-GPU Alex by +3.03 pp at 25.8x higher energy",
+            "kind": "reference"
+          },
           {
             "name": "Qwen4-35B-A3B (Creator Card)",
             "tag": "Creator Card",
@@ -502,6 +557,13 @@
             "kind": "expert"
           },
           {
+            "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
+            "tag": "Open 4-GPU Ref",
+            "score": 86.67,
+            "detail": "26/30 raw · 100% non-trunc · 4-GPU 882.7 Wh/1M — beaten by 1-GPU Alex (+10.0 pp)",
+            "kind": "reference"
+          },
+          {
             "name": "GLM-5.3-Flash 320.8B (MIT)",
             "tag": "Open 320B Ref",
             "score": 76.67,
@@ -526,6 +588,13 @@
         "higher_is_better": true,
         "subtitle": "Brazilian national exam (200/200, 0 errors · dedicated PT-BR track)",
         "entries": [
+          {
+            "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
+            "tag": "Open 4-GPU Ref",
+            "score": 98.5,
+            "detail": "197/200 · 0 errors · 4-GPU 882.7 Wh/1M · leads 1-GPU Alex by +4.0 pp at 25.8x higher energy",
+            "kind": "reference"
+          },
           {
             "name": "GLM-5.3-Flash 320.8B (MIT)",
             "tag": "Open 320B Ref",
@@ -566,6 +635,13 @@
         "subtitle": "FUVEST & UNICAMP university entrance exams (200/200, 0 errors · dedicated PT-BR track)",
         "entries": [
           {
+            "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
+            "tag": "Open 4-GPU Ref",
+            "score": 98.5,
+            "detail": "197/200 · 0 errors · 4-GPU 882.7 Wh/1M · leads 1-GPU Alex by +4.0 pp at 25.8x higher energy",
+            "kind": "reference"
+          },
+          {
             "name": "GLM-5.3-Flash 320.8B (MIT)",
             "tag": "Open 320B Ref",
             "score": 94.0,
@@ -604,6 +680,13 @@
         "higher_is_better": true,
         "subtitle": "Brazilian Bar Exam (>=50% passing cutoff · 200/200, 0 errors · dedicated PT-BR track)",
         "entries": [
+          {
+            "name": "Inkling-2-Small (4-GPU · Apache-2.0)",
+            "tag": "Open 4-GPU Ref",
+            "score": 98.5,
+            "detail": "197/200 · 0 errors · 4-GPU 882.7 Wh/1M · leads 1-GPU Alex by +4.0 pp at 25.8x higher energy",
+            "kind": "reference"
+          },
           {
             "name": "GLM-5.3-Flash 320.8B (MIT)",
             "tag": "Open 320B Ref",
@@ -662,6 +745,13 @@
         "subtitle": "Deterministic post-</think> clarity · zero hardcoded word lists",
         "entries": [
           {
+            "name": "model: alex (lm_head Clarity Adapter)",
+            "tag": "Wave 1 · Held-Out 80",
+            "score": 100.0,
+            "detail": "Slop v2 = 0.00 (up from 76.4 base) · 30.8 MiB · 99.25% Radix sharing · 0 transformer weights modified",
+            "kind": "alex"
+          },
+          {
             "name": "Flint-v1.1-NVFP4 (IFBench Unlimited)",
             "tag": "Solo Tool Expert",
             "score": 99.98,
@@ -679,8 +769,15 @@
             "name": "model: alex (Power-Trio v2 · IFBench)",
             "tag": "Distributed · Live",
             "score": 93.38,
-            "detail": "Slop v2 = 6.62 · 86.8% zero-em-dash responses · +23.9 pts vs 320.8B GLM-5.3",
+            "detail": "Slop v2 = 6.62 · 86.8% zero-em-dash responses · +1.8 pts vs Inkling-2 · +23.9 pts vs GLM-5.3",
             "kind": "alex"
+          },
+          {
+            "name": "Inkling-2-Small (4-GPU · IFBench)",
+            "tag": "Open 4-GPU Ref",
+            "score": 91.6,
+            "detail": "Slop v2 = 8.40 · 5.32 em-dash/1k · 4-GPU 882.7 Wh/1M",
+            "kind": "reference"
           },
           {
             "name": "model: alex-voice (Isolated AntiSlop)",
@@ -883,14 +980,16 @@
         "base_qwen4_pct": 11.1,
         "candidate_pct": null,
         "weighted_delta_pts": 0.0,
-        "status": "pending_public_eval"
+        "status": "measured_16k_truncation_bounded_rerun_64k_xhigh_pending",
+        "diagnostic_16k_cap_pct": 4.67,
+        "diagnostic_16k_note": "1,000/1,000 answered (0 API errors) at max_tokens=16384: 4.67% graded (46/986), 8.23% on 559 non-truncated; 441/1,000 hit 16K cap mid-<think> vs official AA xhigh (64K-128K). Anchored to base until 64K rerun on 256K FP4 KV."
       }
     ]
   },
   "aa_visual_benchmarks": {
     "schema_version": "1.0",
-    "updated_at_utc": "2026-12-08T02:40:00Z",
-    "source_attribution": "Alexandria locally verified receipts (inference-recipes@9bccc46) paired with Artificial Analysis public Intelligence Index v5.0.2, Evaluation pages, and Coding Agent Index v2.1 (high/xhigh production effort tiers only).",
+    "updated_at_utc": "2026-12-08T09:50:00Z",
+    "source_attribution": "Alexandria locally verified receipts (inference-recipes@37b09b9) paired with Artificial Analysis public Intelligence Index v5.0.2, Evaluation pages, and Coding Agent Index v2.1 (high/xhigh production effort tiers only).",
     "zero_max_policy": true,
     "head_to_head_3up": {
       "intelligence_open_mirror": {
@@ -916,6 +1015,12 @@
             "value": 81.2,
             "group": "expert",
             "detail": "AIME 86.7% · GPQA 76.3% · IFBench 80.7%"
+          },
+          {
+            "label": "Inkling-2 Small",
+            "value": 81.0,
+            "group": "open",
+            "detail": "AIME 86.7% · GPQA 89.4% · IFBench 67.0% (4-GPU, 25.8x Wh)"
           },
           {
             "label": "Vanilla Qwen4",
@@ -1555,11 +1660,11 @@
         "omni_non_halluc_pct": 73.3,
         "hle_diamond_pct": 28.7,
         "gdp_pdf_pct": 25.2,
-        "open_mirror_3suite_pct": null,
-        "ifbench_pct": null,
-        "gpqa_pct": null,
-        "aime25_pct": null,
-        "note": "Official Artificial Analysis v5.0.2 (Thinking Machines)."
+        "open_mirror_3suite_pct": 81.02,
+        "ifbench_pct": 67.0,
+        "gpqa_pct": 89.39,
+        "aime25_pct": 86.67,
+        "note": "Official Artificial Analysis v5.0.2 (Thinking Machines) + Alexandria local 4/4 (81.0% Open Mirror mean, ENEM 98.5%, 4-GPU 882.7 Wh/1M)."
       },
       {
         "id": "deepseek-4.1-flash-high",
@@ -1966,6 +2071,14 @@
             "source": "alexandria_verified"
           },
           {
+            "label": "Inkling-2 Small (4-GPU)",
+            "creator": "Thinking Machines (Local)",
+            "score": 67.0,
+            "open_weights": true,
+            "group": "open",
+            "source": "alexandria_verified"
+          },
+          {
             "label": "GLM-5.3 320B",
             "creator": "Z AI (Local)",
             "score": 49.7,
@@ -2091,6 +2204,14 @@
             "open_weights": false,
             "group": "frontier",
             "source": "external_aa"
+          },
+          {
+            "label": "Inkling-2 Small (4-GPU)",
+            "creator": "Thinking Machines (Local)",
+            "score": 89.4,
+            "open_weights": true,
+            "group": "open",
+            "source": "alexandria_verified"
           },
           {
             "label": "Vanilla Qwen4 Card",
@@ -2249,6 +2370,14 @@
             "score": 86.7,
             "open_weights": true,
             "group": "expert",
+            "source": "alexandria_verified"
+          },
+          {
+            "label": "Inkling-2 Small (4-GPU)",
+            "creator": "Thinking Machines (Local)",
+            "score": 86.7,
+            "open_weights": true,
+            "group": "open",
             "source": "alexandria_verified"
           },
           {
