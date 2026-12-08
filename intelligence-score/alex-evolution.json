@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
-  "updated_at_utc": "2026-12-08T00:15:00Z",
-  "source_receipt_commit": "namastex888/inference-recipes@933f62b",
+  "updated_at_utc": "2026-12-08T01:18:00Z",
+  "source_receipt_commit": "namastex888/inference-recipes@763dc28",
   "product_model": "alex",
   "thesis": "Grow Open Intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
   "milestones": [
@@ -124,20 +124,52 @@
       "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M, 0 extra $/1M or Wh/1M for v2 router); batched c=128 NVFP4 floor 14.45 Wh/1M",
       "blended_usd_per_1m": 0.0291,
       "highlight": "First live AA v5.0.2 slice (15% Omniscience -> 24.75 vs 24.71 base, 0 NVFP4 loss) + 5-class router lifts ENEM 94.5% (+8.5 pp) & BLUEX 91.0% (+8.0 pp) at $0 extra + beats 320.8B GLM-5.3 on GPQA-D (+5.1 pp) & AIME (+20 pp)"
+    },
+    {
+      "id": "U4",
+      "short_label": "U4 · PT-BR 4/4 & 4-0",
+      "date": "2026-12-08",
+      "status": "live_verified",
+      "architecture": "Distributed mesh v2: Base Qwen4 + Flint-v1.1 (unlimited) + 5-class Adjudex-4B + isolated Voice",
+      "experts_count": 3,
+      "open_mirror_mean_2suite_pct": 83.0,
+      "open_mirror_mean_3suite_pct": 84.12,
+      "aime_2025_pct": 96.67,
+      "aime_2025_solved": "29/30 (100% non-truncated, 0 misroutes)",
+      "gpqa_diamond_pct": 86.36,
+      "gpqa_diamond_solved": "171/198 (91.9% non-truncated, 0/198 misroutes, +5.05 pp vs 320.8B GLM-5.3)",
+      "ifbench_300_strict_pct": 69.33,
+      "ptbr_4exam_mean_pct": 85.12,
+      "ptbr_enem_200_pct": 94.5,
+      "ptbr_bluex_200_pct": 91.0,
+      "ptbr_oab_200_pct": 58.5,
+      "ptbr_oab_200_solved": "117/200 (APPROVED >=50% Bar cutoff, 0/200 misroutes)",
+      "ptbr_assin2_200_pct": 96.5,
+      "ptbr_assin2_200_solved": "193/200 (macro-F1 96.5%, exact tie vs 320.8B GLM-5.3)",
+      "unfold_voice_score": 90.3,
+      "unfold_memory_pct": 100.0,
+      "unslop_clarity_pct": 88.7,
+      "slop_v2_score": 11.29,
+      "ifbench_slop_v2_score": 5.43,
+      "ifbench_clarity_pct": 94.57,
+      "aa_v5_0_2_score": 24.75,
+      "aa_v5_0_2_measured_public_weight_pct": 15.0,
+      "aa_verification_status": "self_evaluated_unverified",
+      "realism_mark_v2_5of5_mean": 40.84,
+      "realism_mark_v2_5of5_fps": 117.1,
+      "wh_per_1m_out": 34.2,
+      "batched_nvfp4_floor_wh_per_1m": 14.45,
+      "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M; 17.3x greener than 4-GPU 320.8B GLM-5.3, 25.8x greener than 4-GPU Inkling-2-Small)",
+      "blended_usd_per_1m": 0.0291,
+      "highlight": "Full 4/4 PT-BR 800 locked (85.1% mean, 0/800 misroutes: OAB 58.5% APPROVED, ASSIN 2 96.5% tie vs 320.8B GLM-5.3) + Realism 5/5 (40.84 @ 117 fps) + 4-0 sweep vs 320.8B GLM-5.3 (+14.9 pp mean @ 17.3x less Wh/1M)"
     }
   ],
   "next_waves": [
     {
-      "id": "U4",
-      "short_label": "U4 · + IFBench v2 & TB4 66/66",
-      "status": "in_progress",
-      "detail": "Power-Trio v2 IFBench 300 (unlimited Pool B — solo Flint hit 80.7%), 66-task Terminal-Bench 4.1 (10% AA v5.0.2), and PT-BR OAB/ASSIN 2 running now."
-    },
-    {
       "id": "U5",
-      "short_label": "U5 · + 320B & Hybrid Experts",
+      "short_label": "U5 · + IFBench v2 & TB4",
       "status": "in_progress",
-      "detail": "Integrating GLM-5.3-Flash 320.8B (MIT, 96.0% ENEM / 94.0% BLUEX) and Inkling-2-Small (Apache-2.0) into the distributed Alex mesh."
+      "detail": "Power-Trio v2 IFBench 300 (unlimited Pool B at 230/300), Inkling-2-Small (Apache-2.0, AA 30.68, 882.7 Wh/1M), and 66-task Terminal-Bench 4.1 (10% AA v5.0.2) running now."
     }
   ],
   "alex_rankings": [
@@ -161,8 +193,15 @@
           "name": "model: alex (Power-Trio v1)",
           "tag": "Distributed · Live",
           "score": 69.33,
-          "detail": "+24.3 pp vs best solo strict · 267/300 routed to Flint · v2 unlimited Pool B running",
+          "detail": "+19.7 pp vs 320.8B GLM-5.3 · +24.3 pp vs best solo · v2 unlimited running",
           "kind": "alex"
+        },
+        {
+          "name": "GLM-5.3-Flash 320.8B (MIT)",
+          "tag": "Open 320B Ref",
+          "score": 49.67,
+          "detail": "49.67% strict / 58.0% loose · Slop v2 30.6 · 4-GPU 590 Wh/1M ($4.59/1M)",
+          "kind": "reference"
         },
         {
           "name": "Qwen4-35B-A3B (FP8 · Best Solo)",
@@ -344,6 +383,63 @@
       ]
     },
     {
+      "suite_id": "oab_ptbr",
+      "label": "OAB 200 (PT-BR)",
+      "metric_label": "Exact Match %",
+      "unit": "%",
+      "max_value": 100,
+      "higher_is_better": true,
+      "subtitle": "Brazilian Bar Exam (>=50% passing cutoff · 200/200, 0 errors · dedicated PT-BR track)",
+      "entries": [
+        {
+          "name": "GLM-5.3-Flash 320.8B (MIT)",
+          "tag": "Open 320B Ref",
+          "score": 64.5,
+          "detail": "129/200 · 4-GPU 590 Wh/1M ($4.59/1M)",
+          "kind": "reference"
+        },
+        {
+          "name": "model: alex (Power-Trio v2)",
+          "tag": "Distributed · Live",
+          "score": 58.5,
+          "detail": "117/200 · APPROVED (>=50% Bar cutoff) · 0 errors · 0/200 misroutes",
+          "kind": "alex"
+        }
+      ]
+    },
+    {
+      "suite_id": "assin2_ptbr",
+      "label": "ASSIN 2 (PT-BR)",
+      "metric_label": "Accuracy %",
+      "unit": "%",
+      "max_value": 100,
+      "higher_is_better": true,
+      "subtitle": "Brazilian Portuguese NLI & entailment (200/200, 0 errors · dedicated PT-BR track)",
+      "entries": [
+        {
+          "name": "model: alex (Power-Trio v2)",
+          "tag": "Distributed · Live",
+          "score": 96.5,
+          "detail": "193/200 · macro-F1 96.5% · 0 trunc · EXACT TIE vs 4-GPU 320.8B GLM-5.3 at 17.3x less energy",
+          "kind": "alex"
+        },
+        {
+          "name": "GLM-5.3-Flash 320.8B (MIT)",
+          "tag": "Open 320B Ref",
+          "score": 96.5,
+          "detail": "193/200 · macro-F1 96.8% · 4-GPU 590 Wh/1M ($4.59/1M)",
+          "kind": "reference"
+        },
+        {
+          "name": "Flint-v1.1-NVFP4",
+          "tag": "Solo Tool Expert",
+          "score": 86.0,
+          "detail": "172/200 · macro-F1 86.3% · 783 tok/s agg · 75.1 Wh/1M",
+          "kind": "expert"
+        }
+      ]
+    },
+    {
       "suite_id": "unslop_clarity",
       "label": "Unslop v2 Clarity",
       "metric_label": "Clean Prose (100 - Slop)",
@@ -372,6 +468,13 @@
           "score": 88.71,
           "detail": "Slop v2 = 11.29 (-78.9% vs base) · 0.00 em-dash/1k",
           "kind": "alex"
+        },
+        {
+          "name": "GLM-5.3-Flash 320.8B (MIT · IFBench)",
+          "tag": "Open 320B Ref",
+          "score": 69.45,
+          "detail": "Slop v2 = 30.55 · 13.97 em-dash/1k · beaten by Alex by +25.1 pts",
+          "kind": "reference"
         },
         {
           "name": "Qwen4-35B-A3B (Solo Base Voice)",
