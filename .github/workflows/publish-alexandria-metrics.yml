@@ -8,6 +8,10 @@ on:
       - intelligence-score/alex-bench.json
       - intelligence-score/engine-quality-ranking.json
       - web/open-json/open.json
+      - recipes.json
+      - gpu-economics.json
+      - intelligence-score/decision-routers.json
+      - intelligence-score/power-trio-bench.json
       - tools/publish_alexandria_metrics.py
   workflow_dispatch:
 

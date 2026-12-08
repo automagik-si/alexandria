@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Top-level one-command launcher for namastex888/inference-recipes.
+# Top-level one-command launcher for automagik-si/alexandria local inference recipes.
 # Routes to models/<model>/deploy.sh (default: inkling2-mini).
 set -euo pipefail
 

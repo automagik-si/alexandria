@@ -15,7 +15,7 @@
 *This time, intelligence lives in plain text, runs on consumer GPUs, costs what electricity costs, and forks in one command.*  
 **Nobody owns it. Nobody can lock it. Every human gets to thrive.**
 
-[Live vs. Spec Status](#whats-live-vs-spec-vs-proposal-audited-2026-12-06) · [Real Silicon Proof](#proof-first-real-numbers-from-real-silicon) · [Alex-Bench & Frontier](#alex-bench-v20-open-benchmarks--frontier-landscape) · [Fair Economics](#fair-economics-open-books-to-the-pico-dollar) · [Small Minds Together](#small-open-minds-working-together) · [Use It Today](#use-it-today) · [GPU Leaderboards](#verified-consumer-gpu-leaderboards)
+[Local Inference Recipes](recipes/) · [Live vs. Spec Status](#whats-live-vs-spec-vs-proposal-audited-2026-12-06) · [Real Silicon Proof](#proof-first-real-numbers-from-real-silicon) · [Alex-Bench & Frontier](#alex-bench-v20-open-benchmarks--frontier-landscape) · [Fair Economics](#fair-economics-open-books-to-the-pico-dollar) · [Small Minds Together](#small-open-minds-working-together) · [Use It Today](#use-it-today) · [GPU Leaderboards](#verified-consumer-gpu-leaderboards)
 
 </div>
 
@@ -27,9 +27,9 @@ Humanity is standing in front of the greatest amplifier of human mind we have ev
 
 **We don't sell blind, degraded inference — we sell verifiable Open Intelligence.** Every served endpoint is audited against its creator's published model card and priced from measured GPU physics instead of hype.
 
-**Alexandria** ([`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · bridge: [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/)) ships:
+**Alexandria** ([`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · [Local Inference Recipes (`recipes/`)](recipes/) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/)) consolidates the former `namastex888/inference-recipes` repository and ships:
 
-- **Consumer GPU inference recipes** with pure BF16 KV records, kernel patches, and `<= 200 ms` GPU power telemetry.
+- **[Hardware-ranked local GPU inference recipes](recipes/)** (`33` verified configs across `32 GB–180 GB` rigs, pure BF16 KV records, kernel patches, `<= 200 ms` GPU power telemetry, and interactive finder + **Inference Alex** at [`automagik.si/alexandria/recipes/`](https://automagik.si/alexandria/recipes/)).
 - **25 permissive public Alex roles** (`Apache-2.0` / `MIT` / `BSD`) + work-conserving `alex-free` + [Open Intelligence Model Cards](web/model-cards/model-cards.json).
 - **Clean 3-pillar Open Benchmarks (`Alex-Bench v2.0`)** auditing our served stacks against Alibaba's official model card and the frontier landscape.
 - **Small open minds that understand the past** — cache-aware routing hysteresis, tenant-scoped HMAC session/cache isolation, and zero-invalidation sidecars.
@@ -280,6 +280,6 @@ Full receipts: [`models/inkling2-mini/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md`](m
 [`automagik.si/alexandria/`](https://automagik.si/alexandria/) · [`weunfold.ai/initiatives/alexandria/`](https://weunfold.ai/initiatives/alexandria/) · [`status.automagik.si`](https://status.automagik.si) · [`realism.automagik.si`](https://realism.automagik.si) · [`llms.txt`](llms.txt)
 
 *Code: [Apache-2.0](LICENSE) · Scrolls & Data: [CC BY 4.0](LICENSE-DATA)*  
-*Canonical: [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · Recipes bridge: [`namastex888/inference-recipes`](https://github.com/namastex888/inference-recipes)*
+*Canonical: [`automagik-si/alexandria`](https://github.com/automagik-si/alexandria) · Local GPU recipes: [`recipes/`](recipes/) (consolidated from former `namastex888/inference-recipes`)*
 
 </div>

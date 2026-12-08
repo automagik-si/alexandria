@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Fail-closed publisher from automagik-si/alexandria -> Alexandria Public Metrics DB (Cloudflare D1).
 
-Publishes Alexandria's 4 canonical public feeds matching the locked
+Publishes all 8 canonical public feeds matching the locked
 `POST /api/alexandria/metrics/publish` edge contract:
   - `model-cards`            (`web/model-cards/model-cards.json`)
   - `alex-bench`             (`intelligence-score/alex-bench.json`)
   - `engine-quality-ranking` (`intelligence-score/engine-quality-ranking.json`)
   - `open`                   (`web/open-json/open.json`)
+  - `recipes`                (`recipes.json`)
+  - `gpu-economics`          (`gpu-economics.json`)
+  - `decision-routers`       (`intelligence-score/decision-routers.json`)
+  - `power-trio-bench`       (`intelligence-score/power-trio-bench.json`)
 
 Usage:
   python3 tools/publish_alexandria_metrics.py --all --dry-run
   ALEXANDRIA_METRICS_PUBLISH_TOKEN=... python3 tools/publish_alexandria_metrics.py --all
-  ALEXANDRIA_METRICS_PUBLISH_TOKEN=... python3 tools/publish_alexandria_metrics.py --feed alex-bench
+  ALEXANDRIA_METRICS_PUBLISH_TOKEN=... python3 tools/publish_alexandria_metrics.py --feed recipes
 """
 
 from __future__ import annotations
@@ -36,13 +40,16 @@ DEFAULT_ENDPOINT = "https://automagik.si/api/alexandria/metrics/publish"
 SOURCE_REPO = "automagik-si/alexandria"
 MAX_BODY_BYTES = 512 * 1024
 
-# Direct canonical feeds owned by automagik-si/alexandria.
-# (recipes, gpu-economics, decision-routers, power-trio-bench are published by namastex888/inference-recipes.)
+# All 8 canonical public feeds owned by automagik-si/alexandria (single source of truth).
 FEED_FILES: dict[str, Path] = {
     "model-cards": REPO_ROOT / "web" / "model-cards" / "model-cards.json",
     "alex-bench": REPO_ROOT / "intelligence-score" / "alex-bench.json",
     "engine-quality-ranking": REPO_ROOT / "intelligence-score" / "engine-quality-ranking.json",
     "open": REPO_ROOT / "web" / "open-json" / "open.json",
+    "recipes": REPO_ROOT / "recipes.json",
+    "gpu-economics": REPO_ROOT / "gpu-economics.json",
+    "decision-routers": REPO_ROOT / "intelligence-score" / "decision-routers.json",
+    "power-trio-bench": REPO_ROOT / "intelligence-score" / "power-trio-bench.json",
 }
 
 # Generic fail-closed hygiene patterns (never embed literal private hostnames in public source)
@@ -233,7 +240,7 @@ def publish_feed_dict(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Publish sanitized Alexandria feeds to Cloudflare D1.")
     ap.add_argument("--feed", action="append", choices=sorted(FEED_FILES.keys()), help="Specific feed(s) to publish.")
-    ap.add_argument("--all", action="store_true", help="Publish all 4 canonical Alexandria feeds.")
+    ap.add_argument("--all", action="store_true", help="Publish all 8 canonical Alexandria feeds.")
     ap.add_argument("--endpoint", default=os.environ.get("ALEXANDRIA_METRICS_PUBLISH_URL", DEFAULT_ENDPOINT))
     ap.add_argument("--dry-run", action="store_true", help="Validate SHA-256, size bound & hygiene without POSTing.")
     args = ap.parse_args(argv)

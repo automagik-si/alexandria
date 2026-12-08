@@ -76,6 +76,7 @@ CANONICAL_JSON_FILES = [
 ]
 
 TEST_DIRS = [
+    "recipes",
     "tools/alex-roster",
     "tools/alex-cli",
     "tools/economics",
@@ -207,6 +208,10 @@ def main() -> int:
     verify_json_and_scrolls()
     verify_relative_markdown_links()
     verify_pricing_outputs()
+    run_step(
+        "Verify consolidated recipes/README.md freshness",
+        [sys.executable, "recipes/build_recipes_readme.py", "--check"],
+    )
     run_step(
         "Verify Open Intelligence model cards freshness",
         [sys.executable, "tools/alex-roster/generate_model_cards.py", "--check"],

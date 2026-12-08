@@ -1,14 +1,44 @@
-# Qwen4-35B-A3B Multi-GPU Benchmark & Economics Ranking (7 GPU Configs)
+# Qwen4-35B-A3B Multi-GPU Benchmark & Economics Ranking (9 GPU Configs)
 
-> **Machine-Readable Economics Feed (Schema v1.1):** [`gpu-economics.json`](../../gpu-economics.json)  
+> **Machine-Readable Economics Feed (Schema v1.2):** [`gpu-economics.json`](../../gpu-economics.json)  
 > **Machine-Readable Recipe Catalog:** [`recipes.json`](../../recipes.json)  
-> **Updated:** `2026-12-05` · **Model:** [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B total / 3.8B active MoE + 20B PLE n-gram table in host RAM)
+> **Updated:** `2026-12-06` · **Model:** [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (35B total / 3.8B active MoE + 20B PLE n-gram table in host RAM)
 
 In this catalog, **Open Tokens** refers strictly to tokens produced by open-weight models during inference (never a tradable crypto token). Every throughput, TTFT, and GPU power number below comes from direct end-to-end measurement (`200 ms` `nvidia-smi` telemetry, coding prompt at `temperature=1.0`, `reasoning_effort=high`, cache-busting nonces per request, zero overquantization below 4-bit).
 
 ---
 
-## Executive Leaderboard — Best Measured Recipe per GPU Configuration
+## 2026-12-06 Live Silicon Roofline (`1,302 in / 384 out`, SGLang `v1.0.0`, `<=200 ms` Watts)
+
+Apples-to-apples uncached API roofline across **Ampere `SM80`**, **Blackwell Workstation `SM120`**, and **Blackwell Datacenter `SM100`** on the exact same `1,302`-token prompt / `384`-token output workload:
+
+| GPU · Config | Rate (`$/h`) | KV Cache | `c=1` User (`TTFT`) | Peak Batch (`c`) | Peak Output `tok/s` | Peak Total `tok/s` | Power (`W`) | Energy (`Wh / 1M out`) | `$/1M out` (`$/1M tot`) | Winner Role |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **1× A100-SXM4-80GB** (`NVFP4` Marlin W4A16) | `$0.485` spot | **Pure BF16** (`1.23M`) | `104.5` (`160 ms`) | `c=141` (`20.5`/usr) | `2,210.0` | `9,706.6` | `375 W` | `47.1 Wh` | **`$0.0610`** (`$0.0139`) | **#1 Uncached API Cost King (w/ SM80 patch!)** |
+| **1× RTX PRO 6000 96GB** (`NVFP4` SM120) | `$1.354` BR OD | **Pure BF16** (`1.59M`) | `168.3` (`84 ms`) | `c=160` (`22.7`/usr) | **`2,870.3`** | `12,607.3` | `428 W` | `41.4 Wh` | `$0.1310` (`$0.0298`) | **Brazil-First Prod Anchor (+30% > A100 + Native Vision!)** |
+| **1× RTX PRO 6000 96GB** (`NVFP4` SM120) | `$1.354` BR OD | `FP8 E4M3` (`3.18M`) | `167.6` (`72 ms`) | `c=160` (`23.6`/usr) | `2,938.9` | `12,908.4` | `430 W` | `40.6 Wh` | **`$0.1280`** (`$0.0291`) | **Beats B200 spot on `$/1M` while On-Demand in Brazil!** |
+| **1× RTX PRO 6000 96GB** (`FP8` block-128) | `$1.354` BR OD | **Pure BF16** (`1.24M`) | `159.3` (`81 ms`) | `c=128` (`23.5`/usr) | `2,477.4` | `10,881.8` | `395 W` | `44.3 Wh` | `$0.1518` | **8-bit MoE Baseline (`-13.7%` vs NVFP4, ~0% quality gain)** |
+| **1× NVIDIA B200 180GB** (`NVFP4` SM100) | `$5.005` spot | **Pure BF16** (`3.55M`) | **`330.8`** (`33 ms`) | `c=256` (`51.9`/usr) | **`10,151.6`** | `44,707.1` | `943 W` | `25.8 Wh` | `$0.1370` | **Hyperscale Density Monster (`4.6×` A100 @ `51.9`/usr!)** |
+| **1× NVIDIA B200 180GB** (`NVFP4` SM100) | `$5.005` spot | `FP8 E4M3` (`6.89M`) | `322.8` (`32 ms`) | `c=256` (`56.0`/usr) | **`10,814.2`** | **`47,499.4`** | `925 W` | **`23.8 Wh`** (`5.4` tot!) | `$0.1286` (`$0.0293`) | **All-Time Energy & Single-GPU Throughput Record** |
+| **1× NVIDIA B200 180GB** (`FP8` block-128) | `$5.005` spot | **Pure BF16** (`3.20M`) | `314.6` (`37 ms`) | `c=256` (`45.1`/usr) | `8,767.0` | `38,507.7` | `954 W` | `30.2 Wh` | `$0.1586` | **Hyperscale FP8 Reference (`-13.6%` vs NVFP4)** |
+
+### Key 2026-12-06 Architectural Findings
+- **5-Point Quantization Curve (`Q4_0 KV` → `Pure FP16 KV` → `NVFP4 + Pure BF16 KV` → `FP8 + Pure BF16 KV` → `Full Unquantized BF16 TP=2`):** 4-bit weights (`NVFP4` / `UD-IQ4_XS`) paired with **Pure `BF16`/`FP16` KV** preserve **~100% of full unquantized `BF16 TP=2` intelligence** across Realism Mark v2.0, Unfold Voice/Memory, AIME 2025 32K (`88.3%` NVFP4 vs `90.0%` BF16), GPQA-Diamond 32K (`83.3%–84.3%` vs `82.8%` BF16), and IFBench 300 (`43.3%` vs `41.3%` BF16). **`Q4_0` KV** is the only material quality degrader (`-11 pts` Realism Mark, `-3.0` to `-5.3 pp` IFBench).
+- **Pre-Compiled JIT Cold-Start Moat (`arca-alex-node`):** First-run Triton/Inductor/FlashInfer compilation consumes **`518.8 s`** (SM80), **`490 s`** (SM100), and **`476 s`** (SM120). Baking the `13 MB` SM80 + `31–90 MB` SM120 caches into `arca-alex-node` cuts warm boot to **`~44–100 s`** (`5–10×` faster!).
+
+### Key 2026-12-07 Overnight Findings (DFlash2, Prefix-Cache Hygiene & Continuous Context Sweet Spot)
+- **SGLang 1.0 + `RadixArk/Qwen4-35B-A3B-Dflash2` Crossover on `1× RTX PRO 6000 96GB` (Pure BF16 KV, `1.20M` tokens, Radix Cache ON!):**
+  - Works 100% WITH Unified RadixAttention enabled (`12,544/12,602 = 99.5%` cache hit, warm TTFT `114.6 ms` vs `536.6 ms` baseline).
+  - **Crossover rule:** DFlash2 wins **`c=1..16`** (`c=1`: **`332.3` vs `180.3 tok/s` = `1.84×`**, peaks `406.4 tok/s`, **`-48.4%` Wh/1M**; `c=4`: **`217.0` vs `147.4 tok/s`**, `-31.8%` Wh/1M; `c=8`: `995.7` vs `894.7` agg; `c=16`: `116.4` vs `101.6`/stream); plain SGLang NVFP4 wins **`c>=32`** (`2,390.4` vs `2,100.7` agg, `28.1` vs `32.6 Wh/1M`). *(Note: DFlash2 HF card currently lacks explicit `license:` metadata — verify before commercial production.)*
+- **Token-5 Effort Cache Wipeout & Immutable-Prefix Fix (Live Verified):** Switching `reasoning_effort` in Qwen4's stock `chat_template.jinja` invalidates token ~5 (`99.7% → 0.0%` Radix hit). Pinning an immutable header $H_0$ (`effort=high` + sorted tool superset) and moving effort/role directives to the turn tail preserves **`97.7%–99.2%` Radix cache hit** across `off/low/high/xhigh`.
+- **Context-Window Sweet Spot (`131K–256K` vs `1M`) + Zero-Truncated-Thinking Invariant:**
+  - Empirical coding-agent telemetry (LangWatch, `287K` API calls / `873` compactions) shows context cost scales as **`C^2.55` (`R²=0.994`, `~6×` per doubling even at `95%` prompt caching)**, while `200K` captures **`94%`** of all repeat file touches (median `7,430` tokens back). Rather than wasting `20 GiB` BF16 KV on `1M`-context single sessions, pair a **`131K–256K` serving window** with **Verbatim-Tail Continuous Compaction (`30K–60K` preserved verbatim tail + `memory.decide 24/24`)** to eliminate the `2.37×` post-compaction fog (`41.9%` vs `17.7%` user corrections) and multiply concurrent sessions per GPU by `4×–8×`.
+  - **Zero-Truncated-Thinking Rule:** Never run `enable_thinking=true` under tight `max_tokens` without a sampler-enforced graceful `</think>\n` closure at `75–85%` budget (`IFBench` `low/2048` dropped `104/300` prompts to empty replies — pure `Wh` waste!).
+- **PT-BR Multi-STT Shootout (`1× PRO 6000`):** Full 4-engine + consolidator benchmark in [`models/stt-ptbr-multistt/BENCHMARKS.md`](../stt-ptbr-multistt/BENCHMARKS.md) (`Parakeet-TDT-0.6B-v3` `56.8 ms` / `0.81%` PT G.711 ITN-WER, `GigaAM-Multilingual-v2` `154.2 ms` / `0.60%` PT G.711 ITN-WER, 4-Way Constrained Consolidator **`0.00%` PT-BR ITN-WER** on 8 kHz G.711!).
+
+---
+
+## Executive Leaderboard — Best Measured Recipe per GPU Configuration (7.3K Coding Suite)
 
 > **Reading the `$/1M` column honestly:** saturated output `$/1M` (`rent_usd_per_hr / (agg_e2e_tps × 3600 / 1e6)`) represents **100% continuous batch utilization**. Interactive solo coding or sporadic agent traffic sees higher effective cost due to idle time and prefill; use [`gpu-economics.json`](../../gpu-economics.json) with full prefill/cache-miss/idle modeling for rent-vs-buy and payback calculations.
 
@@ -54,7 +84,8 @@ In this catalog, **Open Tokens** refers strictly to tokens produced by open-weig
 
 ## Per-GPU Detailed Benchmark Receipts
 
-- [`rtx-pro-6000-maxq-96gb/BENCHMARKS.md`](gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) — `5,306.7 tok/s` SGLang NVFP4 (`c=128`, `$0.064/1M`, `14.5 Wh/1M`) + Strata `w24` + `tqLLM`
+- [`rtx-pro-6000-maxq-96gb/BENCHMARKS.md`](gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) — `5,306.7 tok/s` SGLang NVFP4 (`c=128`, `$0.064/1M`, `14.5 Wh/1M`) + DFlash2 crossover + 5-Domain Specialist Ceiling & Power-Trio (`91.2%` compound)
+- [`decision-routers/BENCHMARKS.md`](../decision-routers/BENCHMARKS.md) — 9-Model Commercial Apache-2.0 Decision Model Head-to-Head (`karpo-31B` `98.3%`, `adjudex-4b-v7` `95.0%/96.7%` @ `28.2 ms`, `d3.1-nano` `95.0%` in `4.4 GiB`)
 - [`rtx-pro-5000-48gb/BENCHMARKS.md`](gpus/rtx-pro-5000-48gb/BENCHMARKS.md) — `2,245.3 tok/s` SGLang NVFP4 (`c=32`, `$0.075/1M`, `34.2 Wh/1M`) + Strata `w24` + `tqLLM`
 - [`rtx-5090-32gb/BENCHMARKS.md`](gpus/rtx-5090-32gb/BENCHMARKS.md) — `567.5 tok/s` JSON / `391.3 tok/s` Code Strata `c=1` + `1,241.4 tok/s` SGLang NVFP4 (`c=64`) + `tqLLM`
 - [`rtx-5070-ti-16gb-x2/BENCHMARKS.md`](gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) — `564.4 tok/s` Strata `6×131K` Swarm (`$0.179/1M`) vs `493.4 tok/s` SGLang `TP=2` NVFP4
