@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "section_id": "alex-bench-ptbr-v1",
   "title": "Alex-Bench PT-BR — Dedicated Brazilian Portuguese Open Intelligence Benchmark",
-  "updated_at_utc": "2026-12-08T00:15:00Z",
+  "updated_at_utc": "2026-12-08T01:18:00Z",
   "status": "live_partial_verified",
   "global_composite_policy": {
     "zero_ptbr_bias_in_global_score": true,
@@ -39,8 +39,9 @@
       "attribution": "Brazilian Bar Association public exams / Maritaca AI evaluation suite",
       "source_url": "https://huggingface.co/datasets/eduagarcia/oab_exams",
       "metric": "exact_match_accuracy_pct",
-      "status": "planned_clean_eval",
-      "latest_measured_score": null
+      "status": "live_verified",
+      "latest_measured_score": 58.5,
+      "receipt_note": "Clean Power-Trio v2 (model: alex, 5-class adjudex) 117/200 = 58.5% (APPROVED >=50% Bar cutoff, 0 errors, 0/200 misroutes); GLM-5.3-Flash 320.8B MIT 129/200 = 64.5% (inference-recipes@763dc28)."
     },
     {
       "id": "revalida",
@@ -58,9 +59,10 @@
       "domain": "Brazilian Portuguese NLI and semantic textual similarity",
       "attribution": "NILC / USP (Real et al., PROPOR 2020)",
       "source_url": "https://huggingface.co/datasets/nilc-nlp/assin2",
-      "metric": "macro_f1_and_pearson",
-      "status": "planned_clean_eval",
-      "latest_measured_score": null
+      "metric": "entailment_accuracy_and_macro_f1_pct",
+      "status": "live_verified",
+      "latest_measured_score": 96.5,
+      "receipt_note": "Clean Power-Trio v2 (model: alex, 5-class adjudex) 193/200 = 96.5% (macro-F1 96.5%, 0 trunc, 0 errors, exact tie with 4-GPU 320.8B GLM-5.3-Flash 96.5% at 17.3x less energy); Flint-v1.1-NVFP4 172/200 = 86.0% (inference-recipes@763dc28)."
     },
     {
       "id": "poeta",

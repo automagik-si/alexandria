@@ -221,13 +221,17 @@ class DataDrivenFinalAnswerSlopTests(unittest.TestCase):
         for req in ("enem", "bluex", "oab", "revalida", "assin2", "poeta", "unfold_voice_ptbr", "ptbr_final_answer_unslop_brwac"):
             self.assertIn(req, ids)
         # Honesty rule: unmeasured Brazilian academic exams must stay strictly null until run
-        for planned in ("oab", "revalida", "assin2", "poeta"):
+        for planned in ("revalida", "poeta"):
             self.assertEqual(ids[planned]["status"], "planned_clean_eval")
             self.assertIsNone(ids[planned]["latest_measured_score"])
         self.assertEqual(ids["enem"]["status"], "live_verified")
         self.assertAlmostEqual(ids["enem"]["latest_measured_score"], 94.5)
         self.assertEqual(ids["bluex"]["status"], "live_verified")
         self.assertAlmostEqual(ids["bluex"]["latest_measured_score"], 91.0)
+        self.assertEqual(ids["oab"]["status"], "live_verified")
+        self.assertAlmostEqual(ids["oab"]["latest_measured_score"], 58.5)
+        self.assertEqual(ids["assin2"]["status"], "live_verified")
+        self.assertAlmostEqual(ids["assin2"]["latest_measured_score"], 96.5)
         self.assertEqual(ids["unfold_voice_ptbr"]["status"], "live_verified")
 
 

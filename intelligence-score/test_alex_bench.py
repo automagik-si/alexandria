@@ -145,21 +145,26 @@ class AlexBenchTests(unittest.TestCase):
         evo = doc.get("alex_evolution")
         self.assertIsInstance(evo, dict)
         self.assertEqual(evo["product_model"], "alex")
-        self.assertGreaterEqual(len(evo["milestones"]), 4)
+        self.assertGreaterEqual(len(evo["milestones"]), 5)
         latest = evo["milestones"][-1]
-        self.assertEqual(latest["id"], "U3")
+        self.assertEqual(latest["id"], "U4")
         self.assertAlmostEqual(latest["open_mirror_mean_3suite_pct"], 84.12)
         self.assertAlmostEqual(latest["aime_2025_pct"], 96.67)
         self.assertAlmostEqual(latest["gpqa_diamond_pct"], 86.36)
         self.assertAlmostEqual(latest["ifbench_300_strict_pct"], 69.33)
+        self.assertAlmostEqual(latest["ptbr_4exam_mean_pct"], 85.12)
         self.assertAlmostEqual(latest["ptbr_enem_200_pct"], 94.5)
         self.assertAlmostEqual(latest["ptbr_bluex_200_pct"], 91.0)
+        self.assertAlmostEqual(latest["ptbr_oab_200_pct"], 58.5)
+        self.assertAlmostEqual(latest["ptbr_assin2_200_pct"], 96.5)
         self.assertAlmostEqual(latest["aa_v5_0_2_score"], 24.75)
         self.assertEqual(latest["wh_per_1m_out"], evo["milestones"][0]["wh_per_1m_out"])
-        self.assertGreaterEqual(len(evo["alex_rankings"]), 7)
+        self.assertGreaterEqual(len(evo["alex_rankings"]), 9)
         suite_ids = {s["suite_id"] for s in evo["alex_rankings"]}
         self.assertIn("gpqa_diamond_198", suite_ids)
         self.assertIn("bluex_ptbr", suite_ids)
+        self.assertIn("oab_ptbr", suite_ids)
+        self.assertIn("assin2_ptbr", suite_ids)
         self.assertNotIn("aa_v502_self_eval", evo)
 
         self_eval = doc.get("aa_v502_self_eval")
@@ -189,6 +194,12 @@ class AlexBenchTests(unittest.TestCase):
         bluex = next(d for d in ptbr["datasets"] if d["id"] == "bluex")
         self.assertEqual(bluex["status"], "live_verified")
         self.assertAlmostEqual(bluex["latest_measured_score"], 91.0)
+        oab = next(d for d in ptbr["datasets"] if d["id"] == "oab")
+        self.assertEqual(oab["status"], "live_verified")
+        self.assertAlmostEqual(oab["latest_measured_score"], 58.5)
+        assin2 = next(d for d in ptbr["datasets"] if d["id"] == "assin2")
+        self.assertEqual(assin2["status"], "live_verified")
+        self.assertAlmostEqual(assin2["latest_measured_score"], 96.5)
 
 
 if __name__ == "__main__":
