@@ -223,8 +223,14 @@ class AlexBenchTests(unittest.TestCase):
         self.assertTrue(any(m.get("is_vanilla_base") for m in aa_vis["aa_models_landscape"]))
         h2h_intel = aa_vis["head_to_head_3up"]["intelligence_open_mirror"]["entries"]
         vanilla_h2h = next(e for e in h2h_intel if e["group"] == "vanilla")
-        self.assertAlmostEqual(vanilla_h2h["value"], 71.7)
-        self.assertIn("3-suite", vanilla_h2h["detail"])
+        self.assertAlmostEqual(vanilla_h2h["value"], 74.9)
+        self.assertIn("GPQA 86.4%", vanilla_h2h["detail"])
+        k2 = next(m for m in aa_vis["aa_models_landscape"] if m["id"] == "k2-horizon-375b-a23b")
+        self.assertIsNone(k2["blended_usd_per_1m"])
+        self.assertIsNone(k2["cost_per_task_usd"])
+        self.assertIsNone(k2["cost_breakdown_usd"])
+        self.assertIn("at-cost launch floor", aa_vis["head_to_head_3up"]["cost_usd_per_1m"]["subtitle"])
+        self.assertIsNotNone(doc["pillars"]["unfold_bench"]["upstream_summary"]["bench_version"])
         self.assertEqual(len(aa_vis["coding_agents_harnesses"]["harnesses"]), 14)
         self.assertIsNone(aa_vis["coding_agents_harnesses"]["alex_harness_status"]["index_score"])
         for suite_key in ("ifbench", "gpqa_diamond", "aime_2025"):

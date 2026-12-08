@@ -30,9 +30,9 @@
         },
         {
           "label": "Vanilla Qwen4",
-          "value": 71.7,
+          "value": 74.9,
           "group": "vanilla",
-          "detail": "Same-quant NVFP4 3-suite mean (AIME 88.3% \u00b7 GPQA 83.3% \u00b7 IFBench 43.3%)"
+          "detail": "AIME 93.3% \u00b7 GPQA 86.4% (198/198 base) \u00b7 IFBench 45.0% FP8"
         },
         {
           "label": "GLM-5.3 320B",
@@ -88,7 +88,7 @@
     },
     "cost_usd_per_1m": {
       "title": "Blended Price / 1M",
-      "subtitle": "3:1 input:output USD per 1M tokens \u00b7 Lower is better",
+      "subtitle": "Alexandria at-cost launch floor vs external retail API blended 3:1 USD/1M \u00b7 Lower is better",
       "unit": "$",
       "higher_is_better": false,
       "entries": [
@@ -851,14 +851,8 @@
       "aa_v502": 17.79,
       "blended_usd_per_1m": null,
       "energy_wh_per_1m": null,
-      "cost_per_task_usd": 0.0,
-      "cost_breakdown_usd": {
-        "answer": 0.0,
-        "reasoning": 0.0,
-        "cache_write": 0.0,
-        "cache_read": 0.0,
-        "input": 0.0
-      },
+      "cost_per_task_usd": null,
+      "cost_breakdown_usd": null,
       "time_per_task_min": 3.9,
       "output_tokens_k": {
         "total": 64.1,

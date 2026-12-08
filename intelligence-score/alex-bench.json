@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-08T02:59:51.125338+00:00",
+  "updated_at_utc": "2026-12-08T03:02:54.774977+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -919,9 +919,9 @@
           },
           {
             "label": "Vanilla Qwen4",
-            "value": 71.7,
+            "value": 74.9,
             "group": "vanilla",
-            "detail": "Same-quant NVFP4 3-suite mean (AIME 88.3% · GPQA 83.3% · IFBench 43.3%)"
+            "detail": "AIME 93.3% · GPQA 86.4% (198/198 base) · IFBench 45.0% FP8"
           },
           {
             "label": "GLM-5.3 320B",
@@ -977,7 +977,7 @@
       },
       "cost_usd_per_1m": {
         "title": "Blended Price / 1M",
-        "subtitle": "3:1 input:output USD per 1M tokens · Lower is better",
+        "subtitle": "Alexandria at-cost launch floor vs external retail API blended 3:1 USD/1M · Lower is better",
         "unit": "$",
         "higher_is_better": false,
         "entries": [
@@ -1740,14 +1740,8 @@
         "aa_v502": 17.79,
         "blended_usd_per_1m": null,
         "energy_wh_per_1m": null,
-        "cost_per_task_usd": 0.0,
-        "cost_breakdown_usd": {
-          "answer": 0.0,
-          "reasoning": 0.0,
-          "cache_write": 0.0,
-          "cache_read": 0.0,
-          "input": 0.0
-        },
+        "cost_per_task_usd": null,
+        "cost_breakdown_usd": null,
         "time_per_task_min": 3.9,
         "output_tokens_k": {
           "total": 64.1,
@@ -2587,14 +2581,68 @@
       "what_it_measures": "Open personal-agent skills: memory decisions (24 dev tasks), bilingual EN + PT-BR voice expression (160 cases), reflection routing, and PT-BR emotional speech perception (emoUERJ).",
       "upstream_summary": {
         "status": "live_verified",
-        "bench_version": null,
-        "progress_index_pct": null,
-        "skills_total": null,
-        "memory_decide_runs_total": 0,
-        "memory_decide_passing_local": [],
-        "voice_expression_cases": 0,
-        "voice_expression_top_local": null,
-        "voice_expression_top_cloud": null
+        "built_utc": "2026-10-26T02:25:07Z",
+        "bench_version": "v0.1.3",
+        "progress_index_pct": 23.7,
+        "held_out_pct": 0.0,
+        "skills_total": 19,
+        "memory_decide_runs_total": 77,
+        "memory_decide_passing_local": [
+          {
+            "model": "Granite 4.1 3B",
+            "quant": "Q4_K_M",
+            "license": "Apache-2.0",
+            "decisions_ok": 24,
+            "of": 24,
+            "p95_ms": 237.8
+          },
+          {
+            "model": "Granite 4.1 3B",
+            "quant": "Q4_K_M",
+            "license": "Apache-2.0",
+            "decisions_ok": 24,
+            "of": 24,
+            "p95_ms": 263.0
+          },
+          {
+            "model": "MemOperator 1.7B",
+            "quant": "Q8_0",
+            "license": "Apache-2.0",
+            "decisions_ok": 23,
+            "of": 24,
+            "p95_ms": 184.3
+          },
+          {
+            "model": "MemOperator 1.7B",
+            "quant": "Q8_0",
+            "license": "Apache-2.0",
+            "decisions_ok": 23,
+            "of": 24,
+            "p95_ms": 233.1
+          },
+          {
+            "model": "Granite 4.0 H 1B (hybrid)",
+            "quant": "Q8_0",
+            "license": "Apache-2.0",
+            "decisions_ok": 23,
+            "of": 24,
+            "p95_ms": 236.8
+          }
+        ],
+        "voice_expression_cases": 160,
+        "voice_expression_cases_note": "tasks/voice-expression/cases.jsonl (160 dev cases: 83 en, 77 pt)",
+        "voice_expression_top_local": {
+          "model": "Granite 4.2 8B, thinking off",
+          "expression_score": 64.4,
+          "say_acc": 56.2,
+          "latency_p50_ms": 2362
+        },
+        "voice_expression_top_cloud": {
+          "model": "Celeris 1 Magnus",
+          "expression_score": 93.9,
+          "say_acc": 95.6,
+          "latency_p50_ms": 1444
+        }
       }
     },
     "artificial_analysis": {
