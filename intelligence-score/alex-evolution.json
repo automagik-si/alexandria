@@ -161,7 +161,7 @@
       "batched_nvfp4_floor_wh_per_1m": 14.45,
       "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M; 17.3x greener than 4-GPU 320.8B GLM-5.3, 25.8x greener than 4-GPU Inkling-2-Small)",
       "blended_usd_per_1m": 0.0291,
-      "highlight": "Full 4/4 PT-BR 800 locked (85.1% mean, 0/800 misroutes: OAB 58.5% APPROVED, ASSIN 2 96.5% tie vs 320.8B GLM-5.3) + Realism 5/5 (40.84 @ 117 fps) + 4-0 sweep vs 320.8B GLM-5.3 (+14.9 pp mean @ 17.3x less Wh/1M)"
+      "highlight": "Full 4/4 PT-BR 800 locked (85.1% mean, 0/800 misroutes: OAB 58.5% APPROVED, ASSIN 2 96.5% tie vs 320.8B GLM-5.3) + Realism 5/5 (40.84 @ 117 fps) + 4-0 sweep vs 320.8B GLM-5.3 (+14.9 pp 3-suite Open Mirror mean & +25.1 pts clarity @ 17.3x less Wh/1M)"
     }
   ],
   "next_waves": [

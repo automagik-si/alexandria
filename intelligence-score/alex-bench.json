@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "name": "Alex-Bench",
-  "updated_at_utc": "2026-12-08T01:21:09.728145+00:00",
+  "updated_at_utc": "2026-12-08T01:30:05.509775+00:00",
   "canonical_repo": "https://github.com/automagik-si/alexandria",
   "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
   "reference_gpu_default": "rtx-5090-32gb",
@@ -127,7 +127,7 @@
         "domain": "Brazilian Portuguese NLI and semantic textual similarity",
         "attribution": "NILC / USP (Real et al., PROPOR 2020)",
         "source_url": "https://huggingface.co/datasets/nilc-nlp/assin2",
-        "metric": "macro_f1_and_pearson",
+        "metric": "entailment_accuracy_and_macro_f1_pct",
         "status": "live_verified",
         "latest_measured_score": 96.5,
         "receipt_note": "Clean Power-Trio v2 (model: alex, 5-class adjudex) 193/200 = 96.5% (macro-F1 96.5%, 0 trunc, 0 errors, exact tie with 4-GPU 320.8B GLM-5.3-Flash 96.5% at 17.3x less energy); Flint-v1.1-NVFP4 172/200 = 86.0% (inference-recipes@763dc28)."
@@ -330,7 +330,7 @@
         "batched_nvfp4_floor_wh_per_1m": 14.45,
         "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M; 17.3x greener than 4-GPU 320.8B GLM-5.3, 25.8x greener than 4-GPU Inkling-2-Small)",
         "blended_usd_per_1m": 0.0291,
-        "highlight": "Full 4/4 PT-BR 800 locked (85.1% mean, 0/800 misroutes: OAB 58.5% APPROVED, ASSIN 2 96.5% tie vs 320.8B GLM-5.3) + Realism 5/5 (40.84 @ 117 fps) + 4-0 sweep vs 320.8B GLM-5.3 (+14.9 pp mean @ 17.3x less Wh/1M)"
+        "highlight": "Full 4/4 PT-BR 800 locked (85.1% mean, 0/800 misroutes: OAB 58.5% APPROVED, ASSIN 2 96.5% tie vs 320.8B GLM-5.3) + Realism 5/5 (40.84 @ 117 fps) + 4-0 sweep vs 320.8B GLM-5.3 (+14.9 pp 3-suite Open Mirror mean & +25.1 pts clarity @ 17.3x less Wh/1M)"
       }
     ],
     "next_waves": [
