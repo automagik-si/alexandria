@@ -225,9 +225,9 @@ class DataDrivenFinalAnswerSlopTests(unittest.TestCase):
             self.assertEqual(ids[planned]["status"], "planned_clean_eval")
             self.assertIsNone(ids[planned]["latest_measured_score"])
         self.assertEqual(ids["enem"]["status"], "live_verified")
-        self.assertAlmostEqual(ids["enem"]["latest_measured_score"], 86.0)
+        self.assertAlmostEqual(ids["enem"]["latest_measured_score"], 94.5)
         self.assertEqual(ids["bluex"]["status"], "live_verified")
-        self.assertAlmostEqual(ids["bluex"]["latest_measured_score"], 83.0)
+        self.assertAlmostEqual(ids["bluex"]["latest_measured_score"], 91.0)
         self.assertEqual(ids["unfold_voice_ptbr"]["status"], "live_verified")
 
 
