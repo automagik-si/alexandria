@@ -18,10 +18,19 @@ import publish_alexandria_metrics as pub  # noqa: E402
 
 
 class PublishAlexandriaMetricsTests(unittest.TestCase):
-    def test_all_four_canonical_feeds_pass_dry_run_under_512kib(self) -> None:
+    def test_all_eight_canonical_feeds_pass_dry_run_under_512kib(self) -> None:
         self.assertEqual(
             set(pub.FEED_FILES.keys()),
-            {"model-cards", "alex-bench", "engine-quality-ranking", "open"},
+            {
+                "model-cards",
+                "alex-bench",
+                "engine-quality-ranking",
+                "open",
+                "recipes",
+                "gpu-economics",
+                "decision-routers",
+                "power-trio-bench",
+            },
         )
         for fname, path in pub.FEED_FILES.items():
             self.assertTrue(path.is_file(), f"Missing feed file for {fname}: {path}")

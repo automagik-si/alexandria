@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 51,
-  "bundle_sha256": "14efe12d68e75059ea1d3de518f76a895ae862f12799ca71ac29138b3731e595",
+  "bundle_sha256": "aee6c22790d15f4db5fe6a68c720d4b5647a9f3cda91d69bc50043d2b1c9fd8c",
   "files": [
     {
       "path": "LICENSE",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "3d522a227c124463ec2e0a561b88af81daeb0b356b78cf8f7918edd3c82b857b",
-      "bytes": 30253
+      "sha256": "39ee5d3d4a8fa503445dad7d60431758b8dd5437fe33623a7682dc660744bb74",
+      "bytes": 30517
     },
     {
       "path": "alex-catalog.json",
@@ -94,8 +94,8 @@
     },
     {
       "path": "gpu-economics.json",
-      "sha256": "0adee767d1a8e76f98493d0f3d9cba19173fcd77115da5b596bb03d62753922c",
-      "bytes": 21543
+      "sha256": "7506e9a54dd2a20d623a25a7f2eac0137dfedcc93b9447a29d351dcbf48c04fe",
+      "bytes": 28781
     },
     {
       "path": "intelligence-score/README.md",
@@ -154,8 +154,8 @@
     },
     {
       "path": "jerry-pools.json",
-      "sha256": "5362ec432d185be8b2d9c177dda58af248660cd819754e16840de283fdf097eb",
-      "bytes": 24211
+      "sha256": "477daafdb58519a1685006307e37c93285762788ebea4ffe97e3fa31059697eb",
+      "bytes": 29287
     },
     {
       "path": "llms.txt",
@@ -164,8 +164,8 @@
     },
     {
       "path": "recipes.json",
-      "sha256": "b68f94e2076f6df060677fdba676043996c2d2b36f500f988d69b2c7e586c8ee",
-      "bytes": 70485
+      "sha256": "59a0e896e544aafcc4827036b119e381fd394e6728eff95acc1366149805a09c",
+      "bytes": 70320
     },
     {
       "path": "runtime/alex-agent/alex-agent-spec.json",
@@ -254,12 +254,12 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "98017906bea88e4b93ea5b0caf5f664f9a7109fd4b8cdf1c07343c0955e3ba62",
+      "sha256": "95ae21382d7038a2c380b43a228f45cdaca57d79c36f1637570fae12babee7c7",
       "bytes": 108075
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "5c397cc34c33164bfbe0a91212e3d236936a952646a47ca4ec54342c9b8a6120",
+      "sha256": "5dbcb051515a59118172489533c7b8cfa8fee35ca10cd86360541dc41ff7ed0a",
       "bytes": 19426
     }
   ]
