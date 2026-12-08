@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
-  "updated_at_utc": "2026-12-08T01:18:00Z",
-  "source_receipt_commit": "namastex888/inference-recipes@763dc28",
+  "updated_at_utc": "2026-12-08T02:13:00Z",
+  "source_receipt_commit": "namastex888/inference-recipes@9bccc46",
   "product_model": "alex",
   "thesis": "Grow Open Intelligence by combining and distributing specialized open-weight models, not betting everything on one model.",
   "milestones": [
@@ -162,14 +162,51 @@
       "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M; 17.3x greener than 4-GPU 320.8B GLM-5.3, 25.8x greener than 4-GPU Inkling-2-Small)",
       "blended_usd_per_1m": 0.0291,
       "highlight": "Full 4/4 PT-BR 800 locked (85.1% mean, 0/800 misroutes: OAB 58.5% APPROVED, ASSIN 2 96.5% tie vs 320.8B GLM-5.3) + Realism 5/5 (40.84 @ 117 fps) + 4-0 sweep vs 320.8B GLM-5.3 (+14.9 pp 3-suite Open Mirror mean & +25.1 pts clarity @ 17.3x less Wh/1M)"
+    },
+    {
+      "id": "U5",
+      "short_label": "U5 · IFBench v2",
+      "date": "2026-12-08",
+      "status": "live_verified",
+      "architecture": "Distributed mesh v2: Base Qwen4 + Flint-v1.1 (unlimited) + 5-class Adjudex-4B + isolated Voice",
+      "experts_count": 3,
+      "open_mirror_mean_2suite_pct": 87.17,
+      "open_mirror_mean_3suite_pct": 86.9,
+      "aime_2025_pct": 96.67,
+      "aime_2025_solved": "29/30 (100% non-truncated, 0 misroutes)",
+      "gpqa_diamond_pct": 86.36,
+      "gpqa_diamond_solved": "171/198 (91.9% non-truncated, 0/198 misroutes, +5.05 pp vs 320.8B GLM-5.3)",
+      "ifbench_300_strict_pct": 77.67,
+      "ifbench_300_loose_pct": 79.67,
+      "ptbr_4exam_mean_pct": 85.12,
+      "ptbr_enem_200_pct": 94.5,
+      "ptbr_bluex_200_pct": 91.0,
+      "ptbr_oab_200_pct": 58.5,
+      "ptbr_assin2_200_pct": 96.5,
+      "unfold_voice_score": 90.3,
+      "unfold_memory_pct": 100.0,
+      "unslop_clarity_pct": 88.7,
+      "slop_v2_score": 11.29,
+      "ifbench_slop_v2_score": 6.62,
+      "ifbench_clarity_pct": 93.38,
+      "aa_v5_0_2_score": 24.75,
+      "aa_v5_0_2_measured_public_weight_pct": 15.0,
+      "aa_verification_status": "self_evaluated_unverified",
+      "realism_mark_v2_5of5_mean": 40.84,
+      "realism_mark_v2_5of5_fps": 117.1,
+      "wh_per_1m_out": 34.2,
+      "batched_nvfp4_floor_wh_per_1m": 14.45,
+      "wh_serving_note": "Matched c=16..32 Pure BF16 KV reasoning pool (34.2 Wh/1M; $0 extra / 0 extra Wh/1M for v2 unlimited IFBench climb)",
+      "blended_usd_per_1m": 0.0291,
+      "highlight": "Power-Trio v2 IFBench 300 jumped 69.3% -> 77.7% (+8.3 pp vs v1, +32.7 pp vs best solo, +28.0 pp vs 320.8B GLM-5.3, Clarity 93.4 at $0 extra) -> 86.9% 3-suite Open AA-Mirror Mean & 87.2% 2-suite climb (+18.0 pp vs U0)"
     }
   ],
   "next_waves": [
     {
-      "id": "U5",
-      "short_label": "U5 · + IFBench v2 & TB4",
+      "id": "U6",
+      "short_label": "U6 · + Inkling-2 & TB4",
       "status": "in_progress",
-      "detail": "Power-Trio v2 IFBench 300 (unlimited Pool B at 230/300), Inkling-2-Small (Apache-2.0, AA 30.68, 882.7 Wh/1M), and 66-task Terminal-Bench 4.1 (10% AA v5.0.2) running now."
+      "detail": "Inkling-2-Small (Apache-2.0, AA 30.68, 882.7 Wh/1M) Open AA-Mirror & PT-BR shootout + 66-task Terminal-Bench 4.1 (10% AA v5.0.2) running now."
     }
   ],
   "alex_rankings": [
@@ -186,15 +223,22 @@
           "name": "Flint-v1.1-NVFP4 (Solo Unlimited)",
           "tag": "Solo Tool Expert",
           "score": 80.67,
-          "detail": "80.67% strict / 81.33% loose · Slop v2 0.02 (Clarity 99.98) · Power-Trio v2 IFBench running",
+          "detail": "80.67% strict / 81.33% loose · Slop v2 0.02 (Clarity 99.98) · Pool B specialist",
           "kind": "expert"
         },
         {
-          "name": "model: alex (Power-Trio v1)",
+          "name": "model: alex (Power-Trio v2)",
           "tag": "Distributed · Live",
-          "score": 69.33,
-          "detail": "+19.7 pp vs 320.8B GLM-5.3 · +24.3 pp vs best solo · v2 unlimited running",
+          "score": 77.67,
+          "detail": "+8.3 pp vs v1 · +32.7 pp vs best solo · +28.0 pp vs 320.8B GLM-5.3 · Clarity 93.4",
           "kind": "alex"
+        },
+        {
+          "name": "model: alex (Power-Trio v1)",
+          "tag": "Previous v1",
+          "score": 69.33,
+          "detail": "4-class router + 2560 thinking cap baseline · Slop v2 5.4",
+          "kind": "solo"
         },
         {
           "name": "GLM-5.3-Flash 320.8B (MIT)",
@@ -456,10 +500,17 @@
           "kind": "expert"
         },
         {
-          "name": "model: alex (Power-Trio · IFBench)",
-          "tag": "Distributed · Live",
+          "name": "model: alex (Power-Trio v1 · IFBench)",
+          "tag": "Previous v1",
           "score": 94.57,
           "detail": "Slop v2 = 5.43",
+          "kind": "solo"
+        },
+        {
+          "name": "model: alex (Power-Trio v2 · IFBench)",
+          "tag": "Distributed · Live",
+          "score": 93.38,
+          "detail": "Slop v2 = 6.62 · 86.8% zero-em-dash responses · +23.9 pts vs 320.8B GLM-5.3",
           "kind": "alex"
         },
         {
