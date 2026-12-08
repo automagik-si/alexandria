@@ -682,7 +682,49 @@
         }
       },
       "bench": null
-    },
+    }
+  ],
+  "tts_entries": [
+    {
+      "recipe_id": "fishaudio-drama-3/rtx-5090-32gb/sglang-omni-int4-streaming",
+      "gpu": "rtx-5090-32gb",
+      "model": "fishaudio/drama-3-int4",
+      "license_scope": "product-assistant-voice",
+      "engine": "SGLang-Omni",
+      "engine_version": "v0.2.0 (hongccc/sglang-omni:dev, torch 2.14.1+cu130, CUDA 13.0 SM120)",
+      "weights_quant": "Hybrid W4A16 GPTQ-Marlin routed experts/attn + BF16 shared expert & audio decoder",
+      "kv_quant": "bf16",
+      "fit": {
+        "parallel_slots": 16,
+        "kv_tokens_bf16": 50606,
+        "peak_vram_mib": 29913,
+        "total_vram_mib": 32607,
+        "sample_rate_hz": 44100
+      },
+      "measured": {
+        "measured_at": "2026-12-06",
+        "c1_plain_ttfa_p50_ms": 40.7,
+        "c1_plain_ttfa_p95_ms": 41.6,
+        "c1_plain_rtf_mean": 0.119,
+        "c1_cloned_ttfa_p50_ms": 52.1,
+        "c4_cloned_ttfa_p50_ms": 64.5,
+        "c8_plain_ttfa_p50_ms": 71,
+        "c16_plain_ttfa_p50_ms": 228.8,
+        "c16_plain_rtf_mean": 0.267,
+        "c16_aggregate_x_realtime": 50.37,
+        "barge_in_cancel_p50_ms": 0.13,
+        "barge_in_cancel_p95_ms": 0.19,
+        "wh_per_1000_audio_s_c16": 1.855,
+        "wh_per_speech_hr_c16": 6.68,
+        "avg_watts_c16": 336,
+        "peak_watts_c16": 368,
+        "usd_per_speech_hr_br_5090_at_0_7611": 0.0151,
+        "usd_per_speech_hr_us_5090_at_0_59": 0.0117,
+        "receipt_url": "https://github.com/automagik-si/alexandria/blob/dev/models/fishaudio-drama3/gpus/rtx-5090-32gb/BENCHMARKS.md"
+      }
+    }
+  ],
+  "roofline_entries": [
     {
       "recipe_id": "qwen4-35b-a3b/a100-sxm4-80gb/sglang-sm80-nvfp4-bf16kv",
       "gpu": "a100-sxm4-80gb",
@@ -933,46 +975,6 @@
         "usd_per_1m_output_peak": 0.1586
       },
       "bench": null
-    }
-  ],
-  "tts_entries": [
-    {
-      "recipe_id": "fishaudio-drama-3/rtx-5090-32gb/sglang-omni-int4-streaming",
-      "gpu": "rtx-5090-32gb",
-      "model": "fishaudio/drama-3-int4",
-      "license_scope": "product-assistant-voice",
-      "engine": "SGLang-Omni",
-      "engine_version": "v0.2.0 (hongccc/sglang-omni:dev, torch 2.14.1+cu130, CUDA 13.0 SM120)",
-      "weights_quant": "Hybrid W4A16 GPTQ-Marlin routed experts/attn + BF16 shared expert & audio decoder",
-      "kv_quant": "bf16",
-      "fit": {
-        "parallel_slots": 16,
-        "kv_tokens_bf16": 50606,
-        "peak_vram_mib": 29913,
-        "total_vram_mib": 32607,
-        "sample_rate_hz": 44100
-      },
-      "measured": {
-        "measured_at": "2026-12-06",
-        "c1_plain_ttfa_p50_ms": 40.7,
-        "c1_plain_ttfa_p95_ms": 41.6,
-        "c1_plain_rtf_mean": 0.119,
-        "c1_cloned_ttfa_p50_ms": 52.1,
-        "c4_cloned_ttfa_p50_ms": 64.5,
-        "c8_plain_ttfa_p50_ms": 71,
-        "c16_plain_ttfa_p50_ms": 228.8,
-        "c16_plain_rtf_mean": 0.267,
-        "c16_aggregate_x_realtime": 50.37,
-        "barge_in_cancel_p50_ms": 0.13,
-        "barge_in_cancel_p95_ms": 0.19,
-        "wh_per_1000_audio_s_c16": 1.855,
-        "wh_per_speech_hr_c16": 6.68,
-        "avg_watts_c16": 336,
-        "peak_watts_c16": 368,
-        "usd_per_speech_hr_br_5090_at_0_7611": 0.0151,
-        "usd_per_speech_hr_us_5090_at_0_59": 0.0117,
-        "receipt_url": "https://github.com/automagik-si/alexandria/blob/dev/models/fishaudio-drama3/gpus/rtx-5090-32gb/BENCHMARKS.md"
-      }
     }
   ]
 }

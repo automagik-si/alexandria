@@ -48,14 +48,14 @@ Best configurations for interactive coding, chat, and single-user low-latency wo
 | #1 | **1× RTX 5090 32GB** | `Strata` · UD-IQ4_XS | Q4_0 | 128K × 6 | **391.3** | 665 (`c=6`) | — | $0.57/hr / $2,200 | [Recipe](../models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md) |
 | #2 | **1× RTX 5090 32GB** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **373.5** | 596 (`c=24`) | 173.0 | $0.57/hr / $2,200 | [Recipe](../models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md) |
 | #3 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 + DFlash2 · Vision | **Pure BF16** | 64K × 64 | **332.3** | 788 (`c=4`) | 189.6 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md#3-sglang-10--radixarkqwen4-35b-a3b-dflash2-speculative-decoding-pure-bf16-kv--radix-cache-on-2026-12-07) · [Bench](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
-| #4 | **1× RTX PRO 6000 Blackwell 96GB** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **323.7** | 495 (`c=24`) | 132.1 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
-| #5 | **1× B200 180GB** | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 409 | **308.0** | 10,152 (`c=256`) | 25.8 | $5.00/hr / $38,000 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
+| #4 | **1× B200 180GB** | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 409 | **330.8** | 10,152 (`c=256`) | 25.8 | $5.00/hr / $38,000 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
+| #5 | **1× RTX PRO 6000 Blackwell 96GB** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **323.7** | 495 (`c=24`) | 132.1 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
 | #6 | **1× RTX PRO 5000 Blackwell 48GB** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **288.8** | 482 (`c=24`) | 131.2 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
 | #7 | **1× RTX 4090 48GB** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **257.8** | 561 (`c=24`) | 136.1 | $0.48/hr / $2,800 | [Recipe](../models/qwen4/gpus/rtx-4090-48gb/BENCHMARKS.md) |
 | #8 | **2× RTX 5070 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | 128K × 6 | **202.9** | 525 (`c=24`) | 172.6 | $0.36/hr / $1,550 | [Recipe](../models/qwen4/gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) |
 | #9 | **1× RTX 5090 32GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **189.2** | 1,241 (`c=64`) | 91.5 | $0.57/hr / $2,200 | [Recipe](../models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md) |
 | #10 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 128 | **175.4** | 5,307 (`c=128`) | 14.5 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
-| #11 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 183 | **160.8** | 2,870 (`c=160`) | 41.4 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
+| #11 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 183 | **168.3** | 2,870 (`c=160`) | 41.4 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
 | #12 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **159.5** | 349 (`c=24`) | 162.0 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
 | #13 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | **Pure FP16** | 128K × 6 | **156.8** | 242 (`c=6`) | 209.9 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
 | #14 | **1× RTX PRO 5000 Blackwell 48GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **148.9** | 2,238 (`c=64`) | 34.3 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
@@ -76,9 +76,9 @@ Best configurations for concurrent coding-agent swarms, team APIs, and minimum W
 
 | Rank | GPU (VRAM) | Engine & Weights | KV Cache | Saturated (`tok/s`) | Solo (`c=1`) | Energy (`Wh/1M`) | Context × Slots | Cloud / Buy | Links |
 |---:|---|---|---|---:|---:|---:|---|---|---|
-| #1 | **1× B200 180GB** | `SGLang` · NVFP4 | **Pure BF16** | **10,152** (`c=256`) | 308.0 | **25.8** | 128K × 409 | $5.00/hr / $38,000 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
+| #1 | **1× B200 180GB** | `SGLang` · NVFP4 | **Pure BF16** | **10,152** (`c=256`) | 330.8 | **25.8** | 128K × 409 | $5.00/hr / $38,000 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
 | #2 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 | FP8 E4M3 | **5,307** (`c=128`) | 175.4 | **14.5** | 128K × 128 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
-| #3 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 | **Pure BF16** | **2,870** (`c=160`) | 160.8 | **41.4** | 128K × 183 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
+| #3 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 | **Pure BF16** | **2,870** (`c=160`) | 168.3 | **41.4** | 128K × 183 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
 | #4 | **1× CMP 170HX 64GB HBM2e** | `SGLang` · NVFP4 (Marlin) | **Pure BF16** | **2,569** (`c=128`) | 111.9 | **26.5** | 128K × 98 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
 | #5 | **1× RTX PRO 5000 Blackwell 48GB** | `SGLang` · NVFP4 | FP8 E4M3 | **2,238** (`c=64`) | 148.9 | **34.3** | 128K × 64 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
 | #6 | **1× A100-SXM4-80GB** | `SGLang` · NVFP4 (Marlin) | **Pure BF16** | **2,210** (`c=141`) | 104.5 | **47.1** | 128K × 141 | $0.48/hr / $12,000 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |

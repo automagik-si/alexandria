@@ -41,12 +41,18 @@ class RecipesDirectoryTests(unittest.TestCase):
             self.assertNotIn("github.com/namastex888/inference-recipes", text, rel)
             self.assertNotIn("raw.githubusercontent.com/namastex888/inference-recipes", text, rel)
 
-    def test_gpu_economics_preserves_reference_gpu_and_rig_classes_with_all_20_entries(self) -> None:
+    def test_gpu_economics_preserves_reference_gpu_rig_classes_and_calculator_schema(self) -> None:
         econ_doc = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
         self.assertEqual(econ_doc["defaults"].get("reference_gpu"), "rtx-5090-32gb")
-        self.assertGreaterEqual(len(econ_doc["entries"]), 20)
+        self.assertEqual(len(econ_doc["entries"]), 14)
+        self.assertEqual(len(econ_doc.get("roofline_entries", [])), 6)
         self.assertGreaterEqual(len(econ_doc.get("tts_entries", [])), 1)
         self.assertTrue(econ_doc["gpus"]["rtx-5090-32gb"].get("is_reference_gpu"))
+        for entry in econ_doc["entries"]:
+            measured = entry["measured"]
+            self.assertGreater(measured.get("prefill_tps", 0), 0, entry["recipe_id"])
+            for k in ("idle", "solo", "saturated"):
+                self.assertGreaterEqual(measured["wall_watts"].get(k, -1), 0, f"{entry['recipe_id']}.{k}")
         for slug, info in econ_doc["gpus"].items():
             self.assertIn("rig_class", info, f"Missing rig_class on {slug}")
 
