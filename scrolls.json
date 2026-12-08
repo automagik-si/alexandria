@@ -364,6 +364,14 @@
       "path": "intelligence-score/alex-evolution.json",
       "status": "live_verified",
       "format": "json"
+    },
+    {
+      "id": "scroll:intelligence-score/aa-visual-benchmarks@1",
+      "area": "intelligence-score",
+      "title": "Artificial Analysis Multi-Model Visual Benchmarks & Coding Agent Harness Comparisons (Zero-Max)",
+      "path": "intelligence-score/aa-visual-benchmarks.json",
+      "status": "live_verified",
+      "format": "json"
     }
   ]
 }

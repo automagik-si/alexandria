@@ -203,6 +203,23 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(assin2["status"], "live_verified")
         self.assertAlmostEqual(assin2["latest_measured_score"], 96.5)
 
+        aa_vis = doc.get("aa_visual_benchmarks")
+        self.assertIsInstance(aa_vis, dict)
+        self.assertTrue(aa_vis["zero_max_policy"])
+        vis_raw = json.dumps(aa_vis)
+        self.assertNotRegex(vis_raw, r"(?i)\(\s*max\s*\)|\bqwen4\s+max\b|-max\b")
+        self.assertNotRegex(vis_raw, r"(?i)RTX\s*5090|RTX\s*PRO\s*6000|RTX\s*PRO\s*5000|CMP\s*170HX")
+        self.assertGreaterEqual(len(aa_vis["aa_models_landscape"]), 20)
+        self.assertTrue(any(m.get("is_alex") for m in aa_vis["aa_models_landscape"]))
+        self.assertTrue(any(m.get("is_vanilla_base") for m in aa_vis["aa_models_landscape"]))
+        self.assertEqual(len(aa_vis["coding_agents_harnesses"]["harnesses"]), 14)
+        self.assertIsNone(aa_vis["coding_agents_harnesses"]["alex_harness_status"]["index_score"])
+        for suite_key in ("ifbench", "gpqa_diamond", "aime_2025"):
+            entries = aa_vis["eval_vertical_leaderboards"][suite_key]["entries"]
+            self.assertGreaterEqual(len(entries), 15)
+            self.assertTrue(any(e["group"] == "alex" for e in entries))
+            self.assertTrue(any(e["group"] == "vanilla" for e in entries))
+
 
 if __name__ == "__main__":
     unittest.main()
