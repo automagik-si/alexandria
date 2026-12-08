@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "section_id": "alex-bench-ptbr-v1",
   "title": "Alex-Bench PT-BR — Dedicated Brazilian Portuguese Open Intelligence Benchmark",
-  "updated_at_utc": "2026-12-07T21:05:00Z",
+  "updated_at_utc": "2026-12-08T00:15:00Z",
   "status": "live_partial_verified",
   "global_composite_policy": {
     "zero_ptbr_bias_in_global_score": true,
@@ -18,8 +18,8 @@
       "source_url": "https://huggingface.co/datasets/eduagarcia/enem_challenge",
       "metric": "exact_match_accuracy_pct",
       "status": "live_verified",
-      "latest_measured_score": 86.0,
-      "receipt_note": "Clean Power-Trio (model: alex) 172/200 = 86.0% (0 errors); GLM-5.3-Flash 320.8B MIT 192/200 = 96.0%; Flint-v1.1-NVFP4 163/200 = 81.5% (inference-recipes@9f6dcde)."
+      "latest_measured_score": 94.5,
+      "receipt_note": "Clean Power-Trio v2 (model: alex, 5-class adjudex) 189/200 = 94.5% (+8.5 pp vs v1 86.0%, 0 errors, 0/200 misroutes); GLM-5.3-Flash 320.8B MIT 192/200 = 96.0%; Flint-v1.1-NVFP4 163/200 = 81.5% (inference-recipes@933f62b)."
     },
     {
       "id": "bluex",
@@ -29,8 +29,8 @@
       "source_url": "https://huggingface.co/datasets/portuguese-benchmark-datasets/bluex",
       "metric": "exact_match_accuracy_pct",
       "status": "live_verified",
-      "latest_measured_score": 83.0,
-      "receipt_note": "Clean Power-Trio (model: alex) 166/200 = 83.0% (0 errors, 1 truncated; inference-recipes@9f6dcde)."
+      "latest_measured_score": 91.0,
+      "receipt_note": "Clean Power-Trio v2 (model: alex, 5-class adjudex) 182/200 = 91.0% (+8.0 pp vs v1 83.0%, 0 errors, 0/200 misroutes); GLM-5.3-Flash 320.8B MIT 188/200 = 94.0%; Flint-v1.1-NVFP4 151/200 = 75.5% (inference-recipes@933f62b)."
     },
     {
       "id": "oab",

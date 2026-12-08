@@ -145,15 +145,16 @@ class AlexBenchTests(unittest.TestCase):
         evo = doc.get("alex_evolution")
         self.assertIsInstance(evo, dict)
         self.assertEqual(evo["product_model"], "alex")
-        self.assertGreaterEqual(len(evo["milestones"]), 3)
+        self.assertGreaterEqual(len(evo["milestones"]), 4)
         latest = evo["milestones"][-1]
-        self.assertEqual(latest["id"], "U2")
+        self.assertEqual(latest["id"], "U3")
         self.assertAlmostEqual(latest["open_mirror_mean_3suite_pct"], 84.12)
         self.assertAlmostEqual(latest["aime_2025_pct"], 96.67)
         self.assertAlmostEqual(latest["gpqa_diamond_pct"], 86.36)
         self.assertAlmostEqual(latest["ifbench_300_strict_pct"], 69.33)
-        self.assertAlmostEqual(latest["ptbr_enem_200_pct"], 86.0)
-        self.assertAlmostEqual(latest["ptbr_bluex_200_pct"], 83.0)
+        self.assertAlmostEqual(latest["ptbr_enem_200_pct"], 94.5)
+        self.assertAlmostEqual(latest["ptbr_bluex_200_pct"], 91.0)
+        self.assertAlmostEqual(latest["aa_v5_0_2_score"], 24.75)
         self.assertEqual(latest["wh_per_1m_out"], evo["milestones"][0]["wh_per_1m_out"])
         self.assertGreaterEqual(len(evo["alex_rankings"]), 7)
         suite_ids = {s["suite_id"] for s in evo["alex_rankings"]}
@@ -166,12 +167,16 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(self_eval["schema_version"], "aa-v5.0.2-exact-10term-v2")
         self.assertEqual(self_eval["verification_status"], "self_evaluated_unverified")
         self.assertAlmostEqual(self_eval["base_anchor_aa_v5_0_2"], 24.71)
+        self.assertAlmostEqual(self_eval["measured_public_weight_pct"], 15.0)
+        self.assertAlmostEqual(self_eval["aa_v5_0_2_self_evaluated_unverified"], 24.75)
         self.assertEqual(self_eval["max_public_runnable_weight_pct"], 55.0)
         self.assertEqual(len(self_eval["components"]), 10)
         total_weight = sum(c["weight_pct"] for c in self_eval["components"])
         self.assertAlmostEqual(total_weight, 100.0)
         public_weight = sum(c["weight_pct"] for c in self_eval["components"] if c["public_runnable"])
         self.assertAlmostEqual(public_weight, 55.0)
+        measured_weight = sum(c["weight_pct"] for c in self_eval["components"] if c["candidate_pct"] is not None)
+        self.assertAlmostEqual(measured_weight, 15.0)
         for comp in self_eval["components"]:
             self.assertIsNotNone(comp["base_qwen4_pct"])
             if not comp["public_runnable"]:
@@ -180,10 +185,10 @@ class AlexBenchTests(unittest.TestCase):
         ptbr = doc.get("alex_bench_ptbr")
         enem = next(d for d in ptbr["datasets"] if d["id"] == "enem")
         self.assertEqual(enem["status"], "live_verified")
-        self.assertAlmostEqual(enem["latest_measured_score"], 86.0)
+        self.assertAlmostEqual(enem["latest_measured_score"], 94.5)
         bluex = next(d for d in ptbr["datasets"] if d["id"] == "bluex")
         self.assertEqual(bluex["status"], "live_verified")
-        self.assertAlmostEqual(bluex["latest_measured_score"], 83.0)
+        self.assertAlmostEqual(bluex["latest_measured_score"], 91.0)
 
 
 if __name__ == "__main__":
