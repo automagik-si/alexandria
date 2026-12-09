@@ -1,0 +1,2589 @@
+{
+  "benchmark": "alex-bench-context-degradation-ruler4",
+  "version": "1.0",
+  "timestamp_utc": "2026-12-09T03:00:31Z",
+  "model": "Qwen/Qwen4-35B-A3B",
+  "endpoint": "http://127.0.0.1:8000/v1/chat/completions",
+  "thinking": false,
+  "max_tokens": 256,
+  "seeds_per_task": 4,
+  "tasks": [
+    "mk_niah",
+    "var_track",
+    "agg_freq",
+    "policy_qa"
+  ],
+  "curve": [
+    {
+      "target_len": 4096,
+      "mean_prompt_tokens": 4070,
+      "n_trials": 16,
+      "errors": 0,
+      "overall_acc_pct": 100.0,
+      "by_task_pct": {
+        "mk_niah": 100.0,
+        "var_track": 100.0,
+        "agg_freq": 100.0,
+        "policy_qa": 100.0
+      },
+      "ttft_p50_s": 0.518,
+      "prefill_p50_tps": 7235.2
+    },
+    {
+      "target_len": 16384,
+      "mean_prompt_tokens": 14425,
+      "n_trials": 16,
+      "errors": 0,
+      "overall_acc_pct": 100.0,
+      "by_task_pct": {
+        "mk_niah": 100.0,
+        "var_track": 100.0,
+        "agg_freq": 100.0,
+        "policy_qa": 100.0
+      },
+      "ttft_p50_s": 1.676,
+      "prefill_p50_tps": 8446.5
+    },
+    {
+      "target_len": 32768,
+      "mean_prompt_tokens": 28245,
+      "n_trials": 16,
+      "errors": 0,
+      "overall_acc_pct": 96.25,
+      "by_task_pct": {
+        "mk_niah": 100.0,
+        "var_track": 85.0,
+        "agg_freq": 100.0,
+        "policy_qa": 100.0
+      },
+      "ttft_p50_s": 3.055,
+      "prefill_p50_tps": 9352.0
+    },
+    {
+      "target_len": 65536,
+      "mean_prompt_tokens": 55728,
+      "n_trials": 16,
+      "errors": 0,
+      "overall_acc_pct": 100.0,
+      "by_task_pct": {
+        "mk_niah": 100.0,
+        "var_track": 100.0,
+        "agg_freq": 100.0,
+        "policy_qa": 100.0
+      },
+      "ttft_p50_s": 6.972,
+      "prefill_p50_tps": 7983.1
+    },
+    {
+      "target_len": 131072,
+      "mean_prompt_tokens": 111202,
+      "n_trials": 16,
+      "errors": 0,
+      "overall_acc_pct": 100.0,
+      "by_task_pct": {
+        "mk_niah": 100.0,
+        "var_track": 100.0,
+        "agg_freq": 100.0,
+        "policy_qa": 100.0
+      },
+      "ttft_p50_s": 11.072,
+      "prefill_p50_tps": 10903.4
+    },
+    {
+      "target_len": 196608,
+      "mean_prompt_tokens": 166406,
+      "n_trials": 16,
+      "errors": 0,
+      "overall_acc_pct": 100.0,
+      "by_task_pct": {
+        "mk_niah": 100.0,
+        "var_track": 100.0,
+        "agg_freq": 100.0,
+        "policy_qa": 100.0
+      },
+      "ttft_p50_s": 16.659,
+      "prefill_p50_tps": 10894.4
+    },
+    {
+      "target_len": 240000,
+      "mean_prompt_tokens": 203115,
+      "n_trials": 16,
+      "errors": 0,
+      "overall_acc_pct": 97.5,
+      "by_task_pct": {
+        "mk_niah": 100.0,
+        "var_track": 90.0,
+        "agg_freq": 100.0,
+        "policy_qa": 100.0
+      },
+      "ttft_p50_s": 19.811,
+      "prefill_p50_tps": 11117.7
+    }
+  ],
+  "trials": [
+    {
+      "target_len": 4096,
+      "task": "mk_niah",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3729,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 0.515,
+      "elapsed_s": 0.596,
+      "prefill_tps": 7240.8,
+      "decode_tps": 86.4,
+      "meta": {
+        "expected": "569829",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "569829"
+    },
+    {
+      "target_len": 4096,
+      "task": "mk_niah",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3758,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 0.531,
+      "elapsed_s": 0.596,
+      "prefill_tps": 7077.2,
+      "decode_tps": 107.7,
+      "meta": {
+        "expected": "446957",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "446957"
+    },
+    {
+      "target_len": 4096,
+      "task": "mk_niah",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3745,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 0.518,
+      "elapsed_s": 0.585,
+      "prefill_tps": 7229.7,
+      "decode_tps": 104.5,
+      "meta": {
+        "expected": "287724",
+        "depth_bucket": "35%"
+      },
+      "reply_preview": "287724"
+    },
+    {
+      "target_len": 4096,
+      "task": "mk_niah",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3752,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 0.518,
+      "elapsed_s": 0.585,
+      "prefill_tps": 7243.2,
+      "decode_tps": 104.5,
+      "meta": {
+        "expected": "544236",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "544236"
+    },
+    {
+      "target_len": 4096,
+      "task": "var_track",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3931,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 0.484,
+      "elapsed_s": 0.752,
+      "prefill_tps": 8121.9,
+      "decode_tps": 111.9,
+      "meta": {
+        "expected_set": [
+          "ALPHA_30",
+          "SIGMA_72",
+          "GAMMA_73",
+          "DELTA_88",
+          "BRAVO_79"
+        ],
+        "value": "47063"
+      },
+      "reply_preview": "ALPHA_30, SIGMA_72, GAMMA_73, DELTA_88, BRAVO_79"
+    },
+    {
+      "target_len": 4096,
+      "task": "var_track",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3909,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 0.497,
+      "elapsed_s": 0.764,
+      "prefill_tps": 7865.2,
+      "decode_tps": 116.1,
+      "meta": {
+        "expected_set": [
+          "KAPPA_71",
+          "BRAVO_56",
+          "ZETA_61",
+          "SIGMA_22",
+          "DELTA_10"
+        ],
+        "value": "86168"
+      },
+      "reply_preview": "KAPPA_71, BRAVO_56, ZETA_61, SIGMA_22, DELTA_10"
+    },
+    {
+      "target_len": 4096,
+      "task": "var_track",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3898,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 0.559,
+      "elapsed_s": 1.069,
+      "prefill_tps": 6973.2,
+      "decode_tps": 58.8,
+      "meta": {
+        "expected_set": [
+          "GAMMA_24",
+          "SIGMA_32",
+          "THETA_56",
+          "DELTA_62",
+          "ALPHA_91"
+        ],
+        "value": "27774"
+      },
+      "reply_preview": "GAMMA_24, SIGMA_32, THETA_56, DELTA_62, ALPHA_91"
+    },
+    {
+      "target_len": 4096,
+      "task": "var_track",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3891,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 0.56,
+      "elapsed_s": 1.058,
+      "prefill_tps": 6948.2,
+      "decode_tps": 60.2,
+      "meta": {
+        "expected_set": [
+          "OMEGA_93",
+          "ALPHA_51",
+          "DELTA_65",
+          "KAPPA_36",
+          "ZETA_32"
+        ],
+        "value": "23468"
+      },
+      "reply_preview": "OMEGA_93, ALPHA_51, DELTA_65, KAPPA_36, ZETA_32"
+    },
+    {
+      "target_len": 4096,
+      "task": "agg_freq",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 4892,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 0.384,
+      "elapsed_s": 0.494,
+      "prefill_tps": 12739.6,
+      "decode_tps": 109.1,
+      "meta": {
+        "expected_set": [
+          "LANTERN",
+          "KESTREL",
+          "HARBOR"
+        ]
+      },
+      "reply_preview": "KESTREL, HARBOR, LANTERN"
+    },
+    {
+      "target_len": 4096,
+      "task": "agg_freq",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 4937,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 0.384,
+      "elapsed_s": 0.494,
+      "prefill_tps": 12856.8,
+      "decode_tps": 109.1,
+      "meta": {
+        "expected_set": [
+          "OBSIDIAN",
+          "COBALT",
+          "MERIDIAN"
+        ]
+      },
+      "reply_preview": "COBALT, MERIDIAN, OBSIDIAN"
+    },
+    {
+      "target_len": 4096,
+      "task": "agg_freq",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 4927,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 0.728,
+      "elapsed_s": 0.852,
+      "prefill_tps": 6767.9,
+      "decode_tps": 96.8,
+      "meta": {
+        "expected_set": [
+          "VERDANT",
+          "COBALT",
+          "LANTERN"
+        ]
+      },
+      "reply_preview": "LANTERN, COBALT, VERDANT"
+    },
+    {
+      "target_len": 4096,
+      "task": "agg_freq",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 4899,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 0.741,
+      "elapsed_s": 0.851,
+      "prefill_tps": 6611.3,
+      "decode_tps": 109.1,
+      "meta": {
+        "expected_set": [
+          "OBSIDIAN",
+          "HARBOR",
+          "CORAL"
+        ]
+      },
+      "reply_preview": "OBSIDIAN, HARBOR, CORAL"
+    },
+    {
+      "target_len": 4096,
+      "task": "policy_qa",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3739,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 0.458,
+      "elapsed_s": 0.5,
+      "prefill_tps": 8163.8,
+      "decode_tps": 71.4,
+      "meta": {
+        "expected": "92",
+        "superseded": [
+          "21",
+          "51"
+        ]
+      },
+      "reply_preview": "92"
+    },
+    {
+      "target_len": 4096,
+      "task": "policy_qa",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3701,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 0.473,
+      "elapsed_s": 0.52,
+      "prefill_tps": 7824.5,
+      "decode_tps": 106.4,
+      "meta": {
+        "expected": "93",
+        "superseded": [
+          "25",
+          "37"
+        ]
+      },
+      "reply_preview": "**93**"
+    },
+    {
+      "target_len": 4096,
+      "task": "policy_qa",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3700,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 0.56,
+      "elapsed_s": 0.627,
+      "prefill_tps": 6607.1,
+      "decode_tps": 74.6,
+      "meta": {
+        "expected": "78",
+        "superseded": [
+          "29",
+          "37"
+        ]
+      },
+      "reply_preview": "**78**"
+    },
+    {
+      "target_len": 4096,
+      "task": "policy_qa",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 3710,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 0.554,
+      "elapsed_s": 0.581,
+      "prefill_tps": 6696.8,
+      "decode_tps": 111.1,
+      "meta": {
+        "expected": "69",
+        "superseded": [
+          "21",
+          "56"
+        ]
+      },
+      "reply_preview": "69"
+    },
+    {
+      "target_len": 16384,
+      "task": "mk_niah",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14147,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 1.804,
+      "elapsed_s": 1.866,
+      "prefill_tps": 7842.0,
+      "decode_tps": 112.9,
+      "meta": {
+        "expected": "233281",
+        "depth_bucket": "35%"
+      },
+      "reply_preview": "233281"
+    },
+    {
+      "target_len": 16384,
+      "task": "mk_niah",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14111,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 1.535,
+      "elapsed_s": 1.864,
+      "prefill_tps": 9192.8,
+      "decode_tps": 21.3,
+      "meta": {
+        "expected": "550744",
+        "depth_bucket": "10%"
+      },
+      "reply_preview": "550744"
+    },
+    {
+      "target_len": 16384,
+      "task": "mk_niah",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14122,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 1.783,
+      "elapsed_s": 1.838,
+      "prefill_tps": 7920.4,
+      "decode_tps": 127.3,
+      "meta": {
+        "expected": "508915",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "508915"
+    },
+    {
+      "target_len": 16384,
+      "task": "mk_niah",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14149,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 1.517,
+      "elapsed_s": 1.835,
+      "prefill_tps": 9327.0,
+      "decode_tps": 22.0,
+      "meta": {
+        "expected": "557028",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "557028"
+    },
+    {
+      "target_len": 16384,
+      "task": "var_track",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14344,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 1.515,
+      "elapsed_s": 2.074,
+      "prefill_tps": 9468.0,
+      "decode_tps": 55.5,
+      "meta": {
+        "expected_set": [
+          "KAPPA_72",
+          "THETA_45",
+          "SIGMA_84",
+          "BRAVO_85",
+          "DELTA_76"
+        ],
+        "value": "58803"
+      },
+      "reply_preview": "KAPPA_72, THETA_45, SIGMA_84, BRAVO_85, DELTA_76"
+    },
+    {
+      "target_len": 16384,
+      "task": "var_track",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14347,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 1.814,
+      "elapsed_s": 2.064,
+      "prefill_tps": 7909.0,
+      "decode_tps": 120.0,
+      "meta": {
+        "expected_set": [
+          "BRAVO_68",
+          "THETA_60",
+          "GAMMA_17",
+          "DELTA_72",
+          "ZETA_24"
+        ],
+        "value": "96761"
+      },
+      "reply_preview": "BRAVO_68, THETA_60, GAMMA_17, DELTA_72, ZETA_24"
+    },
+    {
+      "target_len": 16384,
+      "task": "var_track",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14346,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 1.522,
+      "elapsed_s": 2.071,
+      "prefill_tps": 9425.8,
+      "decode_tps": 54.6,
+      "meta": {
+        "expected_set": [
+          "THETA_93",
+          "BRAVO_38",
+          "DELTA_60",
+          "ZETA_74",
+          "NOVA_18"
+        ],
+        "value": "49048"
+      },
+      "reply_preview": "THETA_93, BRAVO_38, DELTA_60, ZETA_74, NOVA_18"
+    },
+    {
+      "target_len": 16384,
+      "task": "var_track",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14303,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 1.818,
+      "elapsed_s": 2.066,
+      "prefill_tps": 7867.4,
+      "decode_tps": 121.0,
+      "meta": {
+        "expected_set": [
+          "ZETA_81",
+          "KAPPA_82",
+          "GAMMA_56",
+          "NOVA_48",
+          "ALPHA_86"
+        ],
+        "value": "70898"
+      },
+      "reply_preview": "ZETA_81, KAPPA_82, GAMMA_56, NOVA_48, ALPHA_86"
+    },
+    {
+      "target_len": 16384,
+      "task": "agg_freq",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 15133,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 1.536,
+      "elapsed_s": 2.032,
+      "prefill_tps": 9852.2,
+      "decode_tps": 22.2,
+      "meta": {
+        "expected_set": [
+          "MERIDIAN",
+          "COMPASS",
+          "VERDANT"
+        ]
+      },
+      "reply_preview": "MERIDIAN, COMPASS, VERDANT"
+    },
+    {
+      "target_len": 16384,
+      "task": "agg_freq",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 15108,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 1.93,
+      "elapsed_s": 2.044,
+      "prefill_tps": 7828.0,
+      "decode_tps": 105.3,
+      "meta": {
+        "expected_set": [
+          "JASPER",
+          "VERDANT",
+          "AURORA"
+        ]
+      },
+      "reply_preview": "JASPER, AURORA, VERDANT"
+    },
+    {
+      "target_len": 16384,
+      "task": "agg_freq",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 15168,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 1.551,
+      "elapsed_s": 2.074,
+      "prefill_tps": 9779.5,
+      "decode_tps": 22.9,
+      "meta": {
+        "expected_set": [
+          "MERIDIAN",
+          "JASPER",
+          "OBSIDIAN"
+        ]
+      },
+      "reply_preview": "JASPER, MERIDIAN, OBSIDIAN"
+    },
+    {
+      "target_len": 16384,
+      "task": "agg_freq",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 15138,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 1.937,
+      "elapsed_s": 2.062,
+      "prefill_tps": 7815.2,
+      "decode_tps": 96.0,
+      "meta": {
+        "expected_set": [
+          "JASPER",
+          "KESTREL",
+          "AURORA"
+        ]
+      },
+      "reply_preview": "JASPER, KESTREL, AURORA"
+    },
+    {
+      "target_len": 16384,
+      "task": "policy_qa",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14087,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 1.57,
+      "elapsed_s": 1.918,
+      "prefill_tps": 8972.6,
+      "decode_tps": 8.6,
+      "meta": {
+        "expected": "86",
+        "superseded": [
+          "28",
+          "56"
+        ]
+      },
+      "reply_preview": "86"
+    },
+    {
+      "target_len": 16384,
+      "task": "policy_qa",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14070,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 1.886,
+      "elapsed_s": 1.918,
+      "prefill_tps": 7460.2,
+      "decode_tps": 93.7,
+      "meta": {
+        "expected": "90",
+        "superseded": [
+          "29",
+          "48"
+        ]
+      },
+      "reply_preview": "90"
+    },
+    {
+      "target_len": 16384,
+      "task": "policy_qa",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14116,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 1.543,
+      "elapsed_s": 1.862,
+      "prefill_tps": 9148.4,
+      "decode_tps": 15.7,
+      "meta": {
+        "expected": "70",
+        "superseded": [
+          "29",
+          "39"
+        ]
+      },
+      "reply_preview": "**70**"
+    },
+    {
+      "target_len": 16384,
+      "task": "policy_qa",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 14108,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 1.809,
+      "elapsed_s": 1.857,
+      "prefill_tps": 7798.8,
+      "decode_tps": 104.2,
+      "meta": {
+        "expected": "91",
+        "superseded": [
+          "18",
+          "44"
+        ]
+      },
+      "reply_preview": "**91**"
+    },
+    {
+      "target_len": 32768,
+      "task": "mk_niah",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27966,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 3.499,
+      "elapsed_s": 3.567,
+      "prefill_tps": 7992.6,
+      "decode_tps": 102.9,
+      "meta": {
+        "expected": "776430",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "776430"
+    },
+    {
+      "target_len": 32768,
+      "task": "mk_niah",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27908,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 2.561,
+      "elapsed_s": 3.564,
+      "prefill_tps": 10897.3,
+      "decode_tps": 7.0,
+      "meta": {
+        "expected": "196428",
+        "depth_bucket": "10%"
+      },
+      "reply_preview": "196428"
+    },
+    {
+      "target_len": 32768,
+      "task": "mk_niah",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27919,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 2.565,
+      "elapsed_s": 3.57,
+      "prefill_tps": 10884.6,
+      "decode_tps": 7.0,
+      "meta": {
+        "expected": "568183",
+        "depth_bucket": "10%"
+      },
+      "reply_preview": "568183"
+    },
+    {
+      "target_len": 32768,
+      "task": "mk_niah",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27931,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 3.503,
+      "elapsed_s": 3.57,
+      "prefill_tps": 7973.5,
+      "decode_tps": 104.5,
+      "meta": {
+        "expected": "189902",
+        "depth_bucket": "35%"
+      },
+      "reply_preview": "189902"
+    },
+    {
+      "target_len": 32768,
+      "task": "var_track",
+      "seed": 0,
+      "ok": true,
+      "score": 0.6,
+      "prompt_tokens": 28213,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 2.544,
+      "elapsed_s": 3.796,
+      "prefill_tps": 11090.0,
+      "decode_tps": 24.8,
+      "meta": {
+        "expected_set": [
+          "ALPHA_99",
+          "OMEGA_76",
+          "SIGMA_21",
+          "DELTA_37",
+          "KAPPA_41"
+        ],
+        "value": "88414"
+      },
+      "reply_preview": "ALPHA_99, OMEGA_76, ZETA_27, SIGMA_21, NOVA_76"
+    },
+    {
+      "target_len": 32768,
+      "task": "var_track",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 28168,
+      "completion_tokens": 29,
+      "finish_reason": "stop",
+      "ttft_s": 3.518,
+      "elapsed_s": 3.77,
+      "prefill_tps": 8006.8,
+      "decode_tps": 115.1,
+      "meta": {
+        "expected_set": [
+          "NOVA_97",
+          "SIGMA_12",
+          "DELTA_96",
+          "ALPHA_74",
+          "THETA_85"
+        ],
+        "value": "11828"
+      },
+      "reply_preview": "NOVA_97, SIGMA_12, DELTA_96, ALPHA_74, THETA_85"
+    },
+    {
+      "target_len": 32768,
+      "task": "var_track",
+      "seed": 2,
+      "ok": true,
+      "score": 0.8,
+      "prompt_tokens": 28210,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 2.601,
+      "elapsed_s": 4.356,
+      "prefill_tps": 10845.8,
+      "decode_tps": 17.7,
+      "meta": {
+        "expected_set": [
+          "SIGMA_59",
+          "BRAVO_61",
+          "GAMMA_68",
+          "DELTA_60",
+          "KAPPA_99"
+        ],
+        "value": "67782"
+      },
+      "reply_preview": "SIGMA_59, BRAVO_61, OMEGA_61, GAMMA_68, DELTA_60"
+    },
+    {
+      "target_len": 32768,
+      "task": "var_track",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 28212,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 3.556,
+      "elapsed_s": 4.332,
+      "prefill_tps": 7933.6,
+      "decode_tps": 39.9,
+      "meta": {
+        "expected_set": [
+          "GAMMA_79",
+          "SIGMA_26",
+          "BRAVO_94",
+          "THETA_40",
+          "NOVA_29"
+        ],
+        "value": "13100"
+      },
+      "reply_preview": "GAMMA_79, SIGMA_26, BRAVO_94, THETA_40, NOVA_29"
+    },
+    {
+      "target_len": 32768,
+      "task": "agg_freq",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 28962,
+      "completion_tokens": 13,
+      "finish_reason": "stop",
+      "ttft_s": 2.547,
+      "elapsed_s": 3.991,
+      "prefill_tps": 11371.0,
+      "decode_tps": 9.0,
+      "meta": {
+        "expected_set": [
+          "ZEPHYR",
+          "SOLSTICE",
+          "CORAL"
+        ]
+      },
+      "reply_preview": "SOLSTICE, ZEPHYR, CORAL"
+    },
+    {
+      "target_len": 32768,
+      "task": "agg_freq",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 28921,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 3.854,
+      "elapsed_s": 3.984,
+      "prefill_tps": 7504.2,
+      "decode_tps": 92.3,
+      "meta": {
+        "expected_set": [
+          "COBALT",
+          "KESTREL",
+          "ZEPHYR"
+        ]
+      },
+      "reply_preview": "COBALT,KESTREL,ZEPHYR"
+    },
+    {
+      "target_len": 32768,
+      "task": "agg_freq",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 28913,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 2.575,
+      "elapsed_s": 3.938,
+      "prefill_tps": 11228.3,
+      "decode_tps": 8.8,
+      "meta": {
+        "expected_set": [
+          "INDIGO",
+          "ZEPHYR",
+          "COBALT"
+        ]
+      },
+      "reply_preview": "COBALT, ZEPHYR, INDIGO"
+    },
+    {
+      "target_len": 32768,
+      "task": "agg_freq",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 28926,
+      "completion_tokens": 13,
+      "finish_reason": "stop",
+      "ttft_s": 3.822,
+      "elapsed_s": 3.945,
+      "prefill_tps": 7568.3,
+      "decode_tps": 105.7,
+      "meta": {
+        "expected_set": [
+          "COBALT",
+          "ZEPHYR",
+          "QUARTZ"
+        ]
+      },
+      "reply_preview": "COBALT, QUARTZ, ZEPHYR"
+    },
+    {
+      "target_len": 32768,
+      "task": "policy_qa",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27921,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 2.571,
+      "elapsed_s": 3.549,
+      "prefill_tps": 10860.0,
+      "decode_tps": 3.1,
+      "meta": {
+        "expected": "67",
+        "superseded": [
+          "28",
+          "56"
+        ]
+      },
+      "reply_preview": "67"
+    },
+    {
+      "target_len": 32768,
+      "task": "policy_qa",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27922,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 3.511,
+      "elapsed_s": 3.566,
+      "prefill_tps": 7952.7,
+      "decode_tps": 90.9,
+      "meta": {
+        "expected": "95",
+        "superseded": [
+          "15",
+          "45"
+        ]
+      },
+      "reply_preview": "**95**"
+    },
+    {
+      "target_len": 32768,
+      "task": "policy_qa",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27930,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 2.611,
+      "elapsed_s": 3.635,
+      "prefill_tps": 10697.1,
+      "decode_tps": 4.9,
+      "meta": {
+        "expected": "84",
+        "superseded": [
+          "17",
+          "40"
+        ]
+      },
+      "reply_preview": "**84**"
+    },
+    {
+      "target_len": 32768,
+      "task": "policy_qa",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 27894,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 3.557,
+      "elapsed_s": 3.606,
+      "prefill_tps": 7842.0,
+      "decode_tps": 102.0,
+      "meta": {
+        "expected": "91",
+        "superseded": [
+          "15",
+          "52"
+        ]
+      },
+      "reply_preview": "**91**"
+    },
+    {
+      "target_len": 65536,
+      "task": "mk_niah",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55589,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 4.15,
+      "elapsed_s": 7.033,
+      "prefill_tps": 13394.9,
+      "decode_tps": 2.4,
+      "meta": {
+        "expected": "381833",
+        "depth_bucket": "10%"
+      },
+      "reply_preview": "381833"
+    },
+    {
+      "target_len": 65536,
+      "task": "mk_niah",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55588,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 6.969,
+      "elapsed_s": 7.033,
+      "prefill_tps": 7976.5,
+      "decode_tps": 109.4,
+      "meta": {
+        "expected": "228623",
+        "depth_bucket": "35%"
+      },
+      "reply_preview": "228623"
+    },
+    {
+      "target_len": 65536,
+      "task": "mk_niah",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55588,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 4.191,
+      "elapsed_s": 7.146,
+      "prefill_tps": 13263.7,
+      "decode_tps": 2.4,
+      "meta": {
+        "expected": "911519",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "911519"
+    },
+    {
+      "target_len": 65536,
+      "task": "mk_niah",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55587,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 7.061,
+      "elapsed_s": 7.146,
+      "prefill_tps": 7872.4,
+      "decode_tps": 82.4,
+      "meta": {
+        "expected": "813865",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "813865"
+    },
+    {
+      "target_len": 65536,
+      "task": "var_track",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55785,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 4.114,
+      "elapsed_s": 7.28,
+      "prefill_tps": 13559.8,
+      "decode_tps": 9.8,
+      "meta": {
+        "expected_set": [
+          "THETA_62",
+          "BRAVO_99",
+          "DELTA_13",
+          "ZETA_59",
+          "OMEGA_76"
+        ],
+        "value": "19470"
+      },
+      "reply_preview": "THETA_62, BRAVO_99, DELTA_13, ZETA_59, OMEGA_76"
+    },
+    {
+      "target_len": 65536,
+      "task": "var_track",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55728,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 6.975,
+      "elapsed_s": 7.281,
+      "prefill_tps": 7989.7,
+      "decode_tps": 101.3,
+      "meta": {
+        "expected_set": [
+          "ALPHA_48",
+          "SIGMA_48",
+          "ZETA_56",
+          "GAMMA_86",
+          "KAPPA_89"
+        ],
+        "value": "61986"
+      },
+      "reply_preview": "ALPHA_48, SIGMA_48, ZETA_56, GAMMA_86, KAPPA_89"
+    },
+    {
+      "target_len": 65536,
+      "task": "var_track",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55734,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 4.117,
+      "elapsed_s": 7.4,
+      "prefill_tps": 13537.5,
+      "decode_tps": 9.4,
+      "meta": {
+        "expected_set": [
+          "KAPPA_86",
+          "OMEGA_48",
+          "DELTA_82",
+          "ALPHA_72",
+          "BRAVO_45"
+        ],
+        "value": "43616"
+      },
+      "reply_preview": "KAPPA_86, OMEGA_48, DELTA_82, ALPHA_72, BRAVO_45"
+    },
+    {
+      "target_len": 65536,
+      "task": "var_track",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55779,
+      "completion_tokens": 32,
+      "finish_reason": "stop",
+      "ttft_s": 7.025,
+      "elapsed_s": 7.415,
+      "prefill_tps": 7940.1,
+      "decode_tps": 82.1,
+      "meta": {
+        "expected_set": [
+          "KAPPA_75",
+          "SIGMA_88",
+          "GAMMA_64",
+          "BRAVO_94",
+          "OMEGA_54"
+        ],
+        "value": "56394"
+      },
+      "reply_preview": "KAPPA_75, SIGMA_88, GAMMA_64, BRAVO_94, OMEGA_54"
+    },
+    {
+      "target_len": 65536,
+      "task": "agg_freq",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55968,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 15.414,
+      "elapsed_s": 15.533,
+      "prefill_tps": 3631.0,
+      "decode_tps": 100.8,
+      "meta": {
+        "expected_set": [
+          "KESTREL",
+          "AURORA",
+          "SOLSTICE"
+        ]
+      },
+      "reply_preview": "KESTREL, AURORA, SOLSTICE"
+    },
+    {
+      "target_len": 65536,
+      "task": "agg_freq",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55983,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 12.637,
+      "elapsed_s": 15.501,
+      "prefill_tps": 4430.1,
+      "decode_tps": 3.8,
+      "meta": {
+        "expected_set": [
+          "OBSIDIAN",
+          "COBALT",
+          "COMPASS"
+        ]
+      },
+      "reply_preview": "COBALT, COMPASS, OBSIDIAN"
+    },
+    {
+      "target_len": 65536,
+      "task": "agg_freq",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55976,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 4.168,
+      "elapsed_s": 7.159,
+      "prefill_tps": 13429.9,
+      "decode_tps": 4.0,
+      "meta": {
+        "expected_set": [
+          "KESTREL",
+          "COBALT",
+          "VERDANT"
+        ]
+      },
+      "reply_preview": "COBALT, KESTREL, VERDANT"
+    },
+    {
+      "target_len": 65536,
+      "task": "agg_freq",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 56051,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 7.035,
+      "elapsed_s": 7.146,
+      "prefill_tps": 7967.4,
+      "decode_tps": 108.1,
+      "meta": {
+        "expected_set": [
+          "COBALT",
+          "OBSIDIAN",
+          "KESTREL"
+        ]
+      },
+      "reply_preview": "KESTREL, OBSIDIAN, COBALT"
+    },
+    {
+      "target_len": 65536,
+      "task": "policy_qa",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55544,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 4.154,
+      "elapsed_s": 7.07,
+      "prefill_tps": 13371.2,
+      "decode_tps": 1.0,
+      "meta": {
+        "expected": "83",
+        "superseded": [
+          "23",
+          "53"
+        ]
+      },
+      "reply_preview": "83"
+    },
+    {
+      "target_len": 65536,
+      "task": "policy_qa",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55587,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 7.034,
+      "elapsed_s": 7.07,
+      "prefill_tps": 7902.6,
+      "decode_tps": 83.3,
+      "meta": {
+        "expected": "89",
+        "superseded": [
+          "29",
+          "37"
+        ]
+      },
+      "reply_preview": "89"
+    },
+    {
+      "target_len": 65536,
+      "task": "policy_qa",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55577,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 7.187,
+      "elapsed_s": 7.217,
+      "prefill_tps": 7733.0,
+      "decode_tps": 100.0,
+      "meta": {
+        "expected": "93",
+        "superseded": [
+          "29",
+          "48"
+        ]
+      },
+      "reply_preview": "93"
+    },
+    {
+      "target_len": 65536,
+      "task": "policy_qa",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 55577,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 4.28,
+      "elapsed_s": 7.214,
+      "prefill_tps": 12985.3,
+      "decode_tps": 1.0,
+      "meta": {
+        "expected": "71",
+        "superseded": [
+          "18",
+          "38"
+        ]
+      },
+      "reply_preview": "71"
+    },
+    {
+      "target_len": 131072,
+      "task": "mk_niah",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110878,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 14.32,
+      "elapsed_s": 14.401,
+      "prefill_tps": 7742.9,
+      "decode_tps": 86.4,
+      "meta": {
+        "expected": "986073",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "986073"
+    },
+    {
+      "target_len": 131072,
+      "task": "mk_niah",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110980,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 7.952,
+      "elapsed_s": 14.394,
+      "prefill_tps": 13956.2,
+      "decode_tps": 1.1,
+      "meta": {
+        "expected": "534672",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "534672"
+    },
+    {
+      "target_len": 131072,
+      "task": "mk_niah",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110917,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 15.1,
+      "elapsed_s": 22.431,
+      "prefill_tps": 7345.5,
+      "decode_tps": 1.0,
+      "meta": {
+        "expected": "918038",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "918038"
+    },
+    {
+      "target_len": 131072,
+      "task": "mk_niah",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110868,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 7.853,
+      "elapsed_s": 22.423,
+      "prefill_tps": 14117.9,
+      "decode_tps": 0.5,
+      "meta": {
+        "expected": "533006",
+        "depth_bucket": "10%"
+      },
+      "reply_preview": "533006"
+    },
+    {
+      "target_len": 131072,
+      "task": "var_track",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111203,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 7.883,
+      "elapsed_s": 14.572,
+      "prefill_tps": 14106.7,
+      "decode_tps": 4.5,
+      "meta": {
+        "expected_set": [
+          "ALPHA_18",
+          "NOVA_57",
+          "GAMMA_10",
+          "BRAVO_18",
+          "SIGMA_91"
+        ],
+        "value": "96094"
+      },
+      "reply_preview": "ALPHA_18, NOVA_57, GAMMA_10, BRAVO_18, SIGMA_91"
+    },
+    {
+      "target_len": 131072,
+      "task": "var_track",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111209,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 14.302,
+      "elapsed_s": 14.585,
+      "prefill_tps": 7775.8,
+      "decode_tps": 109.5,
+      "meta": {
+        "expected_set": [
+          "BRAVO_58",
+          "DELTA_46",
+          "SIGMA_73",
+          "THETA_47",
+          "OMEGA_48"
+        ],
+        "value": "76182"
+      },
+      "reply_preview": "BRAVO_58, DELTA_46, SIGMA_73, THETA_47, OMEGA_48"
+    },
+    {
+      "target_len": 131072,
+      "task": "var_track",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111204,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 7.916,
+      "elapsed_s": 14.722,
+      "prefill_tps": 14048.0,
+      "decode_tps": 4.6,
+      "meta": {
+        "expected_set": [
+          "KAPPA_90",
+          "NOVA_29",
+          "DELTA_20",
+          "BRAVO_11",
+          "THETA_94"
+        ],
+        "value": "55527"
+      },
+      "reply_preview": "KAPPA_90, NOVA_29, DELTA_20, BRAVO_11, THETA_94"
+    },
+    {
+      "target_len": 131072,
+      "task": "var_track",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111175,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 14.342,
+      "elapsed_s": 14.708,
+      "prefill_tps": 7751.7,
+      "decode_tps": 84.7,
+      "meta": {
+        "expected_set": [
+          "KAPPA_48",
+          "SIGMA_40",
+          "GAMMA_55",
+          "BRAVO_98",
+          "THETA_88"
+        ],
+        "value": "79247"
+      },
+      "reply_preview": "KAPPA_48, SIGMA_40, GAMMA_55, BRAVO_98, THETA_88"
+    },
+    {
+      "target_len": 131072,
+      "task": "agg_freq",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111877,
+      "completion_tokens": 10,
+      "finish_reason": "stop",
+      "ttft_s": 14.251,
+      "elapsed_s": 14.343,
+      "prefill_tps": 7850.5,
+      "decode_tps": 108.7,
+      "meta": {
+        "expected_set": [
+          "INDIGO",
+          "MERIDIAN",
+          "BASALT"
+        ]
+      },
+      "reply_preview": "BASALT, INDIGO, MERIDIAN"
+    },
+    {
+      "target_len": 131072,
+      "task": "agg_freq",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111847,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 7.848,
+      "elapsed_s": 14.358,
+      "prefill_tps": 14251.7,
+      "decode_tps": 1.7,
+      "meta": {
+        "expected_set": [
+          "HARBOR",
+          "VERDANT",
+          "COMPASS"
+        ]
+      },
+      "reply_preview": "COMPASS, HARBOR, VERDANT"
+    },
+    {
+      "target_len": 131072,
+      "task": "agg_freq",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111809,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 7.806,
+      "elapsed_s": 22.48,
+      "prefill_tps": 14323.5,
+      "decode_tps": 0.8,
+      "meta": {
+        "expected_set": [
+          "MERIDIAN",
+          "COBALT",
+          "JASPER"
+        ]
+      },
+      "reply_preview": "JASPER, COBALT, MERIDIAN"
+    },
+    {
+      "target_len": 131072,
+      "task": "agg_freq",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 111783,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 15.077,
+      "elapsed_s": 22.445,
+      "prefill_tps": 7414.1,
+      "decode_tps": 1.5,
+      "meta": {
+        "expected_set": [
+          "BASALT",
+          "QUARTZ",
+          "FJORD"
+        ]
+      },
+      "reply_preview": "FJORD, BASALT, QUARTZ"
+    },
+    {
+      "target_len": 131072,
+      "task": "policy_qa",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110877,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 7.824,
+      "elapsed_s": 14.265,
+      "prefill_tps": 14171.4,
+      "decode_tps": 0.5,
+      "meta": {
+        "expected": "83",
+        "superseded": [
+          "20",
+          "37"
+        ]
+      },
+      "reply_preview": "83"
+    },
+    {
+      "target_len": 131072,
+      "task": "policy_qa",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110872,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 14.192,
+      "elapsed_s": 14.255,
+      "prefill_tps": 7812.3,
+      "decode_tps": 47.6,
+      "meta": {
+        "expected": "73",
+        "superseded": [
+          "15",
+          "44"
+        ]
+      },
+      "reply_preview": "73"
+    },
+    {
+      "target_len": 131072,
+      "task": "policy_qa",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110870,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 14.288,
+      "elapsed_s": 14.317,
+      "prefill_tps": 7759.7,
+      "decode_tps": 103.4,
+      "meta": {
+        "expected": "87",
+        "superseded": [
+          "22",
+          "47"
+        ]
+      },
+      "reply_preview": "87"
+    },
+    {
+      "target_len": 131072,
+      "task": "policy_qa",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 110865,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 7.885,
+      "elapsed_s": 14.309,
+      "prefill_tps": 14060.2,
+      "decode_tps": 0.5,
+      "meta": {
+        "expected": "89",
+        "superseded": [
+          "23",
+          "44"
+        ]
+      },
+      "reply_preview": "89"
+    },
+    {
+      "target_len": 196608,
+      "task": "mk_niah",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166202,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 11.759,
+      "elapsed_s": 21.652,
+      "prefill_tps": 14134.0,
+      "decode_tps": 0.7,
+      "meta": {
+        "expected": "716147",
+        "depth_bucket": "90%"
+      },
+      "reply_preview": "716147"
+    },
+    {
+      "target_len": 196608,
+      "task": "mk_niah",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166197,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 21.57,
+      "elapsed_s": 21.652,
+      "prefill_tps": 7705.0,
+      "decode_tps": 85.4,
+      "meta": {
+        "expected": "672162",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "672162"
+    },
+    {
+      "target_len": 196608,
+      "task": "mk_niah",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166263,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 21.484,
+      "elapsed_s": 21.56,
+      "prefill_tps": 7738.9,
+      "decode_tps": 92.1,
+      "meta": {
+        "expected": "339821",
+        "depth_bucket": "10%"
+      },
+      "reply_preview": "339821"
+    },
+    {
+      "target_len": 196608,
+      "task": "mk_niah",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166189,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 11.643,
+      "elapsed_s": 21.549,
+      "prefill_tps": 14273.7,
+      "decode_tps": 0.7,
+      "meta": {
+        "expected": "887658",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "887658"
+    },
+    {
+      "target_len": 196608,
+      "task": "var_track",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166450,
+      "completion_tokens": 32,
+      "finish_reason": "stop",
+      "ttft_s": 21.503,
+      "elapsed_s": 21.808,
+      "prefill_tps": 7740.8,
+      "decode_tps": 104.9,
+      "meta": {
+        "expected_set": [
+          "GAMMA_21",
+          "ZETA_12",
+          "OMEGA_43",
+          "ALPHA_87",
+          "KAPPA_56"
+        ],
+        "value": "16176"
+      },
+      "reply_preview": "GAMMA_21, ZETA_12, OMEGA_43, ALPHA_87, KAPPA_56"
+    },
+    {
+      "target_len": 196608,
+      "task": "var_track",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166335,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 11.673,
+      "elapsed_s": 21.785,
+      "prefill_tps": 14249.6,
+      "decode_tps": 3.1,
+      "meta": {
+        "expected_set": [
+          "DELTA_14",
+          "SIGMA_74",
+          "THETA_15",
+          "OMEGA_22",
+          "GAMMA_83"
+        ],
+        "value": "41068"
+      },
+      "reply_preview": "DELTA_14, SIGMA_74, THETA_15, OMEGA_22, GAMMA_83"
+    },
+    {
+      "target_len": 196608,
+      "task": "var_track",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166452,
+      "completion_tokens": 30,
+      "finish_reason": "stop",
+      "ttft_s": 11.762,
+      "elapsed_s": 21.954,
+      "prefill_tps": 14151.7,
+      "decode_tps": 2.9,
+      "meta": {
+        "expected_set": [
+          "ALPHA_16",
+          "BRAVO_61",
+          "DELTA_69",
+          "NOVA_92",
+          "SIGMA_55"
+        ],
+        "value": "38310"
+      },
+      "reply_preview": "ALPHA_16, BRAVO_61, DELTA_69, NOVA_92, SIGMA_55"
+    },
+    {
+      "target_len": 196608,
+      "task": "var_track",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166410,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 21.607,
+      "elapsed_s": 21.957,
+      "prefill_tps": 7701.7,
+      "decode_tps": 88.6,
+      "meta": {
+        "expected_set": [
+          "ALPHA_54",
+          "NOVA_40",
+          "THETA_19",
+          "KAPPA_31",
+          "GAMMA_35"
+        ],
+        "value": "30497"
+      },
+      "reply_preview": "ALPHA_54, NOVA_40, THETA_19, KAPPA_31, GAMMA_35"
+    },
+    {
+      "target_len": 196608,
+      "task": "agg_freq",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166769,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 11.705,
+      "elapsed_s": 21.791,
+      "prefill_tps": 14247.7,
+      "decode_tps": 1.1,
+      "meta": {
+        "expected_set": [
+          "JASPER",
+          "OBSIDIAN",
+          "INDIGO"
+        ]
+      },
+      "reply_preview": "INDIGO, OBSIDIAN, JASPER"
+    },
+    {
+      "target_len": 196608,
+      "task": "agg_freq",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166825,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 21.621,
+      "elapsed_s": 21.792,
+      "prefill_tps": 7715.9,
+      "decode_tps": 70.2,
+      "meta": {
+        "expected_set": [
+          "COBALT",
+          "CORAL",
+          "OBSIDIAN"
+        ]
+      },
+      "reply_preview": "OBSIDIAN, COBALT, CORAL"
+    },
+    {
+      "target_len": 196608,
+      "task": "agg_freq",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166776,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 11.709,
+      "elapsed_s": 21.673,
+      "prefill_tps": 14243.4,
+      "decode_tps": 1.1,
+      "meta": {
+        "expected_set": [
+          "HARBOR",
+          "GLACIER",
+          "BASALT"
+        ]
+      },
+      "reply_preview": "BASALT, GLACIER, HARBOR"
+    },
+    {
+      "target_len": 196608,
+      "task": "agg_freq",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166805,
+      "completion_tokens": 12,
+      "finish_reason": "stop",
+      "ttft_s": 21.535,
+      "elapsed_s": 21.669,
+      "prefill_tps": 7745.8,
+      "decode_tps": 89.6,
+      "meta": {
+        "expected_set": [
+          "MERIDIAN",
+          "AURORA",
+          "LANTERN"
+        ]
+      },
+      "reply_preview": "LANTERN, AURORA, MERIDIAN"
+    },
+    {
+      "target_len": 196608,
+      "task": "policy_qa",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166187,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 11.756,
+      "elapsed_s": 21.571,
+      "prefill_tps": 14136.4,
+      "decode_tps": 0.3,
+      "meta": {
+        "expected": "83",
+        "superseded": [
+          "21",
+          "57"
+        ]
+      },
+      "reply_preview": "83"
+    },
+    {
+      "target_len": 196608,
+      "task": "policy_qa",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166193,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 21.514,
+      "elapsed_s": 21.557,
+      "prefill_tps": 7724.9,
+      "decode_tps": 69.8,
+      "meta": {
+        "expected": "93",
+        "superseded": [
+          "23",
+          "57"
+        ]
+      },
+      "reply_preview": "93"
+    },
+    {
+      "target_len": 196608,
+      "task": "policy_qa",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166267,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 21.651,
+      "elapsed_s": 21.683,
+      "prefill_tps": 7679.4,
+      "decode_tps": 93.7,
+      "meta": {
+        "expected": "77",
+        "superseded": [
+          "19",
+          "40"
+        ]
+      },
+      "reply_preview": "77"
+    },
+    {
+      "target_len": 196608,
+      "task": "policy_qa",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 166184,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 11.834,
+      "elapsed_s": 21.673,
+      "prefill_tps": 14042.9,
+      "decode_tps": 0.3,
+      "meta": {
+        "expected": "69",
+        "superseded": [
+          "26",
+          "36"
+        ]
+      },
+      "reply_preview": "69"
+    },
+    {
+      "target_len": 240000,
+      "task": "mk_niah",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202842,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 14.052,
+      "elapsed_s": 26.642,
+      "prefill_tps": 14435.1,
+      "decode_tps": 0.6,
+      "meta": {
+        "expected": "630884",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "630884"
+    },
+    {
+      "target_len": 240000,
+      "task": "mk_niah",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202808,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 26.563,
+      "elapsed_s": 26.642,
+      "prefill_tps": 7635.0,
+      "decode_tps": 88.6,
+      "meta": {
+        "expected": "843030",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "843030"
+    },
+    {
+      "target_len": 240000,
+      "task": "mk_niah",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202875,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 13.372,
+      "elapsed_s": 25.45,
+      "prefill_tps": 15171.6,
+      "decode_tps": 0.6,
+      "meta": {
+        "expected": "932576",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "932576"
+    },
+    {
+      "target_len": 240000,
+      "task": "mk_niah",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202843,
+      "completion_tokens": 7,
+      "finish_reason": "stop",
+      "ttft_s": 25.379,
+      "elapsed_s": 25.455,
+      "prefill_tps": 7992.6,
+      "decode_tps": 92.1,
+      "meta": {
+        "expected": "853271",
+        "depth_bucket": "65%"
+      },
+      "reply_preview": "853271"
+    },
+    {
+      "target_len": 240000,
+      "task": "var_track",
+      "seed": 0,
+      "ok": true,
+      "score": 0.6,
+      "prompt_tokens": 202992,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 26.066,
+      "elapsed_s": 26.393,
+      "prefill_tps": 7787.6,
+      "decode_tps": 94.8,
+      "meta": {
+        "expected_set": [
+          "BRAVO_87",
+          "KAPPA_37",
+          "OMEGA_32",
+          "GAMMA_91",
+          "THETA_44"
+        ],
+        "value": "78380"
+      },
+      "reply_preview": "BRAVO_87, KAPPA_37, OMEGA_32, ALPHA_89, ZETA_64"
+    },
+    {
+      "target_len": 240000,
+      "task": "var_track",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 203167,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 13.953,
+      "elapsed_s": 26.378,
+      "prefill_tps": 14560.8,
+      "decode_tps": 2.5,
+      "meta": {
+        "expected_set": [
+          "ALPHA_49",
+          "BRAVO_33",
+          "GAMMA_92",
+          "THETA_80",
+          "KAPPA_61"
+        ],
+        "value": "76343"
+      },
+      "reply_preview": "ALPHA_49, BRAVO_33, GAMMA_92, THETA_80, KAPPA_61"
+    },
+    {
+      "target_len": 240000,
+      "task": "var_track",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 203037,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 13.595,
+      "elapsed_s": 26.526,
+      "prefill_tps": 14934.7,
+      "decode_tps": 2.4,
+      "meta": {
+        "expected_set": [
+          "ALPHA_26",
+          "DELTA_57",
+          "GAMMA_42",
+          "OMEGA_47",
+          "SIGMA_60"
+        ],
+        "value": "40505"
+      },
+      "reply_preview": "ALPHA_26, DELTA_57, GAMMA_42, OMEGA_47, SIGMA_60"
+    },
+    {
+      "target_len": 240000,
+      "task": "var_track",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 203132,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "ttft_s": 26.17,
+      "elapsed_s": 26.524,
+      "prefill_tps": 7762.0,
+      "decode_tps": 87.6,
+      "meta": {
+        "expected_set": [
+          "ALPHA_82",
+          "ZETA_76",
+          "BRAVO_70",
+          "SIGMA_57",
+          "OMEGA_33"
+        ],
+        "value": "88547"
+      },
+      "reply_preview": "ALPHA_82, ZETA_76, BRAVO_70, SIGMA_57, OMEGA_33"
+    },
+    {
+      "target_len": 240000,
+      "task": "agg_freq",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 203700,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 26.865,
+      "elapsed_s": 27.007,
+      "prefill_tps": 7582.4,
+      "decode_tps": 77.5,
+      "meta": {
+        "expected_set": [
+          "BASALT",
+          "KESTREL",
+          "JASPER"
+        ]
+      },
+      "reply_preview": "KESTREL, JASPER, BASALT"
+    },
+    {
+      "target_len": 240000,
+      "task": "agg_freq",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 203717,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 14.078,
+      "elapsed_s": 26.994,
+      "prefill_tps": 14470.6,
+      "decode_tps": 0.9,
+      "meta": {
+        "expected_set": [
+          "KESTREL",
+          "GLACIER",
+          "BASALT"
+        ]
+      },
+      "reply_preview": "GLACIER, KESTREL, BASALT"
+    },
+    {
+      "target_len": 240000,
+      "task": "agg_freq",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 203686,
+      "completion_tokens": 13,
+      "finish_reason": "stop",
+      "ttft_s": 14.076,
+      "elapsed_s": 26.849,
+      "prefill_tps": 14470.4,
+      "decode_tps": 1.0,
+      "meta": {
+        "expected_set": [
+          "GLACIER",
+          "OBSIDIAN",
+          "KESTREL"
+        ]
+      },
+      "reply_preview": "OBSIDIAN, GLACIER, KESTREL"
+    },
+    {
+      "target_len": 240000,
+      "task": "agg_freq",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 203668,
+      "completion_tokens": 11,
+      "finish_reason": "stop",
+      "ttft_s": 26.675,
+      "elapsed_s": 26.807,
+      "prefill_tps": 7635.2,
+      "decode_tps": 83.3,
+      "meta": {
+        "expected_set": [
+          "LANTERN",
+          "CORAL",
+          "KESTREL"
+        ]
+      },
+      "reply_preview": "CORAL, LANTERN, KESTREL"
+    },
+    {
+      "target_len": 240000,
+      "task": "policy_qa",
+      "seed": 0,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202847,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 13.981,
+      "elapsed_s": 26.546,
+      "prefill_tps": 14508.8,
+      "decode_tps": 0.2,
+      "meta": {
+        "expected": "67",
+        "superseded": [
+          "19",
+          "46"
+        ]
+      },
+      "reply_preview": "67"
+    },
+    {
+      "target_len": 240000,
+      "task": "policy_qa",
+      "seed": 1,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202840,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 26.468,
+      "elapsed_s": 26.514,
+      "prefill_tps": 7663.6,
+      "decode_tps": 65.2,
+      "meta": {
+        "expected": "66",
+        "superseded": [
+          "26",
+          "53"
+        ]
+      },
+      "reply_preview": "66"
+    },
+    {
+      "target_len": 240000,
+      "task": "policy_qa",
+      "seed": 2,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202844,
+      "completion_tokens": 5,
+      "finish_reason": "stop",
+      "ttft_s": 14.242,
+      "elapsed_s": 26.787,
+      "prefill_tps": 14242.7,
+      "decode_tps": 0.4,
+      "meta": {
+        "expected": "94",
+        "superseded": [
+          "27",
+          "59"
+        ]
+      },
+      "reply_preview": "**94**"
+    },
+    {
+      "target_len": 240000,
+      "task": "policy_qa",
+      "seed": 3,
+      "ok": true,
+      "score": 1.0,
+      "prompt_tokens": 202846,
+      "completion_tokens": 3,
+      "finish_reason": "stop",
+      "ttft_s": 26.711,
+      "elapsed_s": 26.752,
+      "prefill_tps": 7594.1,
+      "decode_tps": 73.2,
+      "meta": {
+        "expected": "91",
+        "superseded": [
+          "27",
+          "56"
+        ]
+      },
+      "reply_preview": "91"
+    }
+  ]
+}
