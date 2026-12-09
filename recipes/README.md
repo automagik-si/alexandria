@@ -6,7 +6,7 @@
 
 ### Real-silicon, copy-paste GPU serving recipes — ranked by hardware, speed, and energy.
 
-[![Verified Recipes](https://img.shields.io/badge/verified%20recipes-33-2E6B4B.svg)](../recipes.json)
+[![Verified Recipes](https://img.shields.io/badge/verified%20recipes-34-2E6B4B.svg)](../recipes.json)
 [![GPU Configs](https://img.shields.io/badge/hardware%20configs-9%20(32GB%E2%80%93180GB)-4F8A64.svg)](../gpu-economics.json)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-15261D.svg)](../LICENSE)
 [![Interactive Finder + Inference Alex](https://img.shields.io/badge/live%20finder%20%2B%20Inference%20Alex-automagik.si%2Falexandria%2Frecipes-2E6B4B.svg)](https://automagik.si/alexandria/recipes/)
@@ -115,6 +115,7 @@ Specialized single-GPU recipes powering **Clean Power-Trio** (`model: alex`), su
 | **Decision Router** | `decision-router/rtx-5090-32gb/d3-1-nano-edge-systemone` | 1× RTX 5090 32GB (co-resident 4.19 GiB alongside Strata Voice) | `Transformers + PyTorch + FLA` · BF16 | **95.0% / 95.0%** Std/Shuf · **29.0 ms** p50 · 4.19 GiB co-resident | [Recipe](../models/decision-routers/BENCHMARKS.md) |
 | **Telephony STT** | `stt-ptbr-multistt/rtx-pro-6000-maxq-96gb/4way-g711-consolidator` | 1× RTX PRO 6000 Blackwell 96GB (<4 GiB VRAM) | `NeMo + PyTorch SDPA + ROVER + Constrained Consolidator` · BF16 (<4 GiB combined across… | Parakeet **56.8 ms** · 4-Way **0.00% ITN-WER** · <4 GiB VRAM | [Recipe](../models/stt-ptbr-multistt/BENCHMARKS.md) |
 | **Contributor Node** | `qwen4-35b-a3b/rtx-4060-ti-16gb-x2/sglang-v1-nvfp4-bf16kv-contributor` | 2× RTX 4060 Ti 16GB | `SGLang` · NVFP4 (Marlin) | Arca Self-Hosted Contributor ('Minerar Token') Dogfood #0 · Pure BF16 KV · 588.6 tok/s · $0/h Rent | [Recipe](../tools/worker-images/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| **Contributor Node** | `zelo-v3/rtx-pro-6000-maxq-96gb/sglang-bf16-fp8-omnimodal` | 1× RTX PRO 6000 Blackwell 96GB (co-resident 5.9–8.6 GB) | `SGLang` · Stock BF16 (8.62 GB SGLang we… | Compliance & PII Guard · Zelo 4.54B · 97.1% Decide · 97.6% Rewrite · 83.5% OOD F1 · 10/10 Vision | [Recipe](../models/zelo-v3/README.md) · [Bench](https://github.com/weunfold/zelo) |
 
 ---
 

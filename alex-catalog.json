@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-08",
   "brand": {
     "movement": "we unfold",
     "movement_principle": "Open Intelligence",
@@ -1015,6 +1015,12 @@
             "repo": "ai-forever/FRIDA-Decisions-V2-1.8B",
             "license": "apache-2.0",
             "released": "2026-11-27"
+          },
+          {
+            "repo": "weunfold/zelo",
+            "license": "apache-2.0",
+            "released": "2026-12-08",
+            "note": "4.54B omni-modal PT-BR/EN LGPD, PII extraction, 7Q System-1 triage (97.11%), and legal safe-rewrite (97.56%) guard built on maritaca-ai/S5-nano (8.62 GB BF16 / 5.93 GB FP8 SGLang, 27/30 general, 10/10 vision regression check)"
           }
         ]
       },
@@ -1417,6 +1423,12 @@
             "repo": "yuu1ch13/momonga-guard-small",
             "license": "mit",
             "released": "2026-12-03"
+          },
+          {
+            "repo": "weunfold/zelo",
+            "license": "apache-2.0",
+            "released": "2026-12-08",
+            "note": "4.54B omni-modal PT-BR/EN LGPD, PII extraction, 7Q System-1 triage (97.11%), and legal safe-rewrite (97.56%) guard built on maritaca-ai/S5-nano (8.62 GB BF16 / 5.93 GB FP8 SGLang, 27/30 general, 10/10 vision regression check)"
           }
         ]
       },
@@ -1569,7 +1581,16 @@
         "alex-guard",
         "alex-memory-guard",
         "public_pii_manifest_writer"
-      ]
+      ],
+      "verified_omnimodal_guard": {
+        "repo": "weunfold/zelo",
+        "license": "apache-2.0",
+        "holdout_br_agentic_pii_span_f1_pct": 83.49,
+        "test_pii_br_real_span_f1_pct": 88.29,
+        "test_anonymed_br_span_f1_pct": 93.35,
+        "test_compliance_br_verdict_acc_pct": 89.66,
+        "sglang_fp8_weights_gb": 5.93
+      }
     }
   ],
   "wave2_research_roadmap": [
