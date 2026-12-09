@@ -1,0 +1,259 @@
+{
+  "schema_version": "2.0",
+  "test_type": "harbor_tb4",
+  "scorer_id": "alex-bench.harbor-tb4",
+  "scorer_version": "0.5.0",
+  "suite": "terminal-bench/terminal-bench@4",
+  "routing_mode": "gateway",
+  "alex_bench_model": "alex-bench-nvfp4",
+  "harness_version": "0.5.0",
+  "eligible": false,
+  "critical_vetoes": [
+    {
+      "id": "missing_model_pin",
+      "detail": "7/66 trials lack immutable model attribution"
+    },
+    {
+      "id": "unresolved_infra_errors",
+      "detail": "env_errors=7, exceptions=7, missing_reward=2, llm_error=2, unknown_status=0, fatal_incidents=2; retry infra failures and merge cleanly"
+    }
+  ],
+  "trace_sha256": "b04b2381e649056544de1e52ad613f4a4d058f70984812f18e218364fa9e9725",
+  "measured_utc_ms": 1796792305932,
+  "pillar": "terminal_bench_4",
+  "evidence_tag": "live_verified",
+  "recorded_at_utc": "2026-12-09T04:58:25.932208+00:00",
+  "dataset": "terminal-bench/terminal-bench@4",
+  "harness": {
+    "name": "alex",
+    "repo": "https://github.com/automagik-si/alex",
+    "version": "0.5.0",
+    "commit": null
+  },
+  "model_alias": "alex-bench-nvfp4",
+  "reasoning_effort": "high",
+  "results": {
+    "passed": 7,
+    "evaluated_trials": 59,
+    "total_trials": 66,
+    "env_errors": 7,
+    "resolve_rate_pct": 10.61,
+    "evaluated_resolve_rate_pct": 11.86
+  },
+  "efficiency": {
+    "kv_cache_weighted_hit_pct": 94.79,
+    "kv_thrash_turns": 223,
+    "edit_success_pct": 91.5,
+    "single_window_passed": 1,
+    "wall_s_p50": 2180.3,
+    "turns_median": 88,
+    "tokens": {
+      "prompt_tokens": 513141836,
+      "cached_tokens": 486383552,
+      "completion_tokens": 18908607,
+      "reasoning_tokens": 15880555
+    },
+    "time_breakdown_ms": {
+      "llm_wall_ms": 237507062,
+      "tool_wall_ms": 99576706,
+      "compaction_wall_ms": 4092185,
+      "retry_outage_ms": 497400
+    }
+  },
+  "task_bench": {
+    "total_tasks": 12,
+    "overall": {
+      "tasks": 12,
+      "ok": 8,
+      "ok_pct": 66.67,
+      "mutated_workspace": 3,
+      "wall_s_mean": 436.92,
+      "turns_mean": 19.5,
+      "peak_ctx_mean": 51790.7,
+      "prompt_tokens": 6599917,
+      "cached_tokens": 5737984,
+      "completion_tokens": 468402,
+      "kv_hit_pct": 86.94,
+      "worker_models": {
+        "alex-bench-nvfp4": 12
+      },
+      "exit_reasons": {
+        "completed": 8,
+        "worker_window_exhausted": 3,
+        "llm_error": 1
+      }
+    },
+    "by_task_type": {
+      "standard": {
+        "tasks": 12,
+        "ok": 8,
+        "ok_pct": 66.67,
+        "mutated_workspace": 3,
+        "wall_s_mean": 436.92,
+        "turns_mean": 19.5,
+        "peak_ctx_mean": 51790.7,
+        "prompt_tokens": 6599917,
+        "cached_tokens": 5737984,
+        "completion_tokens": 468402,
+        "kv_hit_pct": 86.94,
+        "worker_models": {
+          "alex-bench-nvfp4": 12
+        },
+        "exit_reasons": {
+          "completed": 8,
+          "worker_window_exhausted": 3,
+          "llm_error": 1
+        }
+      }
+    }
+  },
+  "economics": {
+    "total_cost_usd": null,
+    "total_energy_wh": null,
+    "kv_cache_avoided_prefill_tokens": 486383552,
+    "by_operation": {
+      "bash": {
+        "calls": 6714,
+        "wall_ms": 91888739,
+        "output_bytes": 8081543,
+        "injected_tokens": 2758902,
+        "carried_kv_token_turns": 78555441,
+        "context_share_pct": 61.99
+      },
+      "read": {
+        "calls": 718,
+        "wall_ms": 4160,
+        "output_bytes": 2927883,
+        "injected_tokens": 1010326,
+        "carried_kv_token_turns": 28128763,
+        "context_share_pct": 22.33
+      },
+      "view_image": {
+        "calls": 253,
+        "wall_ms": 9865,
+        "output_bytes": 88546,
+        "injected_tokens": 212460,
+        "carried_kv_token_turns": 12342307,
+        "context_share_pct": 8.45
+      },
+      "edit": {
+        "calls": 565,
+        "wall_ms": 11222,
+        "output_bytes": 580635,
+        "injected_tokens": 199015,
+        "carried_kv_token_turns": 5652826,
+        "context_share_pct": 4.46
+      },
+      "view_media": {
+        "calls": 65,
+        "wall_ms": 2860,
+        "output_bytes": 22842,
+        "injected_tokens": 117377,
+        "carried_kv_token_turns": 1359515,
+        "context_share_pct": 1.48
+      },
+      "zoom_image": {
+        "calls": 77,
+        "wall_ms": 6157,
+        "output_bytes": 24003,
+        "injected_tokens": 29553,
+        "carried_kv_token_turns": 986407,
+        "context_share_pct": 0.75
+      },
+      "write": {
+        "calls": 331,
+        "wall_ms": 34,
+        "output_bytes": 16804,
+        "injected_tokens": 8906,
+        "carried_kv_token_turns": 248137,
+        "context_share_pct": 0.2
+      },
+      "task": {
+        "calls": 10,
+        "wall_ms": 4700852,
+        "output_bytes": 40773,
+        "injected_tokens": 13687,
+        "carried_kv_token_turns": 152605,
+        "context_share_pct": 0.17
+      },
+      "bash_input": {
+        "calls": 46,
+        "wall_ms": 2952379,
+        "output_bytes": 10557,
+        "injected_tokens": 4047,
+        "carried_kv_token_turns": 226371,
+        "context_share_pct": 0.16
+      },
+      "glob": {
+        "calls": 13,
+        "wall_ms": 21,
+        "output_bytes": 1885,
+        "injected_tokens": 756,
+        "carried_kv_token_turns": 19684,
+        "context_share_pct": 0.02
+      },
+      "grep": {
+        "calls": 15,
+        "wall_ms": 417,
+        "output_bytes": 2611,
+        "injected_tokens": 1020,
+        "carried_kv_token_turns": 7877,
+        "context_share_pct": 0.01
+      },
+      "compaction": {
+        "calls": 285,
+        "wall_ms": 4092185,
+        "output_bytes": 0,
+        "injected_tokens": 0,
+        "carried_kv_token_turns": 0,
+        "context_share_pct": 0.0
+      }
+    }
+  },
+  "final_answer_slop": {
+    "schema_version": "2.0",
+    "scorer_id": "alex-bench-final-answer-slop-v2-data-driven",
+    "spec_sha256": "59d6005fa6afdcc8c746aa38a5dd3ce66cd54ca1068d362035fe6c8ed5ba943a",
+    "evaluated_at_utc": "2026-12-09T04:58:25.925394+00:00",
+    "suite": "terminal_bench_4",
+    "model": "alex-bench-nvfp4",
+    "responses_scored": 57,
+    "total_prose_words": 16506,
+    "metrics": {
+      "unslop_score": 72.49,
+      "slop_index": 27.51,
+      "em_dashes_per_1k": 15.69,
+      "headings_per_1k": 0.0,
+      "bold_bullets_per_1k": 0.0,
+      "exclamations_per_1k": 0.0,
+      "unexpected_script_leak_count": 0,
+      "unexpected_script_leak_rate": 0.0,
+      "opener_entropy_norm": 0.8496,
+      "top_opener_share": 0.1228,
+      "cross_prompt_trigram_reuse_rate": 0.0031,
+      "cross_prompt_4gram_reuse_rate": 0.0005,
+      "distinct_2": 0.8881,
+      "distinct_3": 0.9801,
+      "reference_kl_nats": null,
+      "overrepresented_token_share_z3": null,
+      "max_log_odds_z": null
+    },
+    "reference_corpus": {
+      "corpus_id": null,
+      "profile_sha256": null,
+      "overrepresented_types_z3": null
+    },
+    "counts": {
+      "em_dash_total": 259,
+      "headings_total": 0,
+      "bold_bullets_total": 0,
+      "exclamations_total": 0,
+      "unexpected_script_leak_responses": 0
+    }
+  },
+  "provenance": {
+    "atif_trajectories": 64,
+    "receipt_files_hashed": 189,
+    "receipt_sha256": "b04b2381e649056544de1e52ad613f4a4d058f70984812f18e218364fa9e9725"
+  }
+}

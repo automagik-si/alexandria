@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0",
-  "updated_at_utc": "2026-12-08T09:50:00Z",
+  "updated_at_utc": "2026-12-09T05:00:00Z",
   "source_attribution": "Alexandria locally verified receipts (inference-recipes@37b09b9) paired with Artificial Analysis public Intelligence Index v5.0.2, Evaluation pages, and Coding Agent Index v2.1 (high/xhigh production effort tiers only).",
   "zero_max_policy": true,
   "head_to_head_3up": {
     "intelligence_open_mirror": {
       "title": "Open AA-Mirror Intelligence",
-      "subtitle": "Locally verified 3-suite mean (AIME 2025 + GPQA-D + IFBench 300) \u00b7 Higher is better",
+      "subtitle": "Locally verified 3-suite mean (AIME 2025 + GPQA-D + IFBench 300) · Higher is better",
       "unit": "%",
       "higher_is_better": true,
       "entries": [
@@ -14,43 +14,43 @@
           "label": "model: alex v2",
           "value": 86.9,
           "group": "alex",
-          "detail": "AIME 96.7% \u00b7 GPQA 86.4% \u00b7 IFBench 77.7%"
+          "detail": "AIME 96.7% · GPQA 86.4% · IFBench 77.7%"
         },
         {
           "label": "model: alex v1",
           "value": 84.1,
           "group": "alex_prev",
-          "detail": "AIME 96.7% \u00b7 GPQA 86.4% \u00b7 IFBench 69.3%"
+          "detail": "AIME 96.7% · GPQA 86.4% · IFBench 69.3%"
         },
         {
           "label": "Flint-v1.1",
           "value": 81.2,
           "group": "expert",
-          "detail": "AIME 86.7% \u00b7 GPQA 76.3% \u00b7 IFBench 80.7%"
+          "detail": "AIME 86.7% · GPQA 76.3% · IFBench 80.7%"
         },
         {
           "label": "Inkling-2 Small",
           "value": 81.0,
           "group": "open",
-          "detail": "AIME 86.7% \u00b7 GPQA 89.4% \u00b7 IFBench 67.0% (4-GPU, 25.8x Wh)"
+          "detail": "AIME 86.7% · GPQA 89.4% · IFBench 67.0% (4-GPU, 25.8x Wh)"
         },
         {
           "label": "Vanilla Qwen4",
           "value": 74.9,
           "group": "vanilla",
-          "detail": "AIME 93.3% \u00b7 GPQA 86.4% (198/198 base) \u00b7 IFBench 45.0% FP8"
+          "detail": "AIME 93.3% · GPQA 86.4% (198/198 base) · IFBench 45.0% FP8"
         },
         {
           "label": "GLM-5.3 320B",
           "value": 69.2,
           "group": "open",
-          "detail": "AIME 76.7% \u00b7 GPQA 81.3% \u00b7 IFBench 49.7% (4-GPU)"
+          "detail": "AIME 76.7% · GPQA 81.3% · IFBench 49.7% (4-GPU)"
         }
       ]
     },
     "energy_wh_per_1m": {
       "title": "Energy per 1M Output",
-      "subtitle": "Measured Lavoisier Wh / 1M output tokens \u00b7 Lower is better",
+      "subtitle": "Measured Lavoisier Wh / 1M output tokens · Lower is better",
       "unit": " Wh",
       "higher_is_better": false,
       "entries": [
@@ -94,7 +94,7 @@
     },
     "cost_usd_per_1m": {
       "title": "Blended Price / 1M",
-      "subtitle": "Alexandria at-cost launch floor vs external retail API blended 3:1 USD/1M \u00b7 Lower is better",
+      "subtitle": "Alexandria at-cost launch floor vs external retail API blended 3:1 USD/1M · Lower is better",
       "unit": "$",
       "higher_is_better": false,
       "entries": [
@@ -959,7 +959,7 @@
   "eval_vertical_leaderboards": {
     "ifbench": {
       "title": "IFBench (Instruction Following)",
-      "subtitle": "Alexandria local strict_prompt (t=0.0, 300 prompts) vs. Artificial Analysis external IFBench reference models \u00b7 Higher is better",
+      "subtitle": "Alexandria local strict_prompt (t=0.0, 300 prompts) vs. Artificial Analysis external IFBench reference models · Higher is better",
       "unit": "%",
       "entries": [
         {
@@ -1118,7 +1118,7 @@
     },
     "gpqa_diamond": {
       "title": "GPQA-Diamond (Graduate Science)",
-      "subtitle": "Alexandria local 198/198 (32K, Pure BF16 KV) vs. Artificial Analysis external GPQA-Diamond reference models \u00b7 Higher is better",
+      "subtitle": "Alexandria local 198/198 (32K, Pure BF16 KV) vs. Artificial Analysis external GPQA-Diamond reference models · Higher is better",
       "unit": "%",
       "entries": [
         {
@@ -1261,7 +1261,7 @@
     },
     "aime_2025": {
       "title": "AIME 2025 (Competition Math)",
-      "subtitle": "Alexandria local 30/30 (32K, Pure BF16 KV) vs. Artificial Analysis external AIME 2025 reference models \u00b7 Higher is better",
+      "subtitle": "Alexandria local 30/30 (32K, Pure BF16 KV) vs. Artificial Analysis external AIME 2025 reference models · Higher is better",
       "unit": "%",
       "entries": [
         {
@@ -1410,11 +1410,34 @@
     "codex_note": "Artificial Analysis observed telegraphic reasoning from GLM-5.3-Flash in the Codex harness; in all other harnesses it reasons in full prose.",
     "alex_harness_status": {
       "harness": "alex 0.5.0 (Rust Core + 6 Plugins)",
-      "status": "running_66_task_tb4_1",
-      "measured_kv_cache_hit_pct_range": "98.5% - 99.2%",
+      "status": "baseline_66_completed_ineligible",
+      "model": "Qwen/Qwen4-35B-A3B (NVFP4, reasoning_effort=high)",
+      "eligible": false,
+      "critical_vetoes": [
+        {
+          "id": "missing_model_pin",
+          "detail": "7/66 trials lack immutable model attribution"
+        },
+        {
+          "id": "unresolved_infra_errors",
+          "detail": "env_errors=7, exceptions=7, missing_reward=2, llm_error=2, unknown_status=0, fatal_incidents=2; retry infra failures and merge cleanly"
+        }
+      ],
+      "passed": 7,
+      "evaluated_trials": 59,
+      "total_trials": 66,
+      "env_errors": 7,
       "index_score": null,
-      "terminal_bench_4_1_pct": null,
-      "note": "alex 0.5.0 live Terminal-Bench 4.1 sweep (63 CPU + 3 GPU = 66 tasks) is running now with 98.5%-99.2% Radix KV-cache hit rate (higher than any external GLM-5.3 harness's 84%-96% cache hit). Official alex bar activates automatically once 66/66 completes."
+      "terminal_bench_4_1_pct": 10.61,
+      "evaluated_resolve_rate_pct": 11.86,
+      "measured_kv_cache_weighted_hit_pct": 94.79,
+      "measured_kv_cache_hit_pct_range": "94.79% weighted (96.18% median across 513.1M prompt tok)",
+      "edit_success_pct": 91.5,
+      "unslop_v2_score": 72.49,
+      "trace_sha256": "b04b2381e649056544de1e52ad613f4a4d058f70984812f18e218364fa9e9725",
+      "receipt_path": "intelligence-score/baselines/2026-12-09-tb4-full66-base-qwen4-nvfp4-v050.json",
+      "recorded_at_utc": "2026-12-09T04:58:25.932208+00:00",
+      "note": "alex 0.5.0 66/66 Base Qwen/Qwen4-35B-A3B NVFP4 Terminal-Bench 4 baseline complete (single-stack receipt v2.0, eligible=false with 2 vetoes preserved: 7 exceptions/timeouts + 2 transient gateway llm_error): 7/66 (10.61% overall; 7/59 = 11.86% evaluated), 94.79% weighted Radix KV-cache hit (486.4M/513.1M prompt tok), 91.5% edit accuracy (517/565), 72.49/100 Unslop v2 (0 script leaks). Shown for transparency alongside external GLM-5.3-Flash harnesses (not directly comparable across models)."
     },
     "harnesses": [
       {
