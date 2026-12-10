@@ -76,6 +76,7 @@ CANONICAL_JSON_FILES = [
 ]
 
 TEST_DIRS = [
+    "scripts",
     "recipes",
     "tools/alex-roster",
     "tools/alex-cli",
