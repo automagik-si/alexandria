@@ -67,8 +67,8 @@ EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
 
 HASH_SALT = "alexandria-privacy-v1:"
-# Salted SHA-256 prefixes (24 hex chars) of private personal names and private host aliases
-# so public scanner code never stores private strings in cleartext.
+# Salted SHA-256 prefixes (24 hex chars) of private personal names, private host aliases,
+# and private tenant/project identifiers so public scanner code never stores private strings in cleartext.
 HASHED_BLOCKLIST: dict[str, str] = {
     "01a9c5254f4f571cc84ba302": "private_personal_name",
     "cee1db1d7a33b3affcc3c014": "private_host_alias",
@@ -77,6 +77,12 @@ HASHED_BLOCKLIST: dict[str, str] = {
     "1852b507208dbae5c603df91": "private_host_alias",
     "dcbc88941200f541643f02a2": "private_host_slug",
     "5670fa2cfc27cb0cc5f6cbd0": "private_host_slug",
+    "fd51bf8c845192a74f5fb62e": "private_tenant_id",
+    "e9f2376a2ba1931b9e6faf8e": "private_tenant_id",
+    "82987eb0666648beab223ec1": "private_tenant_id",
+    "b59de10f30b0c2c20a496cd7": "private_tenant_id",
+    "6abf32bbbcc10a3c3379b7b7": "private_tenant_id",
+    "5d56bfbeb91d7416f89a0851": "private_tenant_id",
 }
 
 
@@ -159,18 +165,23 @@ def scan_file(path: Path, repo_root: Path, local_terms: list[str] | None = None)
                     continue
                 findings.append(f"{rel}:{line_no}: [{label}] matched '{val}'")
 
-        # Check hashed private names / host aliases (full compound tokens, sub-tokens, and adjacent pairs)
+        # Check hashed private names, host aliases, and tenant IDs
+        # (full compound tokens, camelCase/letter-digit splits, sub-tokens, and adjacent pairs)
         for match in TOKEN_RE.finditer(line):
-            raw_tok = match.group(0).lower()
-            candidates_tok = {raw_tok}
-            parts = re.split(r"[-_]", raw_tok)
-            if len(parts) > 1:
-                candidates_tok.update(parts)
-                for i in range(len(parts) - 1):
-                    candidates_tok.add(f"{parts[i]}-{parts[i+1]}")
-                    candidates_tok.add(f"{parts[i]}_{parts[i+1]}")
-                for i in range(len(parts) - 2):
-                    candidates_tok.add(f"{parts[i]}-{parts[i+1]}-{parts[i+2]}")
+            raw = match.group(0)
+            raw_tok = raw.lower()
+            normalized = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", raw)
+            normalized = re.sub(r"([a-z])([0-9])", r"\1_\2", normalized.lower())
+            candidates_tok = {raw_tok, normalized}
+            for variant in (raw_tok, normalized):
+                parts = [p for p in re.split(r"[-_]", variant) if p]
+                if len(parts) > 1:
+                    candidates_tok.update(parts)
+                    for i in range(len(parts) - 1):
+                        candidates_tok.add(f"{parts[i]}-{parts[i+1]}")
+                        candidates_tok.add(f"{parts[i]}_{parts[i+1]}")
+                    for i in range(len(parts) - 2):
+                        candidates_tok.add(f"{parts[i]}-{parts[i+1]}-{parts[i+2]}")
             for tok in candidates_tok:
                 cat = HASHED_BLOCKLIST.get(_digest(tok))
                 if cat:
