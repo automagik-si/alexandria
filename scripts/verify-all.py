@@ -82,6 +82,7 @@ TEST_DIRS = [
     "tools/alex-cli",
     "tools/brain-seed",
     "tools/economics",
+    "tools/worker-images",
     "cognition/decide",
     "cognition/past",
     "cognition/voice",
