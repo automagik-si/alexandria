@@ -35,7 +35,8 @@ class Tensor:
     def to(self, dtype):
         return self
 
-    def topk(self, k):
+    def topk(self, k, dim=-1):
+        assert dim == -1
         return SimpleNamespace(values=Tensor([sorted(row, reverse=True)[:k] for row in self.rows]))
 
     def sum(self, dim, keepdim):
@@ -80,7 +81,7 @@ class HookTests(unittest.TestCase):
 
         class TopK:
             def __init__(self, routed, shared=0):
-                self.topk_config = SimpleNamespace(top_k=routed + shared, num_shared_topk_slots=shared)
+                self.topk_config = SimpleNamespace(top_k=routed, num_shared_topk_slots=shared)
                 self.out = SimpleNamespace(
                     topk_weights=Tensor([[0.25] * routed + [0.625] * shared, [0.5] * routed + [-0.5] * shared]),
                 )
@@ -115,6 +116,7 @@ class HookTests(unittest.TestCase):
         self.assertIs(out, router.out)
         self.assertIs(out.topk_weights, weights)
         self.assertEqual(router.forwarded_argument, 2)
+        self.assertEqual(weights.shape, (2, routed + shared))
         for row, baseline, alpha in zip(weights.rows, (0.25, 0.5), alphas, strict=True):
             for weight in row[:routed]:
                 self.assertAlmostEqual(weight, baseline * alpha, places=14)
@@ -131,7 +133,10 @@ class HookTests(unittest.TestCase):
         router = self.topk(8, shared=1)
         weights = router.out.topk_weights
         before = [row.copy() for row in weights.rows]
-        self.assertIs(router.forward_cuda(None, self.logits).topk_weights, weights)
+        with patch.object(weights, "mul_columns", wraps=weights.mul_columns) as scale:
+            self.assertIs(router.forward_cuda(None, self.logits).topk_weights, weights)
+        scale.assert_not_called()
+        self.assertEqual(weights.shape, (2, 9))
         self.assertEqual(weights.rows, before)
         self.softmax.assert_not_called()
 
@@ -143,7 +148,7 @@ class HookTests(unittest.TestCase):
     def test_token_alpha_keeps_fused_shared_experts(self):
         os.environ["W1_NORM_MODE"] = "token_alpha"
         self.assertTrue(install_w1_topk_hook())
-        self.assert_scaled(4, (58 / 100, 4 / 8), shared=2)
+        self.assert_scaled(16, (136 / 100, 16 / 8), shared=1)
 
     def test_global_alpha_keeps_fused_shared_experts(self):
         os.environ.update(W1_NORM_MODE="global_alpha", W1_GLOBAL_ALPHA="1.25")
@@ -162,9 +167,14 @@ class HookTests(unittest.TestCase):
 
     def test_double_install_is_idempotent(self):
         os.environ["W1_NORM_MODE"] = "token_alpha"
-        self.assertTrue(install_w1_topk_hook())
-        wrapped = self.topk.forward_cuda, self.topk.forward_native
-        self.assertTrue(install_w1_topk_hook())
+        with patch("builtins.print") as startup_log:
+            self.assertTrue(install_w1_topk_hook())
+            wrapped = self.topk.forward_cuda, self.topk.forward_native
+            self.assertTrue(install_w1_topk_hook())
+        startup_log.assert_called_once_with(
+            "[W1-Hook] Installed Watch Your Norms TopK hook (mode=token_alpha, k_train=8, global_alpha=1.0)",
+            flush=True,
+        )
         self.assertEqual((self.topk.forward_cuda, self.topk.forward_native), wrapped)
         self.assert_scaled(4, (58 / 100, 4 / 8))
 

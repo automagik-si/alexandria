@@ -5,7 +5,7 @@ With r routed experts, k_train training experts, and w = out.topk_weights,
 the following three lines implement Eq. 4.
 
     probs = torch.softmax(router_logits.float(), dim=-1)
-    mass_r, mass_train = (probs.topk(k).values.sum(-1, keepdim=True) for k in (r, k_train))
+    mass_r, mass_train = (probs.topk(k, dim=-1).values.sum(-1, keepdim=True) for k in (r, k_train))
     w[:, :r].mul_((mass_r / mass_train.clamp_min(1e-8)).to(w.dtype))
 
 This rescales the routed weights in place and leaves shared columns untouched.
@@ -34,6 +34,7 @@ def install_w1_topk_hook() -> bool:
     if getattr(TopK, "_w1_norm_patched", False):
         return True
 
+    k_train, global_alpha = 8, 1.0
     if mode == "token_alpha":
         k_train = int(os.environ.get("W1_K_TRAIN", "8"))
         if k_train < 1:
@@ -47,9 +48,7 @@ def install_w1_topk_hook() -> bool:
         @wraps(forward)
         def wrapped(self: Any, hidden_states: Any, router_logits: Any, *args: Any, **kwargs: Any) -> Any:
             out = forward(self, hidden_states, router_logits, *args, **kwargs)
-            config = self.topk_config
-            # SGLang may count shared slots in the configured TopK width.
-            r = config.top_k - getattr(config, "num_shared_topk_slots", 0)
+            r = int(self.topk_config.top_k)
             w = getattr(out, "topk_weights", None)
             if r <= 0 or w is None or w.ndim != 2 or w.shape[1] < r:
                 return out
@@ -59,7 +58,7 @@ def install_w1_topk_hook() -> bool:
                     w[:, :r].mul_(global_alpha)
             elif r != k_train and router_logits is not None and router_logits.shape[-1] >= max(r, k_train):
                 probs = torch.softmax(router_logits.float(), dim=-1)
-                mass_r, mass_train = (probs.topk(k).values.sum(-1, keepdim=True) for k in (r, k_train))
+                mass_r, mass_train = (probs.topk(k, dim=-1).values.sum(-1, keepdim=True) for k in (r, k_train))
                 w[:, :r].mul_((mass_r / mass_train.clamp_min(1e-8)).to(w.dtype))
             return out
 
@@ -68,4 +67,5 @@ def install_w1_topk_hook() -> bool:
     TopK.forward_cuda = wrap_forward(TopK.forward_cuda)
     TopK.forward_native = wrap_forward(TopK.forward_native)
     TopK._w1_norm_patched = True
+    print(f"[W1-Hook] Installed Watch Your Norms TopK hook (mode={mode}, k_train={k_train}, global_alpha={global_alpha})", flush=True)
     return True

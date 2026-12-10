@@ -42,14 +42,15 @@ reproduce the standard training-width baseline. `W1_NORM_MODE=global_alpha`
 uses the Eq. 3 scalar `W1_GLOBAL_ALPHA` (default `1.0`).
 
 Apply the Eq. 4 core after SGLang's `TopK.forward_cuda` or `TopK.forward_native`
-returns materialized routing weights. Here `w` is `out.topk_weights`, `r` is
-the routed expert count excluding shared slots, and `k_train` is the training
-expert count. Skip the snippet when `r == k_train` for exact identity. See
-[Watch Your Norms (Ebing & Glavaš, EMNLP 2026)](https://aclanthology.org/2026.emnlp-main.2389/).
+returns materialized routing weights. Here `w` is `out.topk_weights`,
+`r = self.topk_config.top_k` is the routed expert count, and `k_train` is the
+training expert count. The fused shared-expert columns `w[:, r:]` stay untouched.
+Skip the snippet when `r == k_train` for exact identity. See
+*Watch Your Norms: On Test-Time Expert Reduction in Multilingual MoEs* (Ebing & Glavaš, EMNLP 2026, pp. 54296–54341).
 
 ```python
 probs = torch.softmax(router_logits.float(), dim=-1)
-mass_r, mass_train = (probs.topk(k).values.sum(-1, keepdim=True) for k in (r, k_train))
+mass_r, mass_train = (probs.topk(k, dim=-1).values.sum(-1, keepdim=True) for k in (r, k_train))
 w[:, :r].mul_((mass_r / mass_train.clamp_min(1e-8)).to(w.dtype))
 ```
 
@@ -57,7 +58,7 @@ Qwen4-35B-A3B-NVFP4 results on the 210-item E0 R7 suite.
 
 | Expert count and mode | Overall accuracy | PT-BR accuracy | Mean output tokens | USD per solved item |
 |---|---:|---:|---:|---:|
-| k=8 standard | 68.57% | 67.5% | 1,029 | |
+| k=8 standard | 68.57% | 67.5% | 1,029 | $0.00145 |
 | k=16 standard | 71.43% | | | |
 | k=16 token_alpha | 74.76% | 85.0% | 847 | $0.00117 |
 
