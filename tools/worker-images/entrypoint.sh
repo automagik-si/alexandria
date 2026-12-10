@@ -35,6 +35,51 @@ resolve_chat_template_args() {
   fi
 }
 
+setup_w1_norm_hook() {
+  case "$W1_NORM_MODE" in
+    off|standard) return ;;
+  esac
+
+  local hook_root=/opt/arca
+  if [[ ! -f "$hook_root/w1_sitecustomize/sitecustomize.py" || ! -f "$hook_root/sglang_norm_topk_hook.py" ]]; then
+    hook_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+  fi
+  if [[ ! -f "$hook_root/w1_sitecustomize/sitecustomize.py" || ! -f "$hook_root/sglang_norm_topk_hook.py" ]]; then
+    log "ERROR: Requested SGLang TopK hook files are missing." >&2
+    exit 2
+  fi
+
+  export PYTHONPATH="$hook_root/w1_sitecustomize:$hook_root${PYTHONPATH:+:$PYTHONPATH}"
+}
+
+launch_qwen4_sglang() {
+  setup_w1_norm_hook
+  exec python3 -m sglang.launch_server \
+    --json-model-override-args '{"text_config":{"num_experts_per_tok":'"$QWEN4_EXPERT_TOP_K"'}}' \
+    "$@"
+}
+
+# Validate Qwen4 SGLang settings before probing CUDA or downloading weights.
+case "$RECIPE_ID" in
+  qwen4-35b-a3b/*/sglang-*)
+    QWEN4_EXPERT_TOP_K="${QWEN4_EXPERT_TOP_K-16}"
+    export W1_NORM_MODE="${W1_NORM_MODE-token_alpha}"
+    export W1_K_TRAIN="${W1_K_TRAIN:-8}"
+    export W1_GLOBAL_ALPHA="${W1_GLOBAL_ALPHA:-1.0}"
+    if [[ ! "$QWEN4_EXPERT_TOP_K" =~ ^[1-9][0-9]*$ ]]; then
+      log "ERROR: QWEN4_EXPERT_TOP_K must be a positive integer." >&2
+      exit 2
+    fi
+    case "$W1_NORM_MODE" in
+      token_alpha|global_alpha|off|standard) ;;
+      *)
+        log "ERROR: W1_NORM_MODE must be token_alpha, global_alpha, off, or standard." >&2
+        exit 2
+        ;;
+    esac
+    ;;
+esac
+
 # 1. Fail-fast cuInit(0) + GPU VRAM + hardware reset-state verification (<5s)
 #    On multi-GPU cloud containers, a single card in "[GPU requires reset]"
 #    poisons cuInit(0)=999 for every new CUDA process. Catch it immediately.
@@ -89,7 +134,7 @@ case "$RECIPE_ID" in
     export TRITON_NO_PDL=1
     export SGLANG_QSA_TRITON_PACKED=1
     export SGLANG_ENABLE_JIT_DEEPGEMM=0
-    exec python3 -m sglang.launch_server \
+    launch_qwen4_sglang \
       --model-path "$MODEL_DIR" \
       --served-model-name "$SERVED_MODEL_NAME" \
       --host "$HOST" --port "$PORT" \
@@ -114,7 +159,7 @@ case "$RECIPE_ID" in
       huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
     fi
     resolve_chat_template_args "$MODEL_DIR"
-    exec python3 -m sglang.launch_server \
+    launch_qwen4_sglang \
       --model-path "$MODEL_DIR" \
       --served-model-name "$SERVED_MODEL_NAME" \
       --host "$HOST" --port "$PORT" \
@@ -139,7 +184,7 @@ case "$RECIPE_ID" in
       huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
     fi
     resolve_chat_template_args "$MODEL_DIR"
-    exec python3 -m sglang.launch_server \
+    launch_qwen4_sglang \
       --model-path "$MODEL_DIR" \
       --served-model-name "$SERVED_MODEL_NAME" \
       --host "$HOST" --port "$PORT" \
@@ -164,7 +209,7 @@ case "$RECIPE_ID" in
       huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
     fi
     resolve_chat_template_args "$MODEL_DIR"
-    exec python3 -m sglang.launch_server \
+    launch_qwen4_sglang \
       --model-path "$MODEL_DIR" \
       --served-model-name "$SERVED_MODEL_NAME" \
       --host "$HOST" --port "$PORT" \
@@ -190,7 +235,7 @@ case "$RECIPE_ID" in
       huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
     fi
     resolve_chat_template_args "$MODEL_DIR"
-    exec python3 -m sglang.launch_server \
+    launch_qwen4_sglang \
       --model-path "$MODEL_DIR" \
       --served-model-name "$SERVED_MODEL_NAME" \
       --host "$HOST" --port "$PORT" \
@@ -219,7 +264,7 @@ case "$RECIPE_ID" in
       huggingface-cli download RadixArk/Qwen4-35B-A3B-NVFP4 --local-dir "$MODEL_DIR"
     fi
     resolve_chat_template_args "$MODEL_DIR"
-    exec python3 -m sglang.launch_server \
+    launch_qwen4_sglang \
       --model-path "$MODEL_DIR" \
       --served-model-name "$SERVED_MODEL_NAME" \
       --host "$HOST" --port "$PORT" \

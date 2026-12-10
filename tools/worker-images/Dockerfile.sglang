@@ -42,11 +42,16 @@ WORKDIR /opt/arca
 COPY canaries.json /opt/arca/canaries.json
 COPY tools/worker-images/canary_runner.py /opt/arca/canary_runner.py
 COPY tools/worker-images/entrypoint.sh /opt/arca/entrypoint.sh
+COPY tools/worker-images/sglang_norm_topk_hook.py /opt/arca/sglang_norm_topk_hook.py
+COPY tools/worker-images/w1_sitecustomize/sitecustomize.py /opt/arca/w1_sitecustomize/sitecustomize.py
 # Pre-baked JIT cache mountpoints: drop sglang-jit-sm{80,89,100,120}.tgz at build/release time to cut cold boot 5-8x!
 RUN chmod +x /opt/arca/entrypoint.sh /opt/arca/canary_runner.py \
     && mkdir -p /opt/jit-cache/triton /opt/jit-cache/inductor /opt/jit-cache/flashinfer /opt/jit-cache/tvm
 
 ENV PYTHONPATH="/opt/sglang-qwen4/python:${PYTHONPATH}" \
+    QWEN4_EXPERT_TOP_K=16 \
+    W1_NORM_MODE=token_alpha \
+    W1_K_TRAIN=8 \
     HF_HUB_ENABLE_HF_TRANSFER=1 \
     SGLANG_ENABLE_JIT_DEEPGEMM=0 \
     SGLANG_QSA_TRITON_PACKED=1 \
