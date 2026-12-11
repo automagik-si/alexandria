@@ -25,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 CANONICAL_JSON_FILES = [
     "alex-catalog.json",
+    "catalog/compute-manifests.json",
     "recipes.json",
     "gpu-economics.json",
     "jerry-pools.json",
@@ -82,6 +83,7 @@ CANONICAL_JSON_FILES = [
 
 TEST_DIRS = [
     "scripts",
+    "catalog",
     "benchmarks/crush-luna-v1",
     "recipes",
     "tools/alex-roster",
@@ -217,6 +219,10 @@ def main() -> int:
     verify_json_and_scrolls()
     verify_relative_markdown_links()
     verify_pricing_outputs()
+    run_step(
+        "Validate Alexandria compute manifests (arca-compute-manifest-v1)",
+        [sys.executable, "catalog/validate_compute_manifests.py", "--check"],
+    )
     run_step(
         "Verify consolidated recipes/README.md freshness",
         [sys.executable, "recipes/build_recipes_readme.py", "--check"],
