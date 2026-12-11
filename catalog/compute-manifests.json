@@ -1,0 +1,647 @@
+{
+  "schema_version": "arca-compute-manifest-v1",
+  "revision": 1,
+  "generated_at": "2026-12-11T04:30:00Z",
+  "catalog_digest": "sha256:543ca63d01bb1bef3cd6213fc6fa433a550bcf0dd0137b042231e87e27873cf0",
+  "manifests": [
+    {
+      "id": "qwen4-35b-a3b-nvfp4",
+      "workload_digest": "sha256:74a2f2829ced30975a7b8452d7d0c4cf69677eaa23dc4942efd2182b3bb260b5",
+      "model_digest": "sha256:91baa6f7120498ec672737dd0de00d3ef98b7d7f318c8c01bbdb183bed8c5ca1",
+      "model_source": {
+        "repo_id": "RadixArk/Qwen4-35B-A3B-NVFP4",
+        "revision": "main",
+        "weight_format": "nvfp4"
+      },
+      "display_name": "Qwen4 35B-A3B (NVFP4)",
+      "summary": "Open-weight 35B sparse MoE model (3B active) for chat, coding, reasoning, tool use, and vision.",
+      "workload_class": "gpu_inference",
+      "license_spdx": "Apache-2.0",
+      "artifact_class": "open_weights",
+      "default_data_tier": "LocalPrivate",
+      "capabilities": [
+        "chat",
+        "code",
+        "reasoning",
+        "tool_use",
+        "vision"
+      ],
+      "supported_endpoints": [
+        "openai_chat"
+      ],
+      "default_context_length": 32768,
+      "serve": {
+        "port": 8000,
+        "health_path": "/health",
+        "image_build_timeout_secs": 900,
+        "startup_timeout_secs": 300
+      },
+      "backends": [
+        {
+          "variant_id": "cuda-sm120-sglang-nvfp4",
+          "backend": "cuda_nvml",
+          "arch": "x86_64",
+          "memory_kind": "dedicated_vram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "tools/worker-images/entrypoint.sh",
+            "sha256": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c"
+          },
+          "runtime_image_digest": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c",
+          "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+          "min_driver_version": "570.86.10",
+          "min_cuda_version": "12.8",
+          "min_compute_capability": "12.0",
+          "min_vcpu": 8,
+          "min_system_ram_bytes": 68719476736,
+          "disk_footprint_bytes": 42949672960,
+          "min_disk_bytes": 64424509440,
+          "env_defaults": {
+            "RECIPE_ID": "qwen4-35b-a3b/rtx-pro-6000-maxq-96gb/sglang-nvfp4-s128",
+            "QWEN4_EXPERT_TOP_K": "16",
+            "W1_NORM_MODE": "token_alpha",
+            "W1_K_TRAIN": "8",
+            "SGLANG_ENABLE_JIT_DEEPGEMM": "0",
+            "SGLANG_QSA_TRITON_PACKED": "1",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 51539607552,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 8,
+              "recommended_max_running_requests": 64
+            },
+            {
+              "context_length": 131072,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 96636764160,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 12,
+              "recommended_max_running_requests": 128
+            }
+          ]
+        },
+        {
+          "variant_id": "cuda-sm80-sglang-bf16kv",
+          "backend": "cuda_nvml",
+          "arch": "x86_64",
+          "memory_kind": "dedicated_vram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "tools/worker-images/entrypoint.sh",
+            "sha256": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c"
+          },
+          "runtime_image_digest": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c",
+          "recipe_id": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+          "min_driver_version": "550.54.14",
+          "min_cuda_version": "12.4",
+          "min_compute_capability": "8.0",
+          "min_vcpu": 8,
+          "min_system_ram_bytes": 68719476736,
+          "disk_footprint_bytes": 42949672960,
+          "min_disk_bytes": 64424509440,
+          "env_defaults": {
+            "RECIPE_ID": "qwen4-35b-a3b/cmp-170hx-64gb/sglang-sm80-bf16kv",
+            "QWEN4_EXPERT_TOP_K": "16",
+            "W1_NORM_MODE": "token_alpha",
+            "W1_K_TRAIN": "8",
+            "TRITON_NO_PDL": "1",
+            "SGLANG_QSA_TRITON_PACKED": "1",
+            "SGLANG_ENABLE_JIT_DEEPGEMM": "0",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 64424509440,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 8,
+              "recommended_max_running_requests": 64
+            },
+            {
+              "context_length": 131072,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 64424509440,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 8,
+              "recommended_max_running_requests": 32
+            }
+          ]
+        },
+        {
+          "variant_id": "cuda-sm89-strata-dedicated",
+          "backend": "cuda_nvml",
+          "arch": "x86_64",
+          "memory_kind": "dedicated_vram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "tools/worker-images/entrypoint.sh",
+            "sha256": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c"
+          },
+          "runtime_image_digest": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c",
+          "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+          "min_driver_version": "570.86.10",
+          "min_cuda_version": "12.8",
+          "min_compute_capability": "8.9",
+          "min_vcpu": 8,
+          "min_system_ram_bytes": 68719476736,
+          "disk_footprint_bytes": 32212254720,
+          "min_disk_bytes": 53687091200,
+          "env_defaults": {
+            "RECIPE_ID": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+            "STRATA_PIPED_MTP": "0",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 30064771072,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 8,
+              "recommended_max_running_requests": 6
+            },
+            {
+              "context_length": 131072,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 32212254720,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 8,
+              "recommended_max_running_requests": 6
+            }
+          ]
+        },
+        {
+          "variant_id": "metal-arm64-native-sandbox",
+          "backend": "metal_native_sandbox",
+          "arch": "aarch64",
+          "memory_kind": "unified_ram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/metal-native-sandbox/qwen4-v1",
+            "sha256": "sha256:8b9c6b450b77d2ef7d1caeac94305444df8bc6a24509ea696e17e40b257bb5d6"
+          },
+          "runtime_image_digest": "sha256:8b9c6b450b77d2ef7d1caeac94305444df8bc6a24509ea696e17e40b257bb5d6",
+          "recipe_id": null,
+          "min_macos_version": "15.0",
+          "min_vcpu": 8,
+          "min_system_ram_bytes": 68719476736,
+          "disk_footprint_bytes": 32212254720,
+          "min_disk_bytes": 53687091200,
+          "env_defaults": {
+            "ARCA_METAL_SANDBOX_PROFILE": "strict_local",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 51539607552,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 8,
+              "recommended_max_running_requests": 8
+            },
+            {
+              "context_length": 65536,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 68719476736,
+              "min_host_ram_bytes": 103079215104,
+              "min_vcpus": 12,
+              "recommended_max_running_requests": 8
+            }
+          ]
+        },
+        {
+          "variant_id": "rocm-x86_64-sglang",
+          "backend": "rocm_hip",
+          "arch": "x86_64",
+          "memory_kind": "dedicated_vram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/rocm-hip-sglang/qwen4-v1",
+            "sha256": "sha256:f7ac6082e11a23d1633c47639def672442c752bea8932b3fb015ee5edfd9580a"
+          },
+          "runtime_image_digest": "sha256:f7ac6082e11a23d1633c47639def672442c752bea8932b3fb015ee5edfd9580a",
+          "recipe_id": null,
+          "min_rocm_version": "6.3",
+          "rocm_gfx_targets": [
+            "gfx942",
+            "gfx1100",
+            "gfx1201"
+          ],
+          "min_vcpu": 8,
+          "min_system_ram_bytes": 68719476736,
+          "disk_footprint_bytes": 42949672960,
+          "min_disk_bytes": 64424509440,
+          "env_defaults": {
+            "QWEN4_EXPERT_TOP_K": "16",
+            "W1_NORM_MODE": "token_alpha",
+            "W1_K_TRAIN": "8",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 51539607552,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 8,
+              "recommended_max_running_requests": 32
+            },
+            {
+              "context_length": 131072,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 85899345920,
+              "min_host_ram_bytes": 68719476736,
+              "min_vcpus": 12,
+              "recommended_max_running_requests": 64
+            }
+          ]
+        }
+      ],
+      "smoke_probe": {
+        "endpoint": "/v1/chat/completions",
+        "method": "POST",
+        "request_body": {
+          "model": "qwen4-35b-a3b-nvfp4",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with OK."
+            }
+          ],
+          "max_tokens": 8,
+          "temperature": 0
+        },
+        "timeout_secs": 30,
+        "expect_http_status": 200,
+        "expect_json_paths": [
+          "$.choices[0].message.content"
+        ]
+      }
+    },
+    {
+      "id": "qwen3-embedding-0.6b",
+      "workload_digest": "sha256:7a31db7b17a12f284fb51565932c211e7a42a1a28c600a014dce6855c777828b",
+      "model_digest": "sha256:3b81e18adccef1cc8bfcf3a8b52aa04101de5c08392e1db90a9ea84d88b0a7ee",
+      "model_source": {
+        "repo_id": "Qwen/Qwen3-Embedding-0.6B",
+        "revision": "main",
+        "weight_format": "bf16"
+      },
+      "display_name": "Qwen3 Embedding 0.6B",
+      "summary": "Compact multilingual open-weight text embedding model that runs comfortably on 4 to 8 GB local GPUs.",
+      "workload_class": "gpu_inference",
+      "license_spdx": "Apache-2.0",
+      "artifact_class": "open_weights",
+      "default_data_tier": "LocalPrivate",
+      "capabilities": [
+        "embeddings"
+      ],
+      "supported_endpoints": [
+        "openai_embeddings"
+      ],
+      "default_context_length": 8192,
+      "serve": {
+        "port": 8001,
+        "health_path": "/health",
+        "image_build_timeout_secs": 600,
+        "startup_timeout_secs": 120
+      },
+      "backends": [
+        {
+          "variant_id": "cuda-sm80-embeddings",
+          "backend": "cuda_nvml",
+          "arch": "x86_64",
+          "memory_kind": "dedicated_vram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/cuda-embedding-server/qwen3-0.6b-v1",
+            "sha256": "sha256:6bc6f1161bce3a357a333c82b904ffe638cd28198295d7084000920fe1450b60"
+          },
+          "runtime_image_digest": "sha256:6bc6f1161bce3a357a333c82b904ffe638cd28198295d7084000920fe1450b60",
+          "recipe_id": null,
+          "min_driver_version": "550.54.14",
+          "min_cuda_version": "12.4",
+          "min_compute_capability": "8.0",
+          "min_vcpu": 2,
+          "min_system_ram_bytes": 8589934592,
+          "disk_footprint_bytes": 2147483648,
+          "min_disk_bytes": 6442450944,
+          "env_defaults": {
+            "EMBEDDING_DIMENSIONS_DEFAULT": "1024",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 8192,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 4294967296,
+              "min_host_ram_bytes": 8589934592,
+              "min_vcpus": 2,
+              "recommended_max_running_requests": 64
+            },
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 6442450944,
+              "min_host_ram_bytes": 8589934592,
+              "min_vcpus": 4,
+              "recommended_max_running_requests": 32
+            }
+          ]
+        },
+        {
+          "variant_id": "metal-arm64-embeddings",
+          "backend": "metal_native_sandbox",
+          "arch": "aarch64",
+          "memory_kind": "unified_ram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/metal-native-sandbox/qwen3-embed-v1",
+            "sha256": "sha256:8f4a30a723df9fb6f69e3864664cf026b88ddd1c7f8a39c32e51dc2897b385bf"
+          },
+          "runtime_image_digest": "sha256:8f4a30a723df9fb6f69e3864664cf026b88ddd1c7f8a39c32e51dc2897b385bf",
+          "recipe_id": null,
+          "min_macos_version": "14.0",
+          "min_vcpu": 4,
+          "min_system_ram_bytes": 8589934592,
+          "disk_footprint_bytes": 2147483648,
+          "min_disk_bytes": 6442450944,
+          "env_defaults": {
+            "ARCA_METAL_SANDBOX_PROFILE": "strict_local",
+            "EMBEDDING_DIMENSIONS_DEFAULT": "1024",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 8192,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 4294967296,
+              "min_host_ram_bytes": 8589934592,
+              "min_vcpus": 4,
+              "recommended_max_running_requests": 32
+            },
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 6442450944,
+              "min_host_ram_bytes": 17179869184,
+              "min_vcpus": 4,
+              "recommended_max_running_requests": 16
+            }
+          ]
+        },
+        {
+          "variant_id": "rocm-x86_64-embeddings",
+          "backend": "rocm_hip",
+          "arch": "x86_64",
+          "memory_kind": "dedicated_vram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/rocm-hip-embedding-server/qwen3-0.6b-v1",
+            "sha256": "sha256:a21cff210bb98d714ba2cd0a778dfc6a2528f2039f64495919446deb9e5b45a3"
+          },
+          "runtime_image_digest": "sha256:a21cff210bb98d714ba2cd0a778dfc6a2528f2039f64495919446deb9e5b45a3",
+          "recipe_id": null,
+          "min_rocm_version": "6.2",
+          "rocm_gfx_targets": [
+            "gfx942",
+            "gfx1100",
+            "gfx1201"
+          ],
+          "min_vcpu": 2,
+          "min_system_ram_bytes": 8589934592,
+          "disk_footprint_bytes": 2147483648,
+          "min_disk_bytes": 6442450944,
+          "env_defaults": {
+            "EMBEDDING_DIMENSIONS_DEFAULT": "1024",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 8192,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 4294967296,
+              "min_host_ram_bytes": 8589934592,
+              "min_vcpus": 2,
+              "recommended_max_running_requests": 64
+            },
+            {
+              "context_length": 32768,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 6442450944,
+              "min_host_ram_bytes": 8589934592,
+              "min_vcpus": 4,
+              "recommended_max_running_requests": 32
+            }
+          ]
+        }
+      ],
+      "smoke_probe": {
+        "endpoint": "/v1/embeddings",
+        "method": "POST",
+        "request_body": {
+          "model": "qwen3-embedding-0.6b",
+          "input": "Alexandria open intelligence verification probe."
+        },
+        "timeout_secs": 15,
+        "expect_http_status": 200,
+        "expect_json_paths": [
+          "$.data[0].embedding"
+        ]
+      }
+    },
+    {
+      "id": "arca-cpu-microvm-standard",
+      "workload_digest": "sha256:13dec7b9b0139e7c5004ec83b58b24fc64b7a7621abf9b40fc2beb5089fdbb37",
+      "model_digest": null,
+      "model_source": null,
+      "display_name": "Arca CPU MicroVM Standard",
+      "summary": "Hardware-isolated KVM CPU microVM sandbox for secure agent execution and HTTP microservices.",
+      "workload_class": "cpu_microvm",
+      "license_spdx": "Apache-2.0",
+      "artifact_class": "open_weights",
+      "default_data_tier": "LocalPrivate",
+      "capabilities": [
+        "microvm",
+        "sandbox"
+      ],
+      "supported_endpoints": [
+        "http_service"
+      ],
+      "default_context_length": 0,
+      "serve": {
+        "port": 8080,
+        "health_path": "/healthz",
+        "image_build_timeout_secs": 300,
+        "startup_timeout_secs": 30
+      },
+      "backends": [
+        {
+          "variant_id": "cpu-microvm-x86_64",
+          "backend": "cpu_microvm",
+          "arch": "x86_64",
+          "memory_kind": "system_ram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/cpu-microvm-kvm/standard-x86_64-v1",
+            "sha256": "sha256:ece7efe4d72d774b6a1c5cff574a719ab1de2911c6c3dac31a794756d7f2e3ec"
+          },
+          "runtime_image_digest": "sha256:ece7efe4d72d774b6a1c5cff574a719ab1de2911c6c3dac31a794756d7f2e3ec",
+          "recipe_id": null,
+          "requires_kvm": true,
+          "min_vcpu": 2,
+          "min_system_ram_bytes": 4294967296,
+          "disk_footprint_bytes": 2147483648,
+          "min_disk_bytes": 10737418240,
+          "env_defaults": {
+            "ARCA_SANDBOX_ISOLATION": "kvm_microvm",
+            "ARCA_NETWORK_EGRESS": "deny_by_default"
+          },
+          "context_profiles": [
+            {
+              "context_length": 0,
+              "gpu_count": 0,
+              "min_working_memory_bytes_per_device": 4294967296,
+              "min_host_ram_bytes": 4294967296,
+              "min_vcpus": 2,
+              "recommended_max_running_requests": 8
+            }
+          ]
+        },
+        {
+          "variant_id": "cpu-microvm-aarch64",
+          "backend": "cpu_microvm",
+          "arch": "aarch64",
+          "memory_kind": "system_ram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/cpu-microvm-kvm/standard-aarch64-v1",
+            "sha256": "sha256:752cb544c0c8cc5635c70f7fc97ce78e78d925e1dcfa72c7698e3b797aa4f871"
+          },
+          "runtime_image_digest": "sha256:752cb544c0c8cc5635c70f7fc97ce78e78d925e1dcfa72c7698e3b797aa4f871",
+          "recipe_id": null,
+          "requires_kvm": true,
+          "min_vcpu": 2,
+          "min_system_ram_bytes": 4294967296,
+          "disk_footprint_bytes": 2147483648,
+          "min_disk_bytes": 10737418240,
+          "env_defaults": {
+            "ARCA_SANDBOX_ISOLATION": "kvm_microvm",
+            "ARCA_NETWORK_EGRESS": "deny_by_default"
+          },
+          "context_profiles": [
+            {
+              "context_length": 0,
+              "gpu_count": 0,
+              "min_working_memory_bytes_per_device": 4294967296,
+              "min_host_ram_bytes": 4294967296,
+              "min_vcpus": 2,
+              "recommended_max_running_requests": 8
+            }
+          ]
+        }
+      ],
+      "smoke_probe": {
+        "endpoint": "/healthz",
+        "method": "GET",
+        "request_body": null,
+        "timeout_secs": 10,
+        "expect_http_status": 200,
+        "expect_json_paths": [
+          "$.status"
+        ]
+      }
+    },
+    {
+      "id": "qwen4-35b-a3b-rlvr-train",
+      "workload_digest": "sha256:b60217f54de7c0a82dbd050c0bb70b93be5eaf67371683efeaef9f06e7c6666d",
+      "model_digest": "sha256:4e79e3caf5eb515d04ad5e7b05a2da6694e331f19fe880ddaa74235d623a9335",
+      "model_source": {
+        "repo_id": "Qwen/Qwen4-35B-A3B",
+        "revision": "main",
+        "weight_format": "bf16"
+      },
+      "display_name": "Qwen4 35B-A3B RLVR Training",
+      "summary": "Reinforcement learning with verifiable rewards batch training workload for 80GB+ Hopper and Blackwell GPUs.",
+      "workload_class": "gpu_training",
+      "license_spdx": "Apache-2.0",
+      "artifact_class": "open_weights",
+      "default_data_tier": "LocalPrivate",
+      "capabilities": [
+        "rlvr_training"
+      ],
+      "supported_endpoints": [
+        "batch_job"
+      ],
+      "default_context_length": 16384,
+      "serve": {
+        "port": 8090,
+        "health_path": "/health",
+        "image_build_timeout_secs": 1200,
+        "startup_timeout_secs": 300
+      },
+      "backends": [
+        {
+          "variant_id": "cuda-sm90-rlvr-train",
+          "backend": "cuda_nvml",
+          "arch": "x86_64",
+          "memory_kind": "dedicated_vram",
+          "runtime": {
+            "kind": "native_binary",
+            "ref": "runner://arca/cuda-rlvr-trainer/qwen4-35b-v1",
+            "sha256": "sha256:0ab70261903058f81452a2e4936327347dc9e69f66e417ed45243b52c50793cc"
+          },
+          "runtime_image_digest": "sha256:0ab70261903058f81452a2e4936327347dc9e69f66e417ed45243b52c50793cc",
+          "recipe_id": null,
+          "min_driver_version": "560.35.03",
+          "min_cuda_version": "12.6",
+          "min_compute_capability": "9.0",
+          "min_vcpu": 16,
+          "min_system_ram_bytes": 137438953472,
+          "disk_footprint_bytes": 85899345920,
+          "min_disk_bytes": 214748364800,
+          "env_defaults": {
+            "RLVR_OBJECTIVE": "grpo_verifiable",
+            "RLVR_PRECISION": "bf16",
+            "GRADIENT_CHECKPOINTING": "1",
+            "HF_HUB_ENABLE_HF_TRANSFER": "1"
+          },
+          "context_profiles": [
+            {
+              "context_length": 16384,
+              "gpu_count": 1,
+              "min_working_memory_bytes_per_device": 85899345920,
+              "min_host_ram_bytes": 137438953472,
+              "min_vcpus": 16,
+              "recommended_max_running_requests": 1
+            },
+            {
+              "context_length": 32768,
+              "gpu_count": 2,
+              "min_working_memory_bytes_per_device": 85899345920,
+              "min_host_ram_bytes": 274877906944,
+              "min_vcpus": 32,
+              "recommended_max_running_requests": 1
+            }
+          ]
+        }
+      ],
+      "smoke_probe": {
+        "endpoint": "/health",
+        "method": "GET",
+        "request_body": null,
+        "timeout_secs": 15,
+        "expect_http_status": 200,
+        "expect_json_paths": [
+          "$.status"
+        ]
+      }
+    }
+  ]
+}
