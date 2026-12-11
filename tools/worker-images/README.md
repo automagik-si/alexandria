@@ -43,9 +43,11 @@ uses the Eq. 3 scalar `W1_GLOBAL_ALPHA` (default `1.0`).
 
 Apply the Eq. 4 core after SGLang's `TopK.forward_cuda` or `TopK.forward_native`
 returns materialized routing weights. Here `w` is `out.topk_weights`,
-`r = self.topk_config.top_k` is the routed expert count, and `k_train` is the
-training expert count. The fused shared-expert columns `w[:, r:]` stay untouched.
-Skip the snippet when `r == k_train` for exact identity. See
+`r = self.topk_config.top_k - max(0, self.topk_config.num_shared_topk_slots)` is
+the routed expert count (matching upstream SGLang's `TopKConfig.top_k = routed +
+num_shared_topk_slots`), and `k_train` is the training expert count. Both
+router-written and appended shared-expert columns `w[:, r:]` stay untouched, and
+`r == k_train` skips cleanly even when `num_shared_topk_slots > 0`. See
 *Watch Your Norms: On Test-Time Expert Reduction in Multilingual MoEs* (Ebing & Glavaš, EMNLP 2026, pp. 54296–54341).
 
 ```python
@@ -64,6 +66,23 @@ Qwen4-35B-A3B-NVFP4 results on the 210-item E0 R7 suite.
 
 At k=4, token_alpha raised overall accuracy from 50.95% to 64.29% (+13.34
 percentage points).
+
+## Opt-In Qwen4 Native MTP / EAGLE-3 Speculative Decoding (`QWEN4_SPECULATIVE_*`)
+
+All Qwen4-35B-A3B SGLang recipes default to speculative decoding **disabled**
+(`QWEN4_SPECULATIVE_ALGORITHM=""`) so existing launch command lines remain
+byte-identical unless opted in for A/B benchmarks.
+
+| Env Var | Default | Accepted Values | SGLang Flag |
+|---|---|---|---|
+| `QWEN4_SPECULATIVE_ALGORITHM` | `""` (off) | `""`, `off`, `none` (disabled); `NEXTN`, `EAGLE3`, `EAGLE` | `--speculative-algorithm` |
+| `QWEN4_SPECULATIVE_NUM_STEPS` | `3` | positive integer | `--speculative-num-steps` |
+| `QWEN4_SPECULATIVE_EAGLE_TOPK` | `1` | positive integer | `--speculative-eagle-topk` |
+| `QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS` | `4` | positive integer | `--speculative-num-draft-tokens` |
+| `QWEN4_SPECULATIVE_DRAFT_MODEL_PATH` | `""` (omitted) | optional path/repo | `--speculative-draft-model-path` |
+
+Invalid algorithm names or non-positive speculative step/topk/draft-token counts
+fail closed with exit code `2` before CUDA initialization.
 
 ## Admission & Health Canary Gate (`canary_runner.py`)
 Zero-dependency Python 3 CLI running the deterministic 3-prompt suite in [`canaries.json`](../../canaries.json):

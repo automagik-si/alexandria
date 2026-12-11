@@ -1,17 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 """Apply Watch Your Norms (Ebing & Glavaš, EMNLP 2026) to SGLang TopK.
 
-With r routed experts, k_train training experts, and w = out.topk_weights,
-the following three lines implement Eq. 4.
+With routed expert count r = top_k - num_shared_topk_slots, training expert
+count k_train, and w = out.topk_weights, the following three lines implement
+Eq. 4.
 
     probs = torch.softmax(router_logits.float(), dim=-1)
     mass_r, mass_train = (probs.topk(k, dim=-1).values.sum(-1, keepdim=True) for k in (r, k_train))
     w[:, :r].mul_((mass_r / mass_train.clamp_min(1e-8)).to(w.dtype))
 
-This rescales the routed weights in place and leaves shared columns untouched.
-At r == k_train, token_alpha returns before doing any tensor work. Scaling
-stays on device during CUDA graph capture and replay. global_alpha applies
-the Eq. 3 scalar from W1_GLOBAL_ALPHA to the same routed slice.
+This rescales only the routed slice w[:, :r] in place so both router-written
+and appended shared columns w[:, r:] stay untouched. At r == k_train,
+token_alpha skips cleanly even when num_shared_topk_slots > 0. Scaling stays
+on device during CUDA graph capture and replay. global_alpha applies the Eq. 3
+scalar from W1_GLOBAL_ALPHA to the same routed slice.
 """
 
 from __future__ import annotations
@@ -48,7 +50,8 @@ def install_w1_topk_hook() -> bool:
         @wraps(forward)
         def wrapped(self: Any, hidden_states: Any, router_logits: Any, *args: Any, **kwargs: Any) -> Any:
             out = forward(self, hidden_states, router_logits, *args, **kwargs)
-            r = int(self.topk_config.top_k)
+            shared_slots = max(0, int(getattr(self.topk_config, "num_shared_topk_slots", 0) or 0))
+            r = int(self.topk_config.top_k) - shared_slots
             w = getattr(out, "topk_weights", None)
             if r <= 0 or w is None or w.ndim != 2 or w.shape[1] < r:
                 return out
