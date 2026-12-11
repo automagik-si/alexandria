@@ -1,7 +1,8 @@
 # Alex-Bench — 3-Pillar Open Intelligence Benchmark
 
-- **Updated (UTC):** `2026-12-08T12:50:09.105484+00:00`
-- **Canonical Feed:** [`alex-bench.json`](alex-bench.json)
+- **Updated (UTC):** `2026-12-11T03:41:07.080837+00:00`
+- **Feed Status:** `published` (with SHA-256 content digest; `verified` is reserved strictly for completed deterministic checks such as unit tests, SHA-256 receipt parity, and E0-C1 proofs).
+- **Canonical Feed:** [`alex-bench.json`](alex-bench.json) · **Architecture & Provenance Guide:** [`docs/ARCHITECTURE-AND-BENCHMARKS.md`](../docs/ARCHITECTURE-AND-BENCHMARKS.md) · **SHA-256 Receipts Manifest:** [`receipts/MANIFEST.json`](receipts/MANIFEST.json)
 - **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.
 - **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.
 - **Strict Honesty Rule:** Composite scores remain `null` until all 3 pillars have completed verified receipts (including clean `5/5` Realism Mark stacks) — never rescaled or invented.
@@ -14,32 +15,46 @@
 |---:|---|---|---|---|
 | 1 | **Realism Mark v2.0 (Clean Full-Think · Neon Medium)** | `live_verified` | Multi-agent procedural WebGL coding, real-time FPS performance, deterministic gate pass rate, and independent Gemini 4 Neon Medium visual craft rubric across 5 canonical scenes (>= 2026-12-06T08:00:00Z). | [https://realism.automagik.si](https://realism.automagik.si) |
 | 2 | **Unfold Bench** | `live_verified` | Open personal-agent skills: memory decisions (24 dev tasks), bilingual EN + PT-BR voice expression (160 cases), reflection routing, and PT-BR emotional speech perception (emoUERJ). | [https://weunfold.github.io/](https://weunfold.github.io/) |
-| 3 | **Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror** | `live_verified` | Official Artificial Analysis Intelligence Index snapshot paired with Alexandria's reproducible Open AA-Mirror (AIME 2025, IFBench, GPQA-Diamond) measured per weight/KV quantization. | [https://artificialanalysis.ai/](https://artificialanalysis.ai/) |
+| 3 | **Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror** | `self_evaluated_unverified` | Official Artificial Analysis Intelligence Index v5.0.2 solo base anchor (24.71) paired with Alexandria's self-evaluated AA v5.0.2 slice (24.75, 15% measured / 85% inherited base) and reproducible Open AA-Mirror quantization curve. | [https://artificialanalysis.ai/](https://artificialanalysis.ai/) |
 
 ## Model Summary
 
 | Model | Pillars Complete | Pillar I: Realism Mark v2.0 (Neon) | Pillar II: Unfold Bench | Pillar III: Artificial Analysis + Open Mirror | Alex-Bench Composite |
 |---|---|---|---|---|---|
-| `Qwen/Qwen4-35B-A3B` | `3/3` | **41.6**/100 (2 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **25.0** (AA v5.0.2 · AIME25 27/30 (90.0%)) | **52.97** (158.9/300) |
+| `Qwen/Qwen4-35B-A3B` | `3/3` | **41.6**/100 (2 full 5/5 stacks) | **92.3**/100 (960/960 · mem 24/24) | **24.75** (self-eval unverified: 15% measured / 85% inherited base 24.71 · AIME25 27/30 (90.0%)) | **52.88** (158.65/300) |
 
-## Frontier Landscape — Where Alex Sits (AA v5.0.2, Real-World High / Xhigh Only — Zero Max)
+## Frontier Landscape — Production High / Xhigh Comparators (AA v5.0.2)
 
-- **Transparency Rule:** Show plainly where Alexandria's served open-weight models sit across the real production frontier landscape — comparing strictly against real-world high and xhigh tiers (never Max) — using Artificial Analysis and official provider pricing transparently, while clearly distinguishing Alexandria-verified runs from unverified external AA numbers.
-- **Effort Policy:** Compare strictly against real-world production effort levels (high and xhigh). Max effort tiers are banned from Alexandria benchmarks because nobody runs Max in production due to extreme reasoning-token latency and cost.
+- **Transparency Rule:** Show plainly where Alexandria's served open-weight stack sits across production high and xhigh frontier models using Artificial Analysis v5.0.2 and official provider pricing transparently, while separating self-evaluated unverified point estimates from official external AA numbers and Direct GPU cost (pre-margin) from retail API prices.
+- **Comparator Policy:** Compare against production effort levels (high and xhigh). GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). Luna max scores 28.00 on the same AA index.
+- **Direct GPU Cost (Pre-Margin) & Verbosity Disclosure:** Alex rates (`$0.0232 / $0.0466` per 1M, `$0.0291` 3:1 blend) are **Direct GPU cost (pre-margin)** — customer margins are undecided and excluded. Raw token-cost arithmetic (`$0.0291` vs `$0.20/1M` GPT-6 Luna list = `6.87×` on 3:1 blend) excludes margin and output-token verbosity (`~205.1K` output tokens/task on AA for stock Qwen4-35B-A3B). Matched AA task cost/time for Alex is `pending_matched_run` (`is_frontier: false`); `GPT-6 Luna (xhigh)` is `$0.10 / 5.1 min` on AA.
 - **Easy to extend:** Edit [`frontier-landscape.json`](frontier-landscape.json) to add any model of interest in the middle of the frontier.
 
-| Model | Provider | Open? | AA Index v5.0.2 | Speed | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |
+| Model | Provider | Open? | AA Index v5.0.2 | Speed | Input / Output ($/1M) | Blended 3:1 ($/1M) | Status / Provenance |
 |---|---|---|---:|---|---:|---:|---|
-| Claude Opus 5.5 (xhigh) | Anthropic | Closed | **58.0** | — | $4 / $20 | **$8** | AA + Official *(unverified by Alexandria)* |
-| GPT-6.2 Sol (xhigh) | OpenAI | Closed | **56.0** | — | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
-| Gemini 4 Hydrogen (xhigh) | Google | Closed | **54.0** | — | $1.5 / $7.5 | **$3** | AA + Official *(unverified by Alexandria)* |
-| Claude Sonnet 5.5 (xhigh) | Anthropic | Closed | **50.0** | — | $2 / $10 | **$4** | AA + Official *(unverified by Alexandria)* |
-| Claude Haiku 5.5 (xhigh) | Anthropic | Closed | **35.0** | — | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
-| DeepSeek V4.1 Flash (high) | DeepSeek | Open | **29.0** | ~230 tok/s | $0.3 / $1.2 | **$0.525** | AA + Official *(unverified by Alexandria)* |
-| **Qwen/Qwen4-35B-A3B (Alex Open Weight)** | Alexandria / Automagik (Alibaba Apache-2.0 weights) | Apache 2.0 | **25.0** | 391–568 tok/s solo (1x RTX 5090) · 4,681 tok/s cluster | $0.0232 / $0.0466 | **$0.0291** | **Alexandria Verified ✓** |
-| GPT-6 Luna (xhigh) | OpenAI | Closed | **23.0** | ~119 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
-| GPT-6 Luna (high) | OpenAI | Closed | **21.0** | ~112–127 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(unverified by Alexandria)* |
-| Qwen3.8-27B | Alibaba / Qwen | Apache 2.0 | **20.0** | — | — | — | AA + Official *(unverified by Alexandria)* |
+| Claude Opus 5.5 (xhigh) | Anthropic | Closed | **58.0** | — | $4 / $20 | **$8** | AA + Official *(external, unverified by Alexandria)* |
+| GPT-6.2 Sol (xhigh) | OpenAI | Closed | **56.0** | — | $2 / $10 | **$4** | AA + Official *(external, unverified by Alexandria)* |
+| Gemini 4 Hydrogen (xhigh) | Google | Closed | **54.0** | — | $1.5 / $7.5 | **$3** | AA + Official *(external, unverified by Alexandria)* |
+| Claude Sonnet 5.5 (xhigh) | Anthropic | Closed | **50.0** | — | $2 / $10 | **$4** | AA + Official *(external, unverified by Alexandria)* |
+| Claude Haiku 5.5 (xhigh) | Anthropic | Closed | **35.0** | — | $0.1 / $0.5 | **$0.2** | AA + Official *(external, unverified by Alexandria)* |
+| DeepSeek V4.1 Flash (high) | DeepSeek | Open | **29.0** | ~230 tok/s | $0.3 / $1.2 | **$0.525** | AA + Official *(external, unverified by Alexandria)* |
+| **Qwen/Qwen4-35B-A3B (Alex Open Weight)** | Alexandria / Automagik (Alibaba Apache-2.0 weights) | Apache 2.0 | **24.75** | 391–568 tok/s solo peak (1x RTX 5090, condition-specific) · 4,681 tok/s cluster peak | $0.0232 / $0.0466 | **$0.0291** *(Direct GPU cost, pre-margin)* | Self-evaluated unverified *(15% measured / 85% inherited base 24.71; not on verified frontier)* |
+| GPT-6 Luna (xhigh) | OpenAI | Closed | **23.0** | ~119 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(external, unverified by Alexandria)* |
+| GPT-6 Luna (high) | OpenAI | Closed | **21.0** | ~112–127 tok/s | $0.1 / $0.5 | **$0.2** | AA + Official *(external, unverified by Alexandria)* |
+| Qwen3.8-27B | Alibaba / Qwen | Apache 2.0 | **20.0** | — | — | — | AA + Official *(external, unverified by Alexandria)* |
+
+## Published Systems Receipts & Provenance (`receipts/MANIFEST.json`)
+
+- **1-Click Architecture & Provenance Guide:** [`docs/ARCHITECTURE-AND-BENCHMARKS.md`](../docs/ARCHITECTURE-AND-BENCHMARKS.md)
+- **Watch Your Norms (`k=16 + Eq. 4 token_alpha`, `n=210`):** High effort `157/210 (74.76%)`, PT-BR `85.0%`, `846.6` mean out tok (`-17.7%` vs `k=8`), `$0.00117` Direct GPU cost/solved (pre-margin, RP); Xhigh `161/210 (76.67%)`, `1,311.1` mean out tok (`-8.8%` vs `xhigh std`), `$0.00180` (`$0.001799`) Direct GPU cost/solved (pre-margin, RP; caveat: AIME25 fell `66.67% -> 56.67%`).
+- **StemKey-256-Deep (`34.16 MiB`, `n=104` holdout):** `R@5 = 94.23%` vs `Qwen3-0.6B` `93.27%`, `Spin-Loop 200/200 TP` / `0 FP`. Caveat: `R@1 = 62.50%` vs `79.81%` (Top-5/10 candidate retriever + reranker scope only); SoftGist M=8 held `EXPERIMENTAL`.
+
+| Receipt | Exact SHA-256 | Bytes | Schema |
+|---|---|---:|---|
+| [`receipts/exp_e0_r7_pareto_and_e0c5.json`](receipts/exp_e0_r7_pareto_and_e0c5.json) | `e6758a24435e552cbbb88dcb1a67897ec905f69e3a5afea9ad8a891e139b35c7` | `11016` | `exp_e0_r7_log_extracted_receipt_v1` |
+| [`receipts/e0_k16_and_w1_receipt.json`](receipts/e0_k16_and_w1_receipt.json) | `51bafb276bf42e60bf7f80d48eb3067618e0300f06a0d089122e6b19cdb8e304` | `9450` | `e0_k16_verification_and_w1_watch_your_norms_v1` |
+| [`receipts/k16_xhigh_token_alpha_receipt.json`](receipts/k16_xhigh_token_alpha_receipt.json) | `717b8c98804e40a13e66caad40e3930daf395a86fd2cf5b9ce197673aac52eff` | `1009` | `w1_k16_xhigh_token_alpha_receipt_v1` |
+| [`receipts/exp_k3b_stemkey_scorecard_v2.json`](receipts/exp_k3b_stemkey_scorecard_v2.json) | `120642d08c8346834da9d63cffb07c3c81b289bb70e100504ba432480e7190e5` | `2696` | `exp_k3b_real_zero_stub_scorecard_v2` |
 
 ## Open AA-Mirror Quantization Fidelity Curve (`quant_benchmarks.json`)
 

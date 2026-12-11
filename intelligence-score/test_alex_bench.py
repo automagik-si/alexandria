@@ -3,23 +3,25 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import unittest
 from pathlib import Path
 
 SCORE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCORE_DIR.parent
 if str(SCORE_DIR) not in sys.path:
     sys.path.insert(0, str(SCORE_DIR))
 
-from alex_bench import build_alex_bench, compute_composite, render_markdown
+from alex_bench import LUNA_MAX_FOOTNOTE, build_alex_bench, compute_composite, render_markdown
 
 
 class AlexBenchTests(unittest.TestCase):
     def test_composite_stays_null_until_all_three_pillars_have_verified_scores(self) -> None:
         self.assertEqual(compute_composite(50.0, None, None), (None, None, 1))
-        self.assertEqual(compute_composite(None, 92.3, 25.0), (None, None, 2))
-        self.assertEqual(compute_composite(50.0, 92.3, 25.0), (167.3, 55.77, 3))
+        self.assertEqual(compute_composite(None, 92.3, 24.75), (None, None, 2))
+        self.assertEqual(compute_composite(50.0, 92.3, 24.75), (167.05, 55.68, 3))
 
     def test_build_alex_bench_enforces_clean_baseline_and_three_pillars(self) -> None:
         ranking = json.loads((SCORE_DIR / "engine-quality-ranking.json").read_text(encoding="utf-8"))
@@ -47,11 +49,12 @@ class AlexBenchTests(unittest.TestCase):
             frontier_landscape=frontier,
         )
         self.assertEqual(doc["schema_version"], "2.0")
+        self.assertEqual(doc["feed_status"], "published")
         self.assertEqual(doc["composite_policy"]["pillar_ids"], ["realism_mark", "unfold_bench", "artificial_analysis"])
         self.assertEqual(doc["reference_gpu_default"], "rtx-5090-32gb")
         self.assertEqual(doc["clean_baseline_policy"]["canonical_judge"], "gemini-4-neon-medium")
         self.assertEqual(doc["pillars"]["unfold_bench"]["status"], "live_verified")
-        self.assertEqual(doc["pillars"]["artificial_analysis"]["status"], "live_verified")
+        self.assertEqual(doc["pillars"]["artificial_analysis"]["status"], "self_evaluated_unverified")
         slop_policy = doc["final_answer_slop_policy"]
         self.assertEqual(slop_policy["scorer_id"], "alex-bench-final-answer-slop-v2-data-driven")
         self.assertTrue(slop_policy["zero_hardcoded_word_lists"])
@@ -69,7 +72,11 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(m0["model"], "Qwen/Qwen4-35B-A3B")
         self.assertEqual(m0["pillars"]["unfold_bench"]["score_0_100"], 92.3)
         self.assertEqual(m0["pillars"]["unfold_bench"]["memory_decide"]["decisions_ok"], 24)
-        self.assertEqual(m0["pillars"]["artificial_analysis"]["intelligence_index_0_100"], 25.0)
+        self.assertEqual(m0["pillars"]["artificial_analysis"]["intelligence_index_0_100"], 24.75)
+        self.assertEqual(m0["pillars"]["artificial_analysis"]["status"], "self_evaluated_unverified")
+        self.assertEqual(m0["pillars"]["artificial_analysis"]["base_anchor_aa_v5_0_2"], 24.71)
+        self.assertEqual(m0["pillars"]["artificial_analysis"]["measured_public_weight_pct"], 15.0)
+        self.assertEqual(m0["pillars"]["artificial_analysis"]["inherited_base_weight_pct"], 85.0)
         self.assertGreaterEqual(m0["pillars"]["artificial_analysis"]["open_aa_mirror"]["completed_receipts"][0]["solved"], 25)
         self.assertEqual(m0["official_model_card_reference"]["creator"], "Alibaba / Qwen")
         self.assertEqual(m0["official_model_card_reference"]["benchmarks"]["GPQA"]["score"], 86.9)
@@ -113,16 +120,18 @@ class AlexBenchTests(unittest.TestCase):
         for peer in m0["pillars"]["artificial_analysis"]["reference_peers"]:
             self.assertNotEqual(str(peer.get("effort", "")).lower(), "max")
             self.assertNotIn("(max)", peer["model"].lower())
-        # Alex outperforms GPT-6 Luna at both xhigh (23) and high (21)
-        self.assertGreater(
-            fl_models["alex-qwen4-35b-a3b"]["aa_intelligence_index_v5_0_2"],
-            fl_models["gpt-6-luna-xhigh"]["aa_intelligence_index_v5_0_2"],
-        )
-        self.assertGreater(
-            fl_models["alex-qwen4-35b-a3b"]["aa_intelligence_index_v5_0_2"],
-            fl_models["gpt-6-luna-high"]["aa_intelligence_index_v5_0_2"],
-        )
-        self.assertEqual(fl_models["alex-qwen4-35b-a3b"]["verification_status"], "alexandria_verified")
+        # Exact self-evaluated AA v5.0.2 = 24.75 (unverified, not frontier) + canonical Luna footnote
+        self.assertEqual(fl_models["alex-qwen4-35b-a3b"]["aa_intelligence_index_v5_0_2"], 24.75)
+        self.assertEqual(fl_models["alex-qwen4-35b-a3b"]["verification_status"], "self_evaluated_unverified")
+        self.assertFalse(fl_models["alex-qwen4-35b-a3b"]["is_frontier"])
+        self.assertIsNone(fl_models["alex-qwen4-35b-a3b"]["aa_task_cost_usd"])
+        self.assertIsNone(fl_models["alex-qwen4-35b-a3b"]["aa_task_time_min"])
+        self.assertEqual(fl_models["alex-qwen4-35b-a3b"]["pricing_usd_per_1m"]["label"], "Direct GPU cost (pre-margin)")
+        self.assertEqual(fl_models["gpt-6-luna-xhigh"]["aa_task_cost_usd"], 0.1)
+        self.assertEqual(fl_models["gpt-6-luna-xhigh"]["aa_task_time_min"], 5.1)
+        self.assertIn(LUNA_MAX_FOOTNOTE, doc["frontier_landscape"]["effort_policy"])
+        self.assertEqual(doc["frontier_landscape"]["luna_max_footnote"], LUNA_MAX_FOOTNOTE)
+        self.assertIsNone(doc["frontier_landscape"].get("headline_comparisons"))
         self.assertEqual(fl_models["claude-sonnet-5.5-xhigh"]["pricing_usd_per_1m"]["cache_read"], 0.1)
         for row in doc["frontier_landscape"]["models"]:
             p = row.get("pricing_usd_per_1m")
@@ -132,10 +141,17 @@ class AlexBenchTests(unittest.TestCase):
         self.assertEqual(fl_models["claude-opus-5.5-xhigh"]["verification_status"], "external_aa_unverified_by_alexandria")
         self.assertEqual(fl_models["gemini-4-hydrogen-xhigh"]["aa_intelligence_index_v5_0_2"], 54.0)
 
-        # Ensure zero legacy Opus runs leak into alex-bench
+        # Ensure zero legacy Opus runs and zero retired P0 marketing claims leak into alex-bench
         serialized = json.dumps(doc) + render_markdown(doc)
-        self.assertNotIn("opus_rubric", serialized.lower())
+        lowered = serialized.lower()
+        self.assertNotIn("opus_rubric", lowered)
         self.assertNotIn("30.4", serialized)
+        self.assertNotIn("nobody runs max", lowered)
+        self.assertNotIn("beats gpt-6 luna", lowered)
+        self.assertNotIn("85.45", serialized)
+        self.assertNotIn("85% lower", lowered)
+        self.assertNotIn("85.5% lower", lowered)
+        self.assertIn("Direct GPU cost (pre-margin)", serialized)
         self.assertIn("Alex-Bench", serialized)
         self.assertIn("weunfold/unfold-bench", serialized)
         self.assertIn("92.3", serialized)
@@ -247,7 +263,17 @@ class AlexBenchTests(unittest.TestCase):
         self.assertIsNone(k2["blended_usd_per_1m"])
         self.assertIsNone(k2["cost_per_task_usd"])
         self.assertIsNone(k2["cost_breakdown_usd"])
-        self.assertIn("at-cost launch floor", aa_vis["head_to_head_3up"]["cost_usd_per_1m"]["subtitle"])
+        self.assertIn("Direct GPU cost (pre-margin)", aa_vis["head_to_head_3up"]["cost_usd_per_1m"]["subtitle"])
+        self.assertEqual(aa_vis["luna_max_footnote"], LUNA_MAX_FOOTNOTE)
+        task_models = {m["id"]: m for m in aa_vis["task_cost_time_comparisons"]["models"]}
+        self.assertEqual(task_models["gpt-6-luna-xhigh"]["aa_task_cost_usd"], 0.1)
+        self.assertEqual(task_models["gpt-6-luna-xhigh"]["aa_task_time_min"], 5.1)
+        self.assertIn("claude-haiku-5.5-xhigh", task_models)
+        self.assertEqual(task_models["qwen4-35b-a3b"]["aa_task_cost_usd"], 0.55)
+        self.assertIsNone(task_models["model-alex-power-trio-v2"]["aa_task_cost_usd"])
+        self.assertIsNone(task_models["model-alex-power-trio-v2"]["aa_task_time_min"])
+        self.assertEqual(task_models["model-alex-power-trio-v2"]["status"], "pending_matched_run")
+        self.assertFalse(task_models["model-alex-power-trio-v2"]["is_frontier"])
         self.assertIsNotNone(doc["pillars"]["unfold_bench"]["upstream_summary"]["bench_version"])
         self.assertEqual(len(aa_vis["coding_agents_harnesses"]["harnesses"]), 14)
         self.assertIsNone(aa_vis["coding_agents_harnesses"]["alex_harness_status"]["index_score"])
@@ -256,6 +282,63 @@ class AlexBenchTests(unittest.TestCase):
             self.assertGreaterEqual(len(entries), 15)
             self.assertTrue(any(e["group"] == "alex" for e in entries))
             self.assertTrue(any(e["group"] == "vanilla" for e in entries))
+
+    def test_verified_systems_receipts_sha256_parity_and_p0_diligence_invariants(self) -> None:
+        doc = json.loads((SCORE_DIR / "alex-bench.json").read_text(encoding="utf-8"))
+        manifest_path = SCORE_DIR / "receipts" / "MANIFEST.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(doc["schema_version"], "2.0")
+        self.assertEqual(doc["feed_status"], "published")
+        self.assertTrue(doc["frontier_landscape"]["forbid_max_effort"])
+        for row in doc["frontier_landscape"]["models"]:
+            self.assertNotEqual(str(row.get("effort", "")).lower(), "max")
+            self.assertNotIn("(max)", row["model"].lower())
+        self.assertIn(LUNA_MAX_FOOTNOTE, doc["frontier_landscape"]["effort_policy"])
+        self.assertEqual(doc["frontier_landscape"]["luna_max_footnote"], LUNA_MAX_FOOTNOTE)
+
+        vsr = doc.get("verified_systems_receipts")
+        self.assertIsInstance(vsr, dict)
+        self.assertEqual(vsr["manifest_path"], "intelligence-score/receipts/MANIFEST.json")
+        self.assertEqual(vsr["architecture_guide_path"], "docs/ARCHITECTURE-AND-BENCHMARKS.md")
+        self.assertTrue((REPO_ROOT / vsr["architecture_guide_path"]).is_file())
+
+        wyn = vsr["watch_your_norms"]
+        self.assertEqual(wyn["battery_n"], 210)
+        self.assertAlmostEqual(wyn["high_effort"]["overall_acc_pct"], 74.76)
+        self.assertAlmostEqual(wyn["high_effort"]["ptbr_acc_pct"], 85.0)
+        self.assertAlmostEqual(wyn["xhigh_effort"]["overall_acc_pct"], 76.67)
+        self.assertIn("sglang_norm_topk_hook.py", wyn["hook_source_url"])
+        self.assertIn("sglang/issues/57122", wyn["upstream_issue_url"])
+        self.assertIn("2612.13386", wyn["paper_url"])
+
+        sk = vsr["stemkey_256_deep"]
+        self.assertAlmostEqual(sk["bundle_mib"], 34.16)
+        self.assertAlmostEqual(sk["recall_at_5_pct"], 94.23)
+        self.assertAlmostEqual(sk["recall_at_1_pct"], 62.5)
+        self.assertEqual(sk["spin_loop_detector"]["tp"], 200)
+        self.assertEqual(sk["spin_loop_detector"]["fp"], 0)
+        self.assertEqual(sk["softgist_m8_status"], "EXPERIMENTAL")
+
+        code = vsr["public_runtime_code"]
+        self.assertIn("splice.rs", code["expert_splice_rs"])
+        self.assertIn("crash.rs", code["expert_crash_tests_rs"])
+        self.assertIn("dataguard.rs", code["dataguard_rs"])
+        self.assertIn("crypto.rs", code["vault_crypto_rs"])
+        self.assertIn("simworld", code["simworld_dir"])
+
+        # Byte-exact SHA-256 parity check on all 4 published receipts
+        self.assertEqual(len(manifest["receipts"]), 4)
+        self.assertEqual(len(vsr["receipts"]), 4)
+        for rec in manifest["receipts"]:
+            fp = REPO_ROOT / rec["path"]
+            self.assertTrue(fp.is_file(), rec["path"])
+            raw = fp.read_bytes()
+            self.assertEqual(len(raw), rec["bytes"], rec["path"])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), rec["sha256"], rec["path"])
+        self.assertEqual(
+            {r["path"]: r["sha256"] for r in vsr["receipts"]},
+            {r["path"]: r["sha256"] for r in manifest["receipts"]},
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,89 @@
+{
+  "schema": "exp_k3b_real_zero_stub_scorecard_v2",
+  "timestamp_utc": "2026-12-10T04:24:09.892589+00:00",
+  "hardware": "NVIDIA A100-SXM4-40GB",
+  "elapsed_seconds": 23014.0,
+  "zero_hardcoded_metrics": true,
+  "empirical_q4_embed_rms": 0.012004,
+  "bundle_path": "/content/exp_k3b_real_out/stemkey_softgist_real_bundle.safetensors",
+  "bundle_mib": 34.16,
+  "bundle_sha256": "a08e814093e0b0bc89dbb9f64d427829ff83d863c3bfa45b21d4806f8e408c94",
+  "split_audit": {
+    "total_manifest_rows": 500,
+    "dev_count": 396,
+    "holdout_count": 104,
+    "overlap_count": 0,
+    "dev_loaded": 396,
+    "holdout_loaded": 104,
+    "holdout_sessions": 4961
+  },
+  "bench1a_real_longmemeval_holdout_retrieval": {
+    "qwen3_embedding_0_6b": {
+      "n_scored_questions": 104,
+      "recall_at_1_pct": 79.81,
+      "recall_at_5_pct": 93.27,
+      "recall_at_10_pct": 96.15,
+      "mrr": 0.8539
+    },
+    "stemkey_256_deep": {
+      "n_scored_questions": 104,
+      "recall_at_1_pct": 62.5,
+      "recall_at_5_pct": 94.23,
+      "recall_at_10_pct": 96.15,
+      "mrr": 0.7663
+    },
+    "stemkey_128_deep": {
+      "n_scored_questions": 104,
+      "recall_at_1_pct": 64.42,
+      "recall_at_5_pct": 93.27,
+      "recall_at_10_pct": 96.15,
+      "mrr": 0.7684
+    },
+    "stemkey_64_deep": {
+      "n_scored_questions": 104,
+      "recall_at_1_pct": 56.73,
+      "recall_at_5_pct": 89.42,
+      "recall_at_10_pct": 94.23,
+      "mrr": 0.7106
+    },
+    "r5_gap_qwen3_minus_stemkey_pp": -0.96
+  },
+  "bench1b_real_softgist_m8_qa": {
+    "n_holdout_qa_items": 40,
+    "full_text_teacher_acc_pct": 15.0,
+    "full_text_teacher_f1": 0.098,
+    "soft_gist_m8_acc_pct": 17.5,
+    "soft_gist_m8_f1": 0.0994,
+    "soft_gist_m8_recovery_of_teacher_pct": 116.67,
+    "soft_gist_m8_mean_dwc_kl": 0.6256,
+    "random_gaussian_canary_acc_pct": 10.0,
+    "random_gaussian_canary_f1": 0.0976,
+    "random_gaussian_canary_mean_dwc_kl": 0.8316,
+    "canary_zero_reverse_embedding": true
+  },
+  "bench2_real_l0_60hz_gate": {
+    "constant_tick_cos": 1.0,
+    "intent_shift_recall_cos_lt_0_90_pct": 84.81,
+    "mean_shift_cos": 0.6483,
+    "p99_latency_ms": 0.4034,
+    "effective_hz": 2479.2
+  },
+  "bench3_real_spin_loop_400": {
+    "catch_within_2_retries_pct": 100.0,
+    "false_positive_abort_pct": 0.0,
+    "tp": 200,
+    "fn": 0,
+    "fp": 0,
+    "tn": 200
+  },
+  "bench4_real_telepathy_microbench": {
+    "soft_m4_bridge_p99_ms": 0.2157,
+    "note": "End-to-end L2->L1 RLVR M=4 accuracy deferred to G4 SGLang (zero hardcoded stub!)."
+  },
+  "decisions": {
+    "ship_stemkey_deep_kill_06b_sidecar": true,
+    "ship_soft_token_gist_m8": true,
+    "ship_stemkey_fast_60hz": false,
+    "ship_spin_loop_detector": true
+  }
+}

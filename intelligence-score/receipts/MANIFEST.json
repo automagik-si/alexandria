@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "status": "published",
+  "updated_at_utc": "2026-12-11T03:40:00Z",
+  "purpose": "Immutable SHA-256 index of verbatim public systems experiment receipts supporting Alexandria's Watch Your Norms (k=16 + Eq. 4 token_alpha) and StemKey-256-Deep evaluations, with explicit caveats and direct public source links.",
+  "verification_wording_policy": "This manifest is published with SHA-256 digests so any independent party can verify byte-level file integrity (`sha256sum intelligence-score/receipts/*.json`). The term 'verified' is reserved strictly for specific completed deterministic checks (e.g., SHA-256 parity, unit tests, E0-C1 observed_k == requested_k proofs).",
+  "architecture_guide": "docs/ARCHITECTURE-AND-BENCHMARKS.md",
+  "public_references": {
+    "sglang_norm_topk_hook": "https://github.com/automagik-si/alexandria/blob/dev/tools/worker-images/sglang_norm_topk_hook.py",
+    "sglang_upstream_issue": "https://github.com/sgl-project/sglang/issues/57122",
+    "watch_your_norms_paper": "https://arxiv.org/abs/2612.13386",
+    "alex_expert_splice": "https://github.com/automagik-si/alex/blob/dev/plugins/expert/src/splice.rs",
+    "alex_expert_crash_tests": "https://github.com/automagik-si/alex/blob/dev/plugins/expert/tests/crash.rs",
+    "alex_dataguard": "https://github.com/automagik-si/alex/blob/dev/crates/alex-protocol/src/dataguard.rs",
+    "alex_vault_crypto": "https://github.com/automagik-si/alex/blob/dev/plugins/vault/src/crypto.rs",
+    "alex_simworld": "https://github.com/automagik-si/alex/tree/dev/plugins/simworld"
+  },
+  "receipts": [
+    {
+      "id": "exp_e0_r7_pareto_and_e0c5",
+      "path": "intelligence-score/receipts/exp_e0_r7_pareto_and_e0c5.json",
+      "sha256": "e6758a24435e552cbbb88dcb1a67897ec905f69e3a5afea9ad8a891e139b35c7",
+      "bytes": 11016,
+      "schema": "exp_e0_r7_log_extracted_receipt_v1",
+      "hardware": "NVIDIA RTX PRO 6000 Blackwell Server Edition (97887 MiB, free Colab G4)",
+      "verified_checks": [
+        "All 6 E0-C1 override proofs passed (k in {1, 2, 4, 8, 16, 24}: observed_k == requested_k, exit_code_on_fail=2)",
+        "14 NVFP4 2D Pareto accuracy/token/cost cells preserved verbatim from source stdout log (source_log_sha256: e9a7764b6f883d8797c46b729de29968971d5282a9b4774d7b54c79c70b8c781)"
+      ],
+      "summary_metrics": {
+        "e0_c1_override_proofs_passed": 6,
+        "nvfp4_pareto_cells": 14,
+        "k8_high_acc_pct": 66.19,
+        "k16_high_plain_acc_pct": 71.43,
+        "k16_high_plain_direct_gpu_usd_per_solved_rp_pre_margin": 0.00131
+      },
+      "caveats": [
+        "E0-C5 byte-model check and B=32 speed points in this receipt ran with ignore_eos=False, allowing early EOS completion and producing non-monotonic decode-step timings at B=32. Use e0_k16_and_w1_receipt.json (ignore_eos=True verified across B={1, 8, 32}) for clean decode-step speed comparisons.",
+        "Run exited fail-closed at E0-C5 before Steps 6-7 (BF16 k=0 and E0c) and before remote tar harvest.",
+        "Cost figures (usd_per_solved_rp) reflect Direct GPU cost (pre-margin) on benchmark compute rates, not customer sell prices."
+      ]
+    },
+    {
+      "id": "e0_k16_and_w1_receipt",
+      "path": "intelligence-score/receipts/e0_k16_and_w1_receipt.json",
+      "sha256": "51bafb276bf42e60bf7f80d48eb3067618e0300f06a0d089122e6b19cdb8e304",
+      "bytes": 9450,
+      "schema": "e0_k16_verification_and_w1_watch_your_norms_v1",
+      "recorded_at_utc": "2026-12-10T15:35:07.098610+00:00",
+      "battery_sha256": "0c507437678bf489f91b1be624a089cae8ff309c875835314e5658fd34b0c7fe",
+      "verified_checks": [
+        "Clean E0-C1 override proofs passed for k=8 and k=16 with CUDA graph capture and w1_hook_confirmed_in_log=true",
+        "Clean ignore_eos=True speed sweep across B={1, 8, 32} (min_max_toks_long=[80, 80] verified on every cell)"
+      ],
+      "summary_metrics": {
+        "n_items": 210,
+        "clean_speed_k8_vs_k16_ms_per_step": {
+          "b1": { "k8": 9.752, "k16": 10.28, "delta_pct": 5.41 },
+          "b8": { "k8": 32.635, "k16": 33.354, "delta_pct": 2.2 },
+          "b32": { "k8": 117.941, "k16": 118.924, "delta_pct": 0.83 }
+        },
+        "k8_high_std": {
+          "solved": 144,
+          "overall_acc_pct": 68.57,
+          "ptbr_acc_pct": 67.5,
+          "mean_out_tokens": 1028.8,
+          "direct_gpu_usd_per_solved_rp_pre_margin": 0.001448,
+          "direct_gpu_usd_per_solved_od_pre_margin": 0.002203
+        },
+        "k16_high_token_alpha": {
+          "solved": 157,
+          "overall_acc_pct": 74.76,
+          "ptbr_acc_pct": 85.0,
+          "mean_out_tokens": 846.6,
+          "mean_out_tokens_delta_vs_k8_pct": -17.7,
+          "direct_gpu_usd_per_solved_rp_pre_margin": 0.00117,
+          "direct_gpu_usd_per_solved_od_pre_margin": 0.00178
+        },
+        "k16_xhigh_std": {
+          "solved": 155,
+          "overall_acc_pct": 73.81,
+          "aime25_acc_pct": 66.67,
+          "mean_out_tokens": 1438.3,
+          "direct_gpu_usd_per_solved_rp_pre_margin": 0.001998,
+          "direct_gpu_usd_per_solved_od_pre_margin": 0.00304
+        },
+        "k4_high_rescue": {
+          "std_acc_pct": 50.95,
+          "token_alpha_acc_pct": 64.29,
+          "gain_pp": 13.34
+        }
+      },
+      "caveats": [
+        "Clean speed rows compare k=8 vs k=16 across batch sizes; isolating pure Eq. 4 hook overhead requires paired hook-off vs hook-on timing at equal k.",
+        "n=210 aggregates are team-reported from a regression battery; paired per-item significance intervals require releasing the frozen item/seed matrix and confirmatory holdout.",
+        "Cost figures (usd_per_solved_rp / usd_per_solved_od) are Direct GPU cost (pre-margin), not customer sell prices."
+      ]
+    },
+    {
+      "id": "k16_xhigh_token_alpha_receipt",
+      "path": "intelligence-score/receipts/k16_xhigh_token_alpha_receipt.json",
+      "sha256": "717b8c98804e40a13e66caad40e3930daf395a86fd2cf5b9ce197673aac52eff",
+      "bytes": 1009,
+      "schema": "w1_k16_xhigh_token_alpha_receipt_v1",
+      "recorded_at_utc": "2026-12-10T18:16:29.711844+00:00",
+      "battery_sha256": "0c507437678bf489f91b1be624a089cae8ff309c875835314e5658fd34b0c7fe",
+      "verified_checks": [
+        "k=16, reasoning_effort=xhigh, w1_mode=token_alpha, w1_hook_confirmed=true, cuda_graph_captured=true"
+      ],
+      "summary_metrics": {
+        "n_items": 210,
+        "solved": 161,
+        "overall_acc_pct": 76.67,
+        "aime25_acc_pct": 56.67,
+        "gsm8k_acc_pct": 98.33,
+        "polyglot_code_acc_pct": 55.0,
+        "ptbr_acc_pct": 80.0,
+        "tool_json_acc_pct": 77.5,
+        "mean_out_tokens": 1311.1,
+        "mean_out_tokens_delta_vs_xhigh_std_pct": -8.8,
+        "direct_gpu_usd_per_solved_rp_pre_margin": 0.001799,
+        "direct_gpu_usd_per_solved_od_pre_margin": 0.002738
+      },
+      "caveats": [
+        "AIME25 dropped from 66.67% (plain k=16 xhigh) to 56.67% (token_alpha k=16 xhigh) on the 30-item AIME slice even as overall n=210 rose from 155/210 (73.81%) to 161/210 (76.67%).",
+        "Paired item-level uncertainty and multi-seed confirmatory holdout are pending.",
+        "Cost figures (usd_per_solved_rp / usd_per_solved_od) are Direct GPU cost (pre-margin), not customer sell prices."
+      ]
+    },
+    {
+      "id": "exp_k3b_stemkey_scorecard_v2",
+      "path": "intelligence-score/receipts/exp_k3b_stemkey_scorecard_v2.json",
+      "sha256": "120642d08c8346834da9d63cffb07c3c81b289bb70e100504ba432480e7190e5",
+      "bytes": 2696,
+      "schema": "exp_k3b_real_zero_stub_scorecard_v2",
+      "recorded_at_utc": "2026-12-10T04:24:09.892589+00:00",
+      "hardware": "NVIDIA A100-SXM4-40GB",
+      "verified_checks": [
+        "Zero-overlap dev/holdout split audit (396 dev / 104 holdout / 0 overlap across 4,961 holdout sessions)",
+        "Bundle artifact size 34.16 MiB (bundle_sha256: a08e814093e0b0bc89dbb9f64d427829ff83d863c3bfa45b21d4806f8e408c94)",
+        "Spin-loop detector 400-case benchmark: 200/200 TP (100.0% catch within 2 retries), 0/200 FP (0.0% false-positive abort)"
+      ],
+      "summary_metrics": {
+        "bundle_mib": 34.16,
+        "bundle_sha256": "a08e814093e0b0bc89dbb9f64d427829ff83d863c3bfa45b21d4806f8e408c94",
+        "holdout_n": 104,
+        "stemkey_256_deep_r1_pct": 62.5,
+        "stemkey_256_deep_r5_pct": 94.23,
+        "stemkey_256_deep_r10_pct": 96.15,
+        "stemkey_256_deep_mrr": 0.7663,
+        "qwen3_0_6b_r1_pct": 79.81,
+        "qwen3_0_6b_r5_pct": 93.27,
+        "qwen3_0_6b_r10_pct": 96.15,
+        "qwen3_0_6b_mrr": 0.8539,
+        "spin_loop_tp": 200,
+        "spin_loop_fn": 0,
+        "spin_loop_fp": 0,
+        "spin_loop_tn": 200,
+        "softgist_m8_status": "EXPERIMENTAL",
+        "stemkey_fast_60hz_shipped": false
+      },
+      "caveats": [
+        "StemKey-256-Deep matches/edges Qwen3-Embedding-0.6B at R@5 (94.23% vs 93.27%) and ties R@10 (96.15%), but trails at R@1 (62.50% vs 79.81%) and MRR (0.7663 vs 0.8539). Scope strictly as a 34.16 MiB Top-5/10 candidate retriever paired with a downstream reranker — NOT a standalone R@1 drop-in.",
+        "SoftGist M=8 QA (bench1b) is held EXPERIMENTAL: small n=40 holdout slice with low absolute accuracy (17.5% vs 15.0% full-text teacher and 10.0% random Gaussian canary); not claimed as production-ready.",
+        "L0 60Hz intent-shift gate (84.81% recall) is NOT shipped (ship_stemkey_fast_60hz=false).",
+        "Telepathy M=4 (bench4) reports p99 bridge latency (0.2157 ms) only; end-to-end RLVR accuracy is deferred."
+      ]
+    }
+  ]
+}

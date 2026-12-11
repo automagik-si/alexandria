@@ -16,7 +16,8 @@
     "terminal_bench_4_1": 21.2,
     "chartography": 27.8,
     "videoindex": 52.9,
-    "aa_intelligence_index_v5_0_2": 25.0
+    "aa_intelligence_index_v5_0_2": 24.71,
+    "aa_intelligence_index_v5_0_2_rounded_display": 25
   },
   "routing_policy": {
     "canonical_gateway_endpoint": "https://llm.automagik.si/v1",

@@ -104,13 +104,19 @@
         }
       },
       "artificial_analysis": {
-        "status": "live_verified",
-        "snapshot_date": "2026-12-06",
+        "status": "self_evaluated_unverified",
+        "snapshot_date": "2026-12-11",
         "suite": "Artificial Analysis Intelligence Index v5.0.2",
         "effort": "xhigh",
-        "intelligence_index": 25.0,
+        "intelligence_index": 24.75,
+        "base_anchor_aa_v5_0_2": 24.71,
+        "measured_public_weight_pct": 15.0,
+        "inherited_base_weight_pct": 85.0,
+        "public_runnable_pending_weight_pct": 40.0,
+        "private_anchored_weight_pct": 45.0,
+        "paired_uncertainty_published": false,
         "source_url": "https://artificialanalysis.ai/",
-        "effort_policy": "never_use_max_effort_only_real_world_high_and_xhigh",
+        "effort_policy": "GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). Luna max scores 28.00 on the same AA index.",
         "reference_peers": [
           { "model": "Claude Opus 5.5 (xhigh)", "provider": "Anthropic", "effort": "xhigh", "intelligence_index": 58.0, "high_intelligence_index": 52.0, "blended_usd_per_1m": 8.0, "verification_status": "external_aa_unverified_by_alexandria" },
           { "model": "GPT-6.2 Sol (xhigh)", "provider": "OpenAI", "effort": "xhigh", "intelligence_index": 56.0, "high_intelligence_index": 55.0, "blended_usd_per_1m": 4.0, "verification_status": "external_aa_unverified_by_alexandria" },
@@ -118,7 +124,7 @@
           { "model": "Claude Sonnet 5.5 (xhigh)", "provider": "Anthropic", "effort": "xhigh", "intelligence_index": 50.0, "high_intelligence_index": 41.0, "blended_usd_per_1m": 4.0, "verification_status": "external_aa_unverified_by_alexandria" },
           { "model": "Claude Haiku 5.5 (xhigh)", "provider": "Anthropic", "effort": "xhigh", "intelligence_index": 35.0, "high_intelligence_index": 30.0, "blended_usd_per_1m": 0.2, "verification_status": "external_aa_unverified_by_alexandria" },
           { "model": "DeepSeek V4.1 Flash (high)", "provider": "DeepSeek", "effort": "high", "intelligence_index": 29.0, "blended_usd_per_1m": 0.525, "verification_status": "external_aa_unverified_by_alexandria" },
-          { "model": "GPT-6 Luna (xhigh)", "provider": "OpenAI", "effort": "xhigh", "intelligence_index": 23.0, "speed_tok_s": "~119 tok/s", "blended_usd_per_1m": 0.2, "verification_status": "external_aa_unverified_by_alexandria" },
+          { "model": "GPT-6 Luna (xhigh)", "provider": "OpenAI", "effort": "xhigh", "intelligence_index": 23.0, "speed_tok_s": "~119 tok/s", "blended_usd_per_1m": 0.2, "aa_task_cost_usd": 0.1, "aa_task_time_min": 5.1, "verification_status": "external_aa_unverified_by_alexandria" },
           { "model": "GPT-6 Luna (high)", "provider": "OpenAI", "effort": "high", "intelligence_index": 21.0, "speed_tok_s": "~112–127 tok/s", "blended_usd_per_1m": 0.2, "verification_status": "external_aa_unverified_by_alexandria" },
           { "model": "Qwen3.8-27B", "provider": "Alibaba / Qwen", "effort": "xhigh", "intelligence_index": 20.0, "blended_usd_per_1m": null, "verification_status": "external_aa_unverified_by_alexandria" }
         ],

@@ -1,33 +1,30 @@
 {
-  "schema_version": "1.1",
-  "updated_at": "2026-12-06",
-  "suite": "Artificial Analysis Intelligence Index v5.0.2 + Official Provider API Pricing (Real-World High / Xhigh Effort Only — Zero Max)",
-  "effort_policy": "Compare strictly against real-world production effort levels (high and xhigh). Max effort tiers are banned from Alexandria benchmarks because nobody runs Max in production due to extreme reasoning-token latency and cost.",
+  "schema_version": "1.2",
+  "updated_at": "2026-12-11",
+  "feed_status": "published",
+  "suite": "Artificial Analysis Intelligence Index v5.0.2 + Official Provider API Pricing (Production High / Xhigh Effort Comparators)",
+  "effort_policy": "Compare against production effort levels (high and xhigh). GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). Luna max scores 28.00 on the same AA index.",
+  "luna_max_footnote": "GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). Luna max scores 28.00 on the same AA index.",
   "forbid_max_effort": true,
-  "purpose": "Show plainly where Alexandria's served open-weight models sit across the real production frontier landscape — comparing strictly against real-world high and xhigh tiers (never Max) — using Artificial Analysis and official provider pricing transparently, while clearly distinguishing Alexandria-verified runs from unverified external AA numbers.",
-  "blended_price_formula": "(3 * input_usd_per_1m + 1 * output_usd_per_1m) / 4 (standard Artificial Analysis 3:1 input:output ratio)",
-  "headline_comparisons": {
-    "vs_gpt_6_luna_xhigh": {
-      "alex_aa_index": 25.0,
-      "comparator_aa_index": 23.0,
-      "intelligence_delta_pts": 2.0,
-      "alex_solo_peak_tok_s": 568,
-      "comparator_median_tok_s": 119,
-      "solo_speed_ratio": 4.77,
-      "alex_blended_usd_per_1m": 0.0291,
-      "comparator_blended_usd_per_1m": 0.2,
-      "cost_savings_pct": 85.45
-    },
-    "vs_gpt_6_luna_high": {
-      "alex_aa_index": 25.0,
-      "comparator_aa_index": 21.0,
-      "intelligence_delta_pts": 4.0,
-      "alex_solo_peak_tok_s": 568,
-      "comparator_median_tok_s": 119,
-      "solo_speed_ratio": 4.77,
-      "alex_blended_usd_per_1m": 0.0291,
-      "comparator_blended_usd_per_1m": 0.2,
-      "cost_savings_pct": 85.45
+  "purpose": "Show plainly where Alexandria's served open-weight stack sits across production high and xhigh frontier models using Artificial Analysis v5.0.2 and official provider pricing transparently, while separating self-evaluated unverified point estimates from official external AA numbers and Direct GPU cost (pre-margin) from retail API prices.",
+  "blended_price_formula": "(3 * input_usd_per_1m + 1 * output_usd_per_1m) / 4 (standard Artificial Analysis 3:1 input:output ratio; Alex figures are Direct GPU cost (pre-margin), not customer sell prices)",
+  "token_cost_arithmetic_disclosure": {
+    "cost_basis_label": "Direct GPU cost (pre-margin)",
+    "margin_policy": "Customer gross margins are not yet decided and are intentionally omitted here; never treat Direct GPU cost (pre-margin) as a retail sell price or savings claim.",
+    "alex_direct_gpu_input_usd_per_1m": 0.0232,
+    "alex_direct_gpu_output_usd_per_1m": 0.0466,
+    "alex_direct_gpu_blended_3_to_1_usd_per_1m": 0.0291,
+    "gpt_6_luna_list_blended_3_to_1_usd_per_1m": 0.2,
+    "raw_3_to_1_token_ratio_pre_margin_pre_verbosity": 6.87,
+    "verbosity_disclosure": "Artificial Analysis reports ~205.1K output tokens/task for stock Qwen4-35B-A3B. Token-price arithmetic alone ($0.0291 Direct GPU cost pre-margin vs $0.20/1M Luna list = 6.87x on 3:1 blend) excludes customer margin and per-task token verbosity.",
+    "e0_r7_verbosity_adjusted_direct_gpu_cost_per_solved_pre_margin": {
+      "high_k16_eq4_usd": 0.00117,
+      "high_k16_eq4_mean_out_tokens": 846.6,
+      "high_k16_eq4_tokens_delta_vs_k8_pct": -17.7,
+      "xhigh_k16_eq4_usd": 0.0018,
+      "xhigh_k16_eq4_mean_out_tokens": 1311.1,
+      "xhigh_k16_eq4_tokens_delta_vs_xhigh_std_pct": -8.8,
+      "receipt_manifest": "intelligence-score/receipts/MANIFEST.json"
     }
   },
   "models": [
@@ -40,7 +37,7 @@
       "tier": "frontier_flagship",
       "effort": "xhigh",
       "aa_intelligence_index_v5_0_2": 58.0,
-      "aa_score_note": "Xhigh: 58 | High: 52 on AA v5.0.2 (non-Max production efforts only)",
+      "aa_score_note": "Xhigh: 58 | High: 52 on AA v5.0.2 (production high/xhigh efforts)",
       "effort_variants": {
         "xhigh": 58.0,
         "high": 52.0
@@ -65,7 +62,7 @@
       "tier": "frontier_flagship",
       "effort": "xhigh",
       "aa_intelligence_index_v5_0_2": 56.0,
-      "aa_score_note": "Xhigh: 56 | High: 55 on AA v5.0.2 (1M context window; non-Max only)",
+      "aa_score_note": "Xhigh: 56 | High: 55 on AA v5.0.2 (1M context window; production high/xhigh efforts)",
       "effort_variants": {
         "xhigh": 56.0,
         "high": 55.0
@@ -117,7 +114,7 @@
       "tier": "frontier_flagship",
       "effort": "xhigh",
       "aa_intelligence_index_v5_0_2": 50.0,
-      "aa_score_note": "Xhigh: 50 | High: 41 on AA v5.0.2 (non-Max production efforts only)",
+      "aa_score_note": "Xhigh: 50 | High: 41 on AA v5.0.2 (production high/xhigh efforts)",
       "effort_variants": {
         "xhigh": 50.0,
         "high": 41.0
@@ -142,7 +139,7 @@
       "tier": "fast_mid",
       "effort": "xhigh",
       "aa_intelligence_index_v5_0_2": 35.0,
-      "aa_score_note": "Xhigh: 35 | High: 30 | Medium: 25 | Low: 19 on AA v5.0.2 (non-Max only)",
+      "aa_score_note": "Xhigh: 35 | High: 30 | Medium: 25 | Low: 19 on AA v5.0.2 (production high/xhigh efforts)",
       "effort_variants": {
         "xhigh": 35.0,
         "high": 30.0,
@@ -195,19 +192,28 @@
       "tier": "alex_served_open_weight",
       "effort": "xhigh",
       "is_alex_served": true,
-      "aa_intelligence_index_v5_0_2": 25.0,
-      "aa_score_note": "Xhigh on AA v5.0.2 (beats GPT-6 Luna xhigh 23 & high 21) · Plus Alexandria-verified 3/3 Alex-Bench 52.97/100 (Realism Mark 41.6 #1 on 1x RTX 5090, Unfold 92.3, AIME 2025 32K 83.3%)",
-      "speed_tok_s": "391–568 tok/s solo (1x RTX 5090) · 4,681 tok/s cluster",
+      "is_frontier": false,
+      "aa_intelligence_index_v5_0_2": 24.75,
+      "aa_base_anchor_v5_0_2": 24.71,
+      "aa_measured_weight_pct": 15.0,
+      "aa_inherited_weight_pct": 85.0,
+      "aa_task_cost_usd": null,
+      "aa_task_time_min": null,
+      "aa_task_status": "pending_matched_run",
+      "aa_score_note": "Self-evaluated unverified AA v5.0.2 = 24.75 (15% measured AA-Omniscience slice: accuracy 18.933% -> 19.67% [+0.074], non-hallucination 79.564% -> 78.84% [-0.036]; 85% inherited 0.0 delta from official solo base Qwen4-35B-A3B = 24.71, comprising 40% public-runnable pending + 45% private; no paired uncertainty). Plotted as an unverified estimate outside the verified frontier.",
+      "speed_tok_s": "391–568 tok/s solo peak (1x RTX 5090, condition-specific) · 4,681 tok/s cluster peak",
       "pricing_usd_per_1m": {
         "input": 0.0232,
         "output": 0.0466,
         "blended_3_to_1": 0.0291,
         "cache_read": 0.0023,
-        "notes": "At-cost launch floor (`alex-eco` / `alex`, 0% launch margin on measured RTX PRO 6000 96GB $0.89/h compute floor; applicable taxes & Brazil 6.38% international card IOF itemized transparently at payment checkout); $0.00 on `alex-free` spare capacity; self-hostable on 1x GPU."
+        "cost_basis": "direct_gpu_cost_pre_margin",
+        "label": "Direct GPU cost (pre-margin)",
+        "notes": "Direct GPU cost (pre-margin) on measured RTX PRO 6000 96GB $0.89/h compute floor; customer margin is undecided and excluded. Raw 3:1 token-cost arithmetic ($0.0291 vs $0.20/1M GPT-6 Luna list = 6.87x) is pre-margin and pre-verbosity (AA reports ~205K output tokens/task for stock Qwen4); see verified_systems_receipts for verbosity-adjusted E0 R7 k=16 + Eq. 4 Direct GPU cost per solved task ($0.00117 high at 846.6 mean tok, $0.00180 xhigh at 1,311.1 mean tok). $0.00 on alex-free spare capacity; self-hostable on 1x GPU."
       },
-      "verification_status": "alexandria_verified",
-      "alexandria_audit_status": "verified_3_of_3_pillars_plus_open_aa_mirror",
-      "sources": ["Alexandria Alex-Bench v2.0 (Live Verified)", "Artificial Analysis Intelligence Index v5.0.2", "Alibaba / Qwen Official Hugging Face Model Card"]
+      "verification_status": "self_evaluated_unverified",
+      "alexandria_audit_status": "self_evaluated_15pct_measured_85pct_inherited_base",
+      "sources": ["Alexandria Alex-Bench v2.0 (Published Feed)", "Artificial Analysis Intelligence Index v5.0.2 (Solo Base Anchor 24.71)", "Alibaba / Qwen Official Hugging Face Model Card"]
     },
     {
       "id": "gpt-6-luna-xhigh",
@@ -218,7 +224,9 @@
       "tier": "fast_mid",
       "effort": "xhigh",
       "aa_intelligence_index_v5_0_2": 23.0,
-      "aa_score_note": "Xhigh: 23 on AA v5.0.2 (~119 tok/s median; Alex scores +2 pts higher at 85% lower at-cost launch price and up to 4.8x solo speed)",
+      "aa_task_cost_usd": 0.1,
+      "aa_task_time_min": 5.1,
+      "aa_score_note": "GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00; ~119 tok/s median; AA task cost $0.10, task time 5.1 min). Luna max scores 28.00 on the same AA index.",
       "effort_variants": {
         "xhigh": 23.0,
         "high": 21.0,
@@ -246,7 +254,7 @@
       "tier": "fast_mid",
       "effort": "high",
       "aa_intelligence_index_v5_0_2": 21.0,
-      "aa_score_note": "High: 21 on AA v5.0.2 (~112–127 tok/s median; Alex scores +4 pts higher at 85.5% lower cost and up to 4.8x solo speed)",
+      "aa_score_note": "High: 21.00 on AA v5.0.2 (~112–127 tok/s median). Primary production-effort comparator is GPT-6 Luna xhigh (AA 23.00); Luna max scores 28.00 on the same AA index.",
       "effort_variants": {
         "high": 21.0,
         "medium": 18.0,
