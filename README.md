@@ -70,7 +70,7 @@ Every figure below was directly measured on hardware and carries its date and re
 | **Single-Stream Fast & Voice** | **`532.3 / 567.5 tok/s`** (`c=1`) · **`92.6 ms`** 1st sentence | `2026-12-05` | `1× RTX 5090 32GB` (`Strata` JSON & `alex-voice` `464–519 tok/s`) | [`rtx-5090-32gb/BENCHMARKS.md`](models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md) · [`jerry-pools.json`](jerry-pools.json) |
 | **Cluster Saturation Proof** | **`548/548`** HTTP `200` · **`0`** CoT leaks · **`>4,000 tok/s`** | `2026-12-05` | Live `llm.automagik.si` cluster sweep | [`2026-12-05-CLUSTER-SATURATION-REPORT.md`](intelligence-score/cluster-capacity/2026-12-05-CLUSTER-SATURATION-REPORT.md) |
 | **Radix Prefix Cache Proof** | **`99.4%`** warmed 8K hit · **`1,695 ms`** `c=64` p50 TTFT | `2026-12-06` | `134/134` HTTP `200`, `100%` quality pass | [`2026-12-06-RADIX-CACHE-PROOF-REPORT.md`](intelligence-score/cluster-capacity/2026-12-06-RADIX-CACHE-PROOF-REPORT.md) |
-| **Clean 3/3 Alex-Bench Composite** | **`52.97/100`** (`158.9/300`) on `Qwen4-35B-A3B` | `2026-12-06` | Realism `41.6` (`5/5` RTX 5090 #1) · Unfold `92.3` · AA `25.0` | [`ALEX-BENCH.md`](intelligence-score/ALEX-BENCH.md) |
+| **Clean 3/3 Alex-Bench Card** | **`52.88/100`** (`158.65/300`) on `Qwen4-35B-A3B` | `2026-12-11` | Realism `41.6` (`5/5` RTX 5090 #1) · Unfold `92.3` · AA `24.75` *(self-eval unverified; solo base `24.71`)* | [`ALEX-BENCH.md`](intelligence-score/ALEX-BENCH.md) · [`ARCHITECTURE-AND-BENCHMARKS.md`](docs/ARCHITECTURE-AND-BENCHMARKS.md) |
 | **Assistant TTS (`Drama 3 INT4`)** | **`40.7 ms`** plain / **`52.1 ms`** cloned · **`50.4×` RT** | `2026-12-06` | `1× RTX 5090 32GB` (`$0.0151/hr`, `0.13 ms` barge-in, FACL III(c)(1)) | [`models/tts/README.md`](models/tts/README.md) |
 
 ---
@@ -81,11 +81,14 @@ Alex-Bench evaluates served open-weight models across **3 clean pillars** (`>= 2
 
 - **Pillar I — Realism Mark v2.0 (Clean Full-Think · `gemini-4-neon-medium`, measured `2026-12-06`):** Public Reference **`1× RTX 5090 32GB`** (`Strata`, `UD-IQ4_XS / q4_0`) leads `#1` at **`5/5` (`41.6/100`, score `4241`)**, ahead of `#2` `CMP 170HX 64GB` (`SGLang NVFP4 / BF16 KV`, **`41.1/100`**, `3994`); active in-progress arms include `RTX PRO 6000 96GB` `Strata` (`51.5/100`, `2/5`) and `SGLang FP8 BF16 KV` (`43.5/100`, `1/5`) ([`ENGINE-QUALITY-RANKING.md`](intelligence-score/ENGINE-QUALITY-RANKING.md)).
 - **Pillar II — Unfold Bench (`weunfold/unfold-bench`, MIT, measured `2026-12-06`):** **`92.3/100`** (`UD-IQ4_XS / FP16 KV`, `say_acc 98.1%`, `PT-BR 100%`, `+27.9` pts above local `Granite 4.2 8B = 64.4`), `FP8 BF16 KV` **`91.5`** (lowest `1.7%` forbid / `1.9%` leak), plus **`24/24` (`100%`)** on `memory_decide` ([`pillar-receipts.json`](intelligence-score/pillar-receipts.json)).
-- **Pillar III — AA v5.0.2 + Open AA-Mirror Quantization Curve (`2026-12-06`):** AA v5.0.2 = **`25.0`** (`Xhigh`); **AIME 2025 `32K`**: `FP8 BF16 KV` & `UD-IQ4_XS FP16 KV` tied **`25/30` (`83.3%`)**; **IFBench `300/300`**: `NVFP4 BF16 KV` **`43.3%` strict / `51.7%` loose** (`#1`) vs `Q4_0 KV` `38.0%` (`-5.3 pp` KV drop); **GPQA-Diamond** (creator `86.9%`): 4-bit `16K` `198/198` (`77.8%` raw / `92.2%` non-trunc), `FP8 32K` in-progress `76/88` (`86.4%`) ([`quant_benchmarks.json`](intelligence-score/quant_benchmarks.json)).
+- **Pillar III — AA v5.0.2 + Open AA-Mirror Quantization Curve (`2026-12-11`):** AA v5.0.2 = **`24.75`** (`self_evaluated_unverified`: `15%` measured AA-Omniscience slice + `85%` inherited `0.0` delta from official solo base `Qwen4-35B-A3B = 24.71`, comprising `40%` public-runnable pending + `45%` private; no paired uncertainty); **AIME 2025 `32K`**: `FP8 BF16 KV` & `UD-IQ4_XS FP16 KV` tied **`25/30` (`83.3%`)**; **IFBench `300/300`**: `NVFP4 BF16 KV` **`43.3%` strict / `51.7%` loose** (`#1`) vs `Q4_0 KV` `38.0%` (`-5.3 pp` KV drop); **GPQA-Diamond** (creator `86.9%`): 4-bit `16K` `198/198` (`77.8%` raw / `92.2%` non-trunc), `FP8 32K` in-progress `76/88` (`86.4%`) ([`quant_benchmarks.json`](intelligence-score/quant_benchmarks.json) · [`receipts/MANIFEST.json`](intelligence-score/receipts/MANIFEST.json)).
 
-### Frontier Landscape Comparison *(AA v5.0.2, Real-World `high`/`xhigh` Effort Only — Zero `Max`, `2026-12-06`, [`frontier-landscape.json`](intelligence-score/frontier-landscape.json))*
+### Frontier Landscape Comparison *(AA v5.0.2, Production `high`/`xhigh` Comparators, `2026-12-11`, [`frontier-landscape.json`](intelligence-score/frontier-landscape.json) · [`ARCHITECTURE-AND-BENCHMARKS.md`](docs/ARCHITECTURE-AND-BENCHMARKS.md))*
 
-| Model *(no `Max` effort)* | Provider | Open? | AA v5.0.2 | Speed | In / Out ($/1M) | 3:1 ($/1M) | Verification |
+> *GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). Luna max scores 28.00 on the same AA index.*
+> *Alex token rates (`$0.0232 / $0.0466`, `$0.0291` 3:1 blend) are **Direct GPU cost (pre-margin)** — customer margins are undecided and excluded. Raw 3:1 token arithmetic (`$0.0291` vs `$0.20/1M` Luna list = `6.87×`) excludes margin and output-token verbosity (`~205K` output tokens/task on AA for stock Qwen4); matched AA task cost/time for Alex is `pending_matched_run` (`GPT-6 Luna xhigh` = `$0.10 / 5.1m`).*
+
+| Model | Provider | Open? | AA v5.0.2 | Speed | In / Out ($/1M) | 3:1 ($/1M) | Status / Provenance |
 |---|---|---|---:|---|---:|---:|---|
 | Claude Opus 5.5 *(xhigh / high)* | Anthropic | Closed | **58.0** *(52H)* | — | `$4 / $20` | `$8.00` | AA + Official *(ext)* |
 | GPT-6.2 Sol *(xhigh / high)* | OpenAI | Closed | **56.0** *(55H)* | — | `$2 / $10` | `$4.00` | AA + Official *(ext)* |
@@ -93,8 +96,8 @@ Alex-Bench evaluates served open-weight models across **3 clean pillars** (`>= 2
 | Claude Sonnet 5.5 *(xhigh / high)* | Anthropic | Closed | **50.0** *(41H)* | — | `$2 / $10` | `$4.00` | AA + Official *(ext)* |
 | Claude Haiku 5.5 *(xhigh / high)* | Anthropic | Closed | **35.0** *(30H)* | — | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
 | DeepSeek V4.1 Flash *(high)* | DeepSeek | Open | **29.0** | `~230 tok/s` | `$0.30 / $1.20` | `$0.525` | AA + Official *(ext)* |
-| **Qwen/Qwen4-35B-A3B (Alex)** | **Alexandria** | **Apache-2.0** | **25.0** | **`568 tok/s` solo** | **`$0.0232 / $0.0466`** | **`$0.0291`** *(`$0` free)* | **Alexandria Verified ✓** |
-| GPT-6 Luna *(xhigh)* | OpenAI | Closed | **23.0** | `~119 tok/s` | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
+| **Qwen/Qwen4-35B-A3B (Alex)** | **Alexandria** | **Apache-2.0** | **24.75** *(self-eval)* | `391–568 tok/s` solo peak | `$0.0232 / $0.0466` *(Direct GPU cost, pre-margin)* | **`$0.0291`** *(pre-margin; `$0` free)* | Self-evaluated unverified *(15% meas. / 85% base `24.71`)* |
+| GPT-6 Luna *(xhigh)* | OpenAI | Closed | **23.0** | `~119 tok/s` | `$0.10 / $0.50` | `$0.20` | AA + Official *(`$0.10 / 5.1m` AA task)* |
 | GPT-6 Luna *(high)* | OpenAI | Closed | **21.0** | `~112–127 tok/s` | `$0.10 / $0.50` | `$0.20` | AA + Official *(ext)* |
 | Qwen3.8-27B | Alibaba | Apache-2.0 | **20.0** | — | — | — | AA + Official *(ref)* |
 

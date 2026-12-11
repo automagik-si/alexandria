@@ -39,9 +39,112 @@ DEFAULT_SLOP_SPEC = REPO_ROOT / "intelligence-score" / "final-answer-slop-spec.j
 DEFAULT_PTBR_SPEC = REPO_ROOT / "intelligence-score" / "alex-bench-ptbr-spec.json"
 DEFAULT_EVOLUTION_SPEC = REPO_ROOT / "intelligence-score" / "alex-evolution.json"
 DEFAULT_AA_VISUAL_SPEC = REPO_ROOT / "intelligence-score" / "aa-visual-benchmarks.json"
+DEFAULT_RECEIPTS_MANIFEST = REPO_ROOT / "intelligence-score" / "receipts" / "MANIFEST.json"
 DEFAULT_OUT_JSON = REPO_ROOT / "intelligence-score" / "alex-bench.json"
 DEFAULT_OUT_MD = REPO_ROOT / "intelligence-score" / "ALEX-BENCH.md"
 USER_AGENT = "alexandria-alex-bench/2.0 (+https://github.com/automagik-si/alexandria)"
+LUNA_MAX_FOOTNOTE = (
+    "GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). "
+    "Luna max scores 28.00 on the same AA index."
+)
+
+
+def build_verified_systems_receipts(manifest_path: Path = DEFAULT_RECEIPTS_MANIFEST) -> dict[str, Any] | None:
+    """Build the canonical `verified_systems_receipts` summary from `intelligence-score/receipts/MANIFEST.json`."""
+    if not manifest_path.is_file():
+        return None
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    refs = manifest.get("public_references") or {}
+    by_id = {r["id"]: r for r in (manifest.get("receipts") or []) if isinstance(r, dict) and "id" in r}
+
+    r7 = by_id.get("exp_e0_r7_pareto_and_e0c5") or {}
+    w1 = by_id.get("e0_k16_and_w1_receipt") or {}
+    xh = by_id.get("k16_xhigh_token_alpha_receipt") or {}
+    sk = by_id.get("exp_k3b_stemkey_scorecard_v2") or {}
+
+    w1_sum = w1.get("summary_metrics") or {}
+    xh_sum = xh.get("summary_metrics") or {}
+    sk_sum = sk.get("summary_metrics") or {}
+
+    return {
+        "status": "published",
+        "manifest_path": "intelligence-score/receipts/MANIFEST.json",
+        "architecture_guide_path": "docs/ARCHITECTURE-AND-BENCHMARKS.md",
+        "verification_note": manifest.get("verification_wording_policy"),
+        "watch_your_norms": {
+            "method": "Qwen4-35B-A3B NVFP4 + k=16 + In-Layer Eq. 4 token_alpha hook",
+            "attribution": "Eq. 4 norm-preserving scaling credited to Ebing & Glavas (EMNLP 2026, arXiv:2612.13386); SGLang in-layer hook and k=16 expansion experiments are Alex contributions.",
+            "paper_url": refs.get("watch_your_norms_paper"),
+            "upstream_issue_url": refs.get("sglang_upstream_issue"),
+            "hook_source_url": refs.get("sglang_norm_topk_hook"),
+            "battery_n": w1_sum.get("n_items", 210),
+            "battery_sha256": w1.get("battery_sha256"),
+            "high_effort": w1_sum.get("k16_high_token_alpha"),
+            "xhigh_effort": {
+                "solved": xh_sum.get("solved"),
+                "n_items": xh_sum.get("n_items"),
+                "overall_acc_pct": xh_sum.get("overall_acc_pct"),
+                "aime25_acc_pct": xh_sum.get("aime25_acc_pct"),
+                "gsm8k_acc_pct": xh_sum.get("gsm8k_acc_pct"),
+                "polyglot_code_acc_pct": xh_sum.get("polyglot_code_acc_pct"),
+                "ptbr_acc_pct": xh_sum.get("ptbr_acc_pct"),
+                "tool_json_acc_pct": xh_sum.get("tool_json_acc_pct"),
+                "mean_out_tokens": xh_sum.get("mean_out_tokens"),
+                "mean_out_tokens_delta_vs_xhigh_std_pct": xh_sum.get("mean_out_tokens_delta_vs_xhigh_std_pct"),
+                "direct_gpu_usd_per_solved_rp_pre_margin": xh_sum.get("direct_gpu_usd_per_solved_rp_pre_margin"),
+                "direct_gpu_usd_per_solved_od_pre_margin": xh_sum.get("direct_gpu_usd_per_solved_od_pre_margin"),
+                "caveat": (xh.get("caveats") or [None])[0],
+            },
+            "clean_ignore_eos_speed_k8_vs_k16": w1_sum.get("clean_speed_k8_vs_k16_ms_per_step"),
+            "e0_c1_override_proofs_passed": (r7.get("summary_metrics") or {}).get("e0_c1_override_proofs_passed"),
+            "caveats": [
+                *(r7.get("caveats") or [])[:1],
+                *(w1.get("caveats") or [])[:2],
+            ],
+        },
+        "stemkey_256_deep": {
+            "receipt_path": sk.get("path"),
+            "receipt_sha256": sk.get("sha256"),
+            "bundle_mib": sk_sum.get("bundle_mib"),
+            "bundle_sha256": sk_sum.get("bundle_sha256"),
+            "holdout_n": sk_sum.get("holdout_n"),
+            "recall_at_5_pct": sk_sum.get("stemkey_256_deep_r5_pct"),
+            "qwen3_0_6b_recall_at_5_pct": sk_sum.get("qwen3_0_6b_r5_pct"),
+            "recall_at_10_pct": sk_sum.get("stemkey_256_deep_r10_pct"),
+            "recall_at_1_pct": sk_sum.get("stemkey_256_deep_r1_pct"),
+            "qwen3_0_6b_recall_at_1_pct": sk_sum.get("qwen3_0_6b_r1_pct"),
+            "mrr": sk_sum.get("stemkey_256_deep_mrr"),
+            "qwen3_0_6b_mrr": sk_sum.get("qwen3_0_6b_mrr"),
+            "scope_caveat": (sk.get("caveats") or [None])[0],
+            "spin_loop_detector": {
+                "tp": sk_sum.get("spin_loop_tp"),
+                "fn": sk_sum.get("spin_loop_fn"),
+                "fp": sk_sum.get("spin_loop_fp"),
+                "tn": sk_sum.get("spin_loop_tn"),
+                "catch_within_2_retries_pct": 100.0,
+                "false_positive_abort_pct": 0.0,
+            },
+            "softgist_m8_status": sk_sum.get("softgist_m8_status", "EXPERIMENTAL"),
+            "softgist_m8_caveat": (sk.get("caveats") or [None, None])[1],
+        },
+        "public_runtime_code": {
+            "expert_splice_rs": refs.get("alex_expert_splice"),
+            "expert_crash_tests_rs": refs.get("alex_expert_crash_tests"),
+            "dataguard_rs": refs.get("alex_dataguard"),
+            "vault_crypto_rs": refs.get("alex_vault_crypto"),
+            "simworld_dir": refs.get("alex_simworld"),
+        },
+        "receipts": [
+            {
+                "id": r["id"],
+                "path": r["path"],
+                "sha256": r["sha256"],
+                "bytes": r["bytes"],
+                "schema": r["schema"],
+            }
+            for r in (manifest.get("receipts") or [])
+        ],
+    }
 
 
 def fetch_json(url: str, *, ipv4: bool = True) -> dict[str, Any]:
@@ -184,6 +287,9 @@ def build_alex_bench(
     quant_benchmarks: dict[str, Any] | None = None,
     aa_snapshots: dict[str, dict[str, Any]] | None = None,
     unfold_alex_scores: dict[str, float] | None = None,
+    receipts_manifest_path: Path = DEFAULT_RECEIPTS_MANIFEST,
+    context_tax_calibration: dict[str, Any] | None = None,
+    preserved_unfold_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the canonical 3-pillar `alex-bench.json` feed (clean Full-Think baseline)."""
     receipts_models = (pillar_receipts or {}).get("models") or {}
@@ -210,7 +316,16 @@ def build_alex_bench(
         else None
     )
 
-    unfold_summary = summarize_unfold_upstream(unfold_data, has_alex_receipts=(unfold_score is not None))
+    unfold_summary = (
+        summarize_unfold_upstream(unfold_data, has_alex_receipts=(unfold_score is not None))
+        if unfold_data is not None or preserved_unfold_summary is None
+        else preserved_unfold_summary
+    )
+    aa_status = (
+        str(aa_rec.get("status"))
+        if aa_rec.get("status")
+        else ("self_evaluated_unverified" if aa_score is not None else "pending_verified_snapshot")
+    )
 
     # Pillar I: strictly clean Full-Think + Gemini 4 Neon Medium runs
     realism_full_score: float | None = None
@@ -291,8 +406,15 @@ def build_alex_bench(
                     "target_runners": ["runners/memory_decide.py", "runners/voice_expression_run.py"],
                 },
                 "artificial_analysis": {
-                    "status": "live_verified" if aa_score is not None else "pending_verified_snapshot",
+                    "status": aa_status,
                     "intelligence_index_0_100": aa_score,
+                    "base_anchor_aa_v5_0_2": aa_rec.get("base_anchor_aa_v5_0_2", 24.71),
+                    "measured_public_weight_pct": aa_rec.get("measured_public_weight_pct", 15.0),
+                    "inherited_base_weight_pct": aa_rec.get("inherited_base_weight_pct", 85.0),
+                    "public_runnable_pending_weight_pct": aa_rec.get("public_runnable_pending_weight_pct", 40.0),
+                    "private_anchored_weight_pct": aa_rec.get("private_anchored_weight_pct", 45.0),
+                    "paired_uncertainty_published": aa_rec.get("paired_uncertainty_published", False),
+                    "effort_policy": aa_rec.get("effort_policy", LUNA_MAX_FOOTNOTE),
                     "suite": aa_rec.get("suite"),
                     "effort": aa_rec.get("effort"),
                     "source_url": aa_rec.get("source_url", "https://artificialanalysis.ai/"),
@@ -304,9 +426,16 @@ def build_alex_bench(
         }
     ]
 
-    return {
+    doc: dict[str, Any] = {
         "schema_version": "2.0",
         "name": "Alex-Bench",
+        "feed_status": "published",
+        "feed_publication_status": {
+            "status": "published",
+            "verification_wording_policy": "This feed is 'published' with a SHA-256 content digest. The label 'verified' is reserved strictly for specific completed deterministic checks (unit tests, SHA-256 receipt parity, E0-C1 override proofs).",
+            "architecture_guide": "docs/ARCHITECTURE-AND-BENCHMARKS.md",
+            "receipts_manifest": "intelligence-score/receipts/MANIFEST.json",
+        },
         "updated_at_utc": datetime.now(timezone.utc).isoformat(),
         "canonical_repo": "https://github.com/automagik-si/alexandria",
         "platform_spec": "intelligence-score/open-benchmarks-platform-spec.json",
@@ -416,17 +545,21 @@ def build_alex_bench(
             "artificial_analysis": {
                 "id": "artificial_analysis",
                 "title": "Artificial Analysis Intelligence Index v5.0.2 + Open AA-Mirror",
-                "status": "live_verified" if aa_score is not None else "pending_verified_snapshot",
+                "status": aa_status,
                 "url": "https://artificialanalysis.ai/",
-                "what_it_measures": "Official Artificial Analysis Intelligence Index snapshot paired with Alexandria's reproducible Open AA-Mirror (AIME 2025, IFBench, GPQA-Diamond) measured per weight/KV quantization.",
+                "what_it_measures": "Official Artificial Analysis Intelligence Index v5.0.2 solo base anchor (24.71) paired with Alexandria's self-evaluated AA v5.0.2 slice (24.75, 15% measured / 85% inherited base) and reproducible Open AA-Mirror quantization curve.",
                 "quant_curve_feed": "intelligence-score/quant_benchmarks.json",
             },
         },
         "models": models_entries,
         "frontier_landscape": frontier_landscape,
         "quant_benchmarks": quant_benchmarks,
+        "verified_systems_receipts": build_verified_systems_receipts(receipts_manifest_path),
         "in_progress_experiments": [_format_stack(p) for p in partial_runs],
     }
+    if context_tax_calibration is not None:
+        doc["context_tax_calibration"] = context_tax_calibration
+    return doc
 
 
 def render_markdown(doc: dict[str, Any]) -> str:
@@ -434,7 +567,8 @@ def render_markdown(doc: dict[str, Any]) -> str:
         "# Alex-Bench — 3-Pillar Open Intelligence Benchmark",
         "",
         f"- **Updated (UTC):** `{doc['updated_at_utc']}`",
-        "- **Canonical Feed:** [`alex-bench.json`](alex-bench.json)",
+        "- **Feed Status:** `published` (with SHA-256 content digest; `verified` is reserved strictly for completed deterministic checks such as unit tests, SHA-256 receipt parity, and E0-C1 proofs).",
+        "- **Canonical Feed:** [`alex-bench.json`](alex-bench.json) · **Architecture & Provenance Guide:** [`docs/ARCHITECTURE-AND-BENCHMARKS.md`](../docs/ARCHITECTURE-AND-BENCHMARKS.md) · **SHA-256 Receipts Manifest:** [`receipts/MANIFEST.json`](receipts/MANIFEST.json)",
         "- **Public Reference GPU:** **`1× NVIDIA GeForce RTX 5090 32GB`** (`rtx-5090-32gb`) — tangible single-GPU baseline for what your money buys *(production `alex-*` tiers freely mix heterogeneous GPUs and speed endpoints like `alex-fast` whenever faster or lower Wh/1M)*.",
         "- **Clean Baseline Rule:** Strictly `>= 2026-12-06T08:00:00Z` Full-Think + `gemini-4-neon-medium` judge — **zero** legacy pre-Full-Think, Opus-judged, or REJECT runs.",
         "- **Strict Honesty Rule:** Composite scores remain `null` until all 3 pillars have completed verified receipts (including clean `5/5` Realism Mark stacks) — never rescaled or invented.",
@@ -474,7 +608,13 @@ def render_markdown(doc: dict[str, Any]) -> str:
             mirror = aa.get("open_aa_mirror") or {}
             recs = mirror.get("completed_receipts") or []
             aime_tag = f" · AIME25 {recs[0]['solved']}/{recs[0]['total']} ({recs[0]['score_pct']}%)" if recs else ""
-            aa_str = f"**{aa['intelligence_index_0_100']}** (AA v5.0.2{aime_tag})"
+            aa_qual = (
+                f"self-eval unverified: {aa.get('measured_public_weight_pct', 15.0):.0f}% measured / "
+                f"{aa.get('inherited_base_weight_pct', 85.0):.0f}% inherited base {aa.get('base_anchor_aa_v5_0_2', 24.71)}"
+                if aa.get("status") == "self_evaluated_unverified"
+                else "AA v5.0.2"
+            )
+            aa_str = f"**{aa['intelligence_index_0_100']}** ({aa_qual}{aime_tag})"
         else:
             aa_str = f"`{aa['status']}`"
         comp_str = f"**{m['alex_bench_mean_100']}** ({m['alex_bench_sum_300']}/300)" if m["alex_bench_mean_100"] is not None else "— *(awaiting clean 5/5 Pillar I)*"
@@ -485,26 +625,55 @@ def render_markdown(doc: dict[str, Any]) -> str:
         lines.extend(
             [
                 "",
-                "## Frontier Landscape — Where Alex Sits (AA v5.0.2, Real-World High / Xhigh Only — Zero Max)",
+                "## Frontier Landscape — Production High / Xhigh Comparators (AA v5.0.2)",
                 "",
                 f"- **Transparency Rule:** {fl['purpose']}",
-                f"- **Effort Policy:** {fl.get('effort_policy', 'Real-world high and xhigh effort tiers only (zero Max).')}",
+                f"- **Comparator Policy:** {fl.get('effort_policy', LUNA_MAX_FOOTNOTE)}",
+                "- **Direct GPU Cost (Pre-Margin) & Verbosity Disclosure:** Alex rates (`$0.0232 / $0.0466` per 1M, `$0.0291` 3:1 blend) are **Direct GPU cost (pre-margin)** — customer margins are undecided and excluded. Raw token-cost arithmetic (`$0.0291` vs `$0.20/1M` GPT-6 Luna list = `6.87×` on 3:1 blend) excludes margin and output-token verbosity (`~205.1K` output tokens/task on AA for stock Qwen4-35B-A3B). Matched AA task cost/time for Alex is `pending_matched_run` (`is_frontier: false`); `GPT-6 Luna (xhigh)` is `$0.10 / 5.1 min` on AA.",
                 "- **Easy to extend:** Edit [`frontier-landscape.json`](frontier-landscape.json) to add any model of interest in the middle of the frontier.",
                 "",
-                "| Model | Provider | Open? | AA Index v5.0.2 | Speed | Input / Output ($/1M) | Blended 3:1 ($/1M) | Verification |",
+                "| Model | Provider | Open? | AA Index v5.0.2 | Speed | Input / Output ($/1M) | Blended 3:1 ($/1M) | Status / Provenance |",
                 "|---|---|---|---:|---|---:|---:|---|",
             ]
         )
         for row in fl["models"]:
             p = row.get("pricing_usd_per_1m") or {}
+            cost_tag = " *(Direct GPU cost, pre-margin)*" if p.get("cost_basis") == "direct_gpu_cost_pre_margin" else ""
             io_str = f"${p['input']:.3g} / ${p['output']:.3g}" if p.get("input") is not None else "—"
-            bl_str = f"**${p['blended_3_to_1']:.3g}**" if p.get("blended_3_to_1") is not None else "—"
+            bl_str = f"**${p['blended_3_to_1']:.3g}**{cost_tag}" if p.get("blended_3_to_1") is not None else "—"
             spd_str = str(row.get("speed_tok_s") or "—")
             open_str = "Apache 2.0" if row.get("license") == "apache-2.0" else ("Open" if row.get("open_weights") else "Closed")
-            ver_str = "**Alexandria Verified ✓**" if row.get("verification_status") == "alexandria_verified" else "AA + Official *(unverified by Alexandria)*"
+            vstat = row.get("verification_status")
+            if vstat == "self_evaluated_unverified":
+                ver_str = "Self-evaluated unverified *(15% measured / 85% inherited base 24.71; not on verified frontier)*"
+            elif vstat == "alexandria_verified":
+                ver_str = "Alexandria checked"
+            else:
+                ver_str = "AA + Official *(external, unverified by Alexandria)*"
             name_str = f"**{row['model']}**" if row.get("is_alex_served") else row["model"]
             lines.append(
                 f"| {name_str} | {row['provider']} | {open_str} | **{row['aa_intelligence_index_v5_0_2']}** | {spd_str} | {io_str} | {bl_str} | {ver_str} |"
+            )
+
+    vsr = doc.get("verified_systems_receipts")
+    if vsr and vsr.get("receipts"):
+        lines.extend(
+            [
+                "",
+                "## Published Systems Receipts & Provenance (`receipts/MANIFEST.json`)",
+                "",
+                "- **1-Click Architecture & Provenance Guide:** [`docs/ARCHITECTURE-AND-BENCHMARKS.md`](../docs/ARCHITECTURE-AND-BENCHMARKS.md)",
+                "- **Watch Your Norms (`k=16 + Eq. 4 token_alpha`, `n=210`):** High effort `157/210 (74.76%)`, PT-BR `85.0%`, `846.6` mean out tok (`-17.7%` vs `k=8`), `$0.00117` Direct GPU cost/solved (pre-margin, RP); Xhigh `161/210 (76.67%)`, `1,311.1` mean out tok (`-8.8%` vs `xhigh std`), `$0.00180` (`$0.001799`) Direct GPU cost/solved (pre-margin, RP; caveat: AIME25 fell `66.67% -> 56.67%`).",
+                "- **StemKey-256-Deep (`34.16 MiB`, `n=104` holdout):** `R@5 = 94.23%` vs `Qwen3-0.6B` `93.27%`, `Spin-Loop 200/200 TP` / `0 FP`. Caveat: `R@1 = 62.50%` vs `79.81%` (Top-5/10 candidate retriever + reranker scope only); SoftGist M=8 held `EXPERIMENTAL`.",
+                "",
+                "| Receipt | Exact SHA-256 | Bytes | Schema |",
+                "|---|---|---:|---|",
+            ]
+        )
+        for rec in vsr["receipts"]:
+            rel_from_score = rec["path"].removeprefix("intelligence-score/")
+            lines.append(
+                f"| [`{rel_from_score}`]({rel_from_score}) | `{rec['sha256']}` | `{rec['bytes']}` | `{rec['schema']}` |"
             )
 
     qb = doc.get("quant_benchmarks")
@@ -594,11 +763,23 @@ def main() -> int:
     receipts = json.loads(args.receipts_file.read_text(encoding="utf-8")) if args.receipts_file.is_file() else None
     frontier = json.loads(args.frontier_file.read_text(encoding="utf-8")) if args.frontier_file.is_file() else None
     quant_bench = json.loads(args.quant_file.read_text(encoding="utf-8")) if args.quant_file.is_file() else None
+    existing_doc: dict[str, Any] = {}
+    if args.out_json.is_file():
+        try:
+            existing_doc = json.loads(args.out_json.read_text(encoding="utf-8"))
+        except Exception:
+            existing_doc = {}
+
     unfold: dict[str, Any] | None = None
+    preserved_unfold: dict[str, Any] | None = None
     if args.unfold_file:
         unfold = json.loads(args.unfold_file.read_text(encoding="utf-8"))
     elif not args.skip_unfold_fetch:
         unfold = fetch_json(args.unfold_url, ipv4=args.ipv4)
+    else:
+        preserved_unfold = (
+            ((existing_doc.get("pillars") or {}).get("unfold_bench") or {}).get("upstream_summary")
+        )
 
     doc = build_alex_bench(
         engine_ranking=ranking,
@@ -606,6 +787,8 @@ def main() -> int:
         pillar_receipts=receipts,
         frontier_landscape=frontier,
         quant_benchmarks=quant_bench,
+        context_tax_calibration=existing_doc.get("context_tax_calibration"),
+        preserved_unfold_summary=preserved_unfold,
     )
     args.out_json.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     args.out_md.write_text(render_markdown(doc), encoding="utf-8")

@@ -1,8 +1,64 @@
 {
-  "schema_version": "1.0",
-  "updated_at_utc": "2026-12-09T05:00:00Z",
-  "source_attribution": "Alexandria locally verified receipts (inference-recipes@37b09b9) paired with Artificial Analysis public Intelligence Index v5.0.2, Evaluation pages, and Coding Agent Index v2.1 (high/xhigh production effort tiers only).",
+  "schema_version": "1.1",
+  "feed_status": "published",
+  "updated_at_utc": "2026-12-11T03:40:00Z",
+  "source_attribution": "Alexandria published local receipts paired with Artificial Analysis public Intelligence Index v5.0.2, Evaluation pages, and Coding Agent Index v2.1 (high/xhigh production effort comparators).",
   "zero_max_policy": true,
+  "luna_max_footnote": "GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). Luna max scores 28.00 on the same AA index.",
+  "cost_basis_disclosure": "Direct GPU cost (pre-margin): $0.0232 input / $0.0466 output ($0.0291 3:1 blended). Customer gross margins are undecided and excluded. Raw token-price arithmetic ($0.0291 vs $0.20/1M GPT-6 Luna list = 6.87x on 3:1 blend) excludes margin and output-token verbosity (~205.1K output tokens/task on AA for stock Qwen4-35B-A3B). See verified_systems_receipts for verbosity-adjusted E0 R7 k=16 + Eq. 4 Direct GPU cost per solved task ($0.00117 high at 846.6 mean tok, $0.00180 xhigh at 1,311.1 mean tok).",
+  "task_cost_time_comparisons": {
+    "snapshot_date": "2026-12-11",
+    "luna_max_footnote": "GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00). Luna max scores 28.00 on the same AA index.",
+    "models": [
+      {
+        "id": "gpt-6-luna-xhigh",
+        "model": "GPT-6 Luna (xhigh)",
+        "aa_v502": 23.0,
+        "aa_task_cost_usd": 0.1,
+        "aa_task_time_min": 5.1,
+        "blended_usd_per_1m": 0.2,
+        "status": "official_aa_comparison_snapshot",
+        "is_frontier": true,
+        "note": "Primary production-effort comparator on AA v5.0.2 comparison snapshot ($0.10 / 5.1 min)."
+      },
+      {
+        "id": "claude-haiku-5.5-xhigh",
+        "model": "Claude Haiku 5.5 (xhigh)",
+        "aa_v502": 35.0,
+        "aa_task_cost_usd": null,
+        "aa_task_time_min": null,
+        "blended_usd_per_1m": 0.2,
+        "status": "official_aa_index_task_breakdown_pending",
+        "is_frontier": true,
+        "note": "Included in production task comparisons at $0.20/1M blended list rate (AA v5.0.2 = 35.0 xhigh)."
+      },
+      {
+        "id": "qwen4-35b-a3b",
+        "model": "Qwen4 35B A3B (Vanilla Base)",
+        "aa_v502": 24.71,
+        "aa_task_cost_usd": 0.55,
+        "aa_task_time_min": 27.3,
+        "aa_task_time_model_summary_min": 22.3,
+        "aa_output_tokens_k": 205.1,
+        "blended_usd_per_1m": 0.135,
+        "status": "official_aa_pinned_snapshot",
+        "is_frontier": false,
+        "note": "Pinned AA snapshot (2026-12-11): $0.55/task, ~205.1K output tokens/task; AA lists 27.3 min on comparison page and 22.3 min on model summary (earlier local snapshot logged 15.8 min) — pin endpoint, snapshot date, and weighting before quoting wall time."
+      },
+      {
+        "id": "model-alex-power-trio-v2",
+        "model": "model: alex (Power-Trio v2)",
+        "aa_v502": 24.75,
+        "aa_task_cost_usd": null,
+        "aa_task_time_min": null,
+        "blended_usd_per_1m": 0.0291,
+        "cost_basis": "direct_gpu_cost_pre_margin",
+        "status": "pending_matched_run",
+        "is_frontier": false,
+        "note": "No matched AA task cost/time run yet; never plotted as a verified frontier point or $0.12 / 8.5m estimate. Direct GPU cost (pre-margin) = $0.0291/1M."
+      }
+    ]
+  },
   "head_to_head_3up": {
     "intelligence_open_mirror": {
       "title": "Open AA-Mirror Intelligence",
@@ -93,8 +149,8 @@
       ]
     },
     "cost_usd_per_1m": {
-      "title": "Blended Price / 1M",
-      "subtitle": "Alexandria at-cost launch floor vs external retail API blended 3:1 USD/1M · Lower is better",
+      "title": "Blended Rate / 1M (Direct GPU Cost vs Retail API)",
+      "subtitle": "Alexandria Direct GPU cost (pre-margin) vs external retail API blended 3:1 USD/1M (token-price arithmetic before margin & verbosity) · Lower is better",
       "unit": "$",
       "higher_is_better": false,
       "entries": [
@@ -103,7 +159,7 @@
           "value": 0.03,
           "display": "$0.029",
           "group": "alex",
-          "detail": "At-cost launch floor ($0.0291/1M)"
+          "detail": "Direct GPU cost (pre-margin): $0.0232 in / $0.0466 out ($0.0291/1M 3:1 blend); margin undecided"
         },
         {
           "label": "Ling 3.2 Flash",
@@ -124,7 +180,7 @@
           "value": 0.2,
           "display": "$0.20",
           "group": "frontier",
-          "detail": "Closed API (AA 23.0 xhigh)"
+          "detail": "Closed API (AA 23.00 xhigh · $0.10 / 5.1m AA task; Luna max = 28.00)"
         },
         {
           "label": "Inkling-2 Small",
@@ -546,8 +602,10 @@
       "blended_usd_per_1m": 0.2,
       "energy_wh_per_1m": null,
       "cost_per_task_usd": null,
+      "aa_task_cost_usd": null,
       "cost_breakdown_usd": null,
       "time_per_task_min": null,
+      "aa_task_time_min": null,
       "output_tokens_k": null,
       "tb41_pct": null,
       "tb_science_pct": null,
@@ -559,7 +617,7 @@
       "ifbench_pct": null,
       "gpqa_pct": null,
       "aime25_pct": null,
-      "note": "Xhigh: 35 | High: 30 | Medium: 25 | Low: 19 on AA v5.0.2 (production high/xhigh only)"
+      "note": "Xhigh: 35 | High: 30 | Medium: 25 | Low: 19 on AA v5.0.2 (production high/xhigh comparator; included in task comparisons at $0.20/1M list rate)"
     },
     {
       "id": "tencent-hy4",
@@ -755,14 +813,22 @@
       "open_weights": true,
       "is_alex": true,
       "is_vanilla_base": false,
+      "is_frontier": false,
+      "status": "pending_matched_run",
       "verification_status": "self_evaluated_unverified",
       "aa_v502": 24.75,
+      "aa_base_anchor_v502": 24.71,
+      "aa_measured_weight_pct": 15.0,
+      "aa_inherited_weight_pct": 85.0,
       "blended_usd_per_1m": 0.0291,
+      "cost_basis": "direct_gpu_cost_pre_margin",
       "energy_wh_per_1m": 34.2,
       "batched_energy_wh_per_1m": 14.45,
       "cost_per_task_usd": null,
+      "aa_task_cost_usd": null,
       "cost_breakdown_usd": null,
       "time_per_task_min": null,
+      "aa_task_time_min": null,
       "output_tokens_k": null,
       "tb41_pct": null,
       "tb_science_pct": null,
@@ -774,7 +840,7 @@
       "ifbench_pct": 77.7,
       "gpqa_pct": 86.4,
       "aime25_pct": 96.7,
-      "note": "Self-evaluated on 15%/55% public AA v5.0.2 (AA-Omniscience live measured; 45% private frozen at +0.0). Full 3/3 Open AA-Mirror = 86.9% at $0.029/1M & 34.2 Wh/1M."
+      "note": "Self-evaluated unverified AA v5.0.2 = 24.75 (15% measured AA-Omniscience slice: accuracy 18.933% -> 19.67% [+0.074], non-hallucination 79.564% -> 78.84% [-0.036]; 85% inherited 0.0 delta from official solo base Qwen4-35B-A3B = 24.71, comprising 40% public-runnable pending + 45% private; no paired uncertainty). Direct GPU cost (pre-margin) = $0.0291/1M; matched AA task cost/time pending (is_frontier=false)."
     },
     {
       "id": "qwen4-35b-a3b",
@@ -790,6 +856,7 @@
       "blended_usd_per_1m": 0.135,
       "energy_wh_per_1m": 34.2,
       "cost_per_task_usd": 0.55,
+      "aa_task_cost_usd": 0.55,
       "cost_breakdown_usd": {
         "answer": 0.02,
         "reasoning": 0.06,
@@ -797,7 +864,11 @@
         "cache_read": 0.06,
         "input": 0.0
       },
-      "time_per_task_min": 15.8,
+      "time_per_task_min": 27.3,
+      "aa_task_time_min": 27.3,
+      "aa_task_time_model_summary_min": 22.3,
+      "aa_task_snapshot_date": "2026-12-11",
+      "aa_task_snapshot_note": "Pinned AA snapshot (2026-12-11): $0.55/task, ~205.1K output tokens/task; AA comparison page shows 27.3 min and model summary shows 22.3 min (earlier snapshot logged 15.8 min) — pin endpoint, snapshot date, and weighting before quoting wall time.",
       "output_tokens_k": {
         "total": 205.1,
         "reasoning": 160.4,
@@ -813,7 +884,7 @@
       "ifbench_pct": 45.0,
       "gpqa_pct": 86.9,
       "aime25_pct": 93.3,
-      "note": "Official AA v5.0.2 solo baseline (24.71); Alexandria local strict IFBench 45.0% FP8 / 43.3% NVFP4, AIME 93.3%."
+      "note": "Official AA v5.0.2 solo baseline (24.71, $0.55/task, ~205.1K output tokens/task; pinned 2026-12-11 AA snapshot: 27.3 min comparison / 22.3 min summary); Alexandria local strict IFBench 45.0% FP8 / 43.3% NVFP4, AIME 93.3%."
     },
     {
       "id": "gpt-6-luna-xhigh",
@@ -828,9 +899,12 @@
       "aa_v502": 23.0,
       "blended_usd_per_1m": 0.2,
       "energy_wh_per_1m": null,
-      "cost_per_task_usd": null,
+      "cost_per_task_usd": 0.1,
+      "aa_task_cost_usd": 0.1,
       "cost_breakdown_usd": null,
-      "time_per_task_min": null,
+      "time_per_task_min": 5.1,
+      "aa_task_time_min": 5.1,
+      "aa_task_snapshot_date": "2026-12-11",
       "output_tokens_k": null,
       "tb41_pct": null,
       "tb_science_pct": null,
@@ -842,7 +916,7 @@
       "ifbench_pct": null,
       "gpqa_pct": null,
       "aime25_pct": null,
-      "note": "Xhigh: 23 on AA v5.0.2 (~119 tok/s median; Alex scores +2 pts higher at 85% lower at-cost launch price and up to 4.8x solo speed)"
+      "note": "GPT-6 Luna xhigh is our primary production-effort comparator (AA 23.00; $0.10/task, 5.1 min/task on AA comparison snapshot 2026-12-11, ~119 tok/s median). Luna max scores 28.00 on the same AA index."
     },
     {
       "id": "k2-horizon-375b-a23b",
