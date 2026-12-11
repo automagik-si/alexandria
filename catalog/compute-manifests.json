@@ -1,16 +1,16 @@
 {
   "schema_version": "arca-compute-manifest-v1",
   "revision": 1,
-  "generated_at": "2026-12-11T04:30:00Z",
-  "catalog_digest": "sha256:543ca63d01bb1bef3cd6213fc6fa433a550bcf0dd0137b042231e87e27873cf0",
+  "generated_at": "2026-12-11T04:35:00Z",
+  "catalog_digest": "sha256:e8871a8316c5145ad9b6366523fc311da4b1f6513a9d81152aa0a970fe2fb053",
   "manifests": [
     {
       "id": "qwen4-35b-a3b-nvfp4",
-      "workload_digest": "sha256:74a2f2829ced30975a7b8452d7d0c4cf69677eaa23dc4942efd2182b3bb260b5",
-      "model_digest": "sha256:91baa6f7120498ec672737dd0de00d3ef98b7d7f318c8c01bbdb183bed8c5ca1",
+      "workload_digest": "sha256:5f88753c2fd43eda04d3e160409526c45828f98e0da097bbb1c791f9347ec449",
+      "model_digest": "sha256:b08356c6b9b4b61fb4d0d8664d91239fa5fe2ed3e5f22fa0b7a019198c298b5a",
       "model_source": {
         "repo_id": "RadixArk/Qwen4-35B-A3B-NVFP4",
-        "revision": "main",
+        "revision": "b5e5f103d0413640b83981af5b9cb932fd0e6d53",
         "weight_format": "nvfp4"
       },
       "display_name": "Qwen4 35B-A3B (NVFP4)",
@@ -133,7 +133,7 @@
           ]
         },
         {
-          "variant_id": "cuda-sm89-strata-dedicated",
+          "variant_id": "cuda-sm120-sglang-nvfp4-32gb",
           "backend": "cuda_nvml",
           "arch": "x86_64",
           "memory_kind": "dedicated_vram",
@@ -143,17 +143,21 @@
             "sha256": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c"
           },
           "runtime_image_digest": "sha256:89ac340ad53faf3a73229680913ad41740442a4431fa8a519beae00da5f8a19c",
-          "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
+          "recipe_id": "qwen4-35b-a3b/rtx-5090-32gb/sglang-nvfp4-s64",
           "min_driver_version": "570.86.10",
           "min_cuda_version": "12.8",
-          "min_compute_capability": "8.9",
+          "min_compute_capability": "12.0",
           "min_vcpu": 8,
           "min_system_ram_bytes": 68719476736,
-          "disk_footprint_bytes": 32212254720,
-          "min_disk_bytes": 53687091200,
+          "disk_footprint_bytes": 42949672960,
+          "min_disk_bytes": 64424509440,
           "env_defaults": {
-            "RECIPE_ID": "qwen4-35b-a3b/rtx-5090-32gb/strata-dedicated-6x131k",
-            "STRATA_PIPED_MTP": "0",
+            "RECIPE_ID": "qwen4-35b-a3b/rtx-5090-32gb/sglang-nvfp4-s64",
+            "QWEN4_EXPERT_TOP_K": "16",
+            "W1_NORM_MODE": "token_alpha",
+            "W1_K_TRAIN": "8",
+            "SGLANG_ENABLE_JIT_DEEPGEMM": "0",
+            "SGLANG_QSA_TRITON_PACKED": "1",
             "HF_HUB_ENABLE_HF_TRANSFER": "1"
           },
           "context_profiles": [
@@ -163,7 +167,7 @@
               "min_working_memory_bytes_per_device": 30064771072,
               "min_host_ram_bytes": 68719476736,
               "min_vcpus": 8,
-              "recommended_max_running_requests": 6
+              "recommended_max_running_requests": 64
             },
             {
               "context_length": 131072,
@@ -171,7 +175,7 @@
               "min_working_memory_bytes_per_device": 32212254720,
               "min_host_ram_bytes": 68719476736,
               "min_vcpus": 8,
-              "recommended_max_running_requests": 6
+              "recommended_max_running_requests": 64
             }
           ]
         },
@@ -181,11 +185,12 @@
           "arch": "aarch64",
           "memory_kind": "unified_ram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/metal-native-sandbox/qwen4-v1",
-            "sha256": "sha256:8b9c6b450b77d2ef7d1caeac94305444df8bc6a24509ea696e17e40b257bb5d6"
+            "sha256": null,
+            "runner_spec_digest": "sha256:a761a2974f72411f7211210ddd832d15f94a15ce3972a9102709ad7549a2012b"
           },
-          "runtime_image_digest": "sha256:8b9c6b450b77d2ef7d1caeac94305444df8bc6a24509ea696e17e40b257bb5d6",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "min_macos_version": "15.0",
           "min_vcpu": 8,
@@ -221,11 +226,12 @@
           "arch": "x86_64",
           "memory_kind": "dedicated_vram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/rocm-hip-sglang/qwen4-v1",
-            "sha256": "sha256:f7ac6082e11a23d1633c47639def672442c752bea8932b3fb015ee5edfd9580a"
+            "sha256": null,
+            "runner_spec_digest": "sha256:5474271528055163c0c4f944bc26a2ce19f1aae575e57b34a4d9704940dd9a3b"
           },
-          "runtime_image_digest": "sha256:f7ac6082e11a23d1633c47639def672442c752bea8932b3fb015ee5edfd9580a",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "min_rocm_version": "6.3",
           "rocm_gfx_targets": [
@@ -286,11 +292,11 @@
     },
     {
       "id": "qwen3-embedding-0.6b",
-      "workload_digest": "sha256:7a31db7b17a12f284fb51565932c211e7a42a1a28c600a014dce6855c777828b",
-      "model_digest": "sha256:3b81e18adccef1cc8bfcf3a8b52aa04101de5c08392e1db90a9ea84d88b0a7ee",
+      "workload_digest": "sha256:8d944d97757b1d8ec7e2eee4595f9b51794fedf6593b072989f887a796f97fca",
+      "model_digest": "sha256:e7fa94d821d60697956bceba9f1ea65f96f995a23baf36acbecc1882355d2957",
       "model_source": {
         "repo_id": "Qwen/Qwen3-Embedding-0.6B",
-        "revision": "main",
+        "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
         "weight_format": "bf16"
       },
       "display_name": "Qwen3 Embedding 0.6B",
@@ -319,11 +325,12 @@
           "arch": "x86_64",
           "memory_kind": "dedicated_vram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/cuda-embedding-server/qwen3-0.6b-v1",
-            "sha256": "sha256:6bc6f1161bce3a357a333c82b904ffe638cd28198295d7084000920fe1450b60"
+            "sha256": null,
+            "runner_spec_digest": "sha256:6cb396c72f1179abf9c26783d3188a5210fbf9ed0f6086b9d045adcc420604b5"
           },
-          "runtime_image_digest": "sha256:6bc6f1161bce3a357a333c82b904ffe638cd28198295d7084000920fe1450b60",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "min_driver_version": "550.54.14",
           "min_cuda_version": "12.4",
@@ -361,11 +368,12 @@
           "arch": "aarch64",
           "memory_kind": "unified_ram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/metal-native-sandbox/qwen3-embed-v1",
-            "sha256": "sha256:8f4a30a723df9fb6f69e3864664cf026b88ddd1c7f8a39c32e51dc2897b385bf"
+            "sha256": null,
+            "runner_spec_digest": "sha256:4a812204160a08332a51c92afc7afc277a72181cf53d5fd9fb342dc866fc1af8"
           },
-          "runtime_image_digest": "sha256:8f4a30a723df9fb6f69e3864664cf026b88ddd1c7f8a39c32e51dc2897b385bf",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "min_macos_version": "14.0",
           "min_vcpu": 4,
@@ -402,11 +410,12 @@
           "arch": "x86_64",
           "memory_kind": "dedicated_vram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/rocm-hip-embedding-server/qwen3-0.6b-v1",
-            "sha256": "sha256:a21cff210bb98d714ba2cd0a778dfc6a2528f2039f64495919446deb9e5b45a3"
+            "sha256": null,
+            "runner_spec_digest": "sha256:c2cdcd4bfda2fc4229322912b12674f4059a928ba2a38968af7063c2fe41c199"
           },
-          "runtime_image_digest": "sha256:a21cff210bb98d714ba2cd0a778dfc6a2528f2039f64495919446deb9e5b45a3",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "min_rocm_version": "6.2",
           "rocm_gfx_targets": [
@@ -458,7 +467,7 @@
     },
     {
       "id": "arca-cpu-microvm-standard",
-      "workload_digest": "sha256:13dec7b9b0139e7c5004ec83b58b24fc64b7a7621abf9b40fc2beb5089fdbb37",
+      "workload_digest": "sha256:95e0ec682f301b4f883c648f2b5b22fd270f3c67229963abf279505d4b500b71",
       "model_digest": null,
       "model_source": null,
       "display_name": "Arca CPU MicroVM Standard",
@@ -488,11 +497,12 @@
           "arch": "x86_64",
           "memory_kind": "system_ram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/cpu-microvm-kvm/standard-x86_64-v1",
-            "sha256": "sha256:ece7efe4d72d774b6a1c5cff574a719ab1de2911c6c3dac31a794756d7f2e3ec"
+            "sha256": null,
+            "runner_spec_digest": "sha256:b8dc7accb651d769d7b342ab4c437fb9be9d90b3e86c7920b2f3a467cac070b8"
           },
-          "runtime_image_digest": "sha256:ece7efe4d72d774b6a1c5cff574a719ab1de2911c6c3dac31a794756d7f2e3ec",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "requires_kvm": true,
           "min_vcpu": 2,
@@ -520,11 +530,12 @@
           "arch": "aarch64",
           "memory_kind": "system_ram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/cpu-microvm-kvm/standard-aarch64-v1",
-            "sha256": "sha256:752cb544c0c8cc5635c70f7fc97ce78e78d925e1dcfa72c7698e3b797aa4f871"
+            "sha256": null,
+            "runner_spec_digest": "sha256:cc272185f8905f4fc70853102038664a032b4dd5e8bdcbccba560445a58b6672"
           },
-          "runtime_image_digest": "sha256:752cb544c0c8cc5635c70f7fc97ce78e78d925e1dcfa72c7698e3b797aa4f871",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "requires_kvm": true,
           "min_vcpu": 2,
@@ -560,11 +571,11 @@
     },
     {
       "id": "qwen4-35b-a3b-rlvr-train",
-      "workload_digest": "sha256:b60217f54de7c0a82dbd050c0bb70b93be5eaf67371683efeaef9f06e7c6666d",
-      "model_digest": "sha256:4e79e3caf5eb515d04ad5e7b05a2da6694e331f19fe880ddaa74235d623a9335",
+      "workload_digest": "sha256:632c717e72c3b8c55d80743cf92f912ff1ca2ae53c1928b45d3d5d22053aaa61",
+      "model_digest": "sha256:4a8d4264d80ef06e81a8ef8b5b75dcaf6e97a487b5049b2c66b1b33e456ea0c9",
       "model_source": {
         "repo_id": "Qwen/Qwen4-35B-A3B",
-        "revision": "main",
+        "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
         "weight_format": "bf16"
       },
       "display_name": "Qwen4 35B-A3B RLVR Training",
@@ -593,11 +604,12 @@
           "arch": "x86_64",
           "memory_kind": "dedicated_vram",
           "runtime": {
-            "kind": "native_binary",
+            "kind": "runner_spec",
             "ref": "runner://arca/cuda-rlvr-trainer/qwen4-35b-v1",
-            "sha256": "sha256:0ab70261903058f81452a2e4936327347dc9e69f66e417ed45243b52c50793cc"
+            "sha256": null,
+            "runner_spec_digest": "sha256:4f0348d7e28b7f8e69baca0c1d040a9c9af113aeaf90c8299f457ab5f6e1cf75"
           },
-          "runtime_image_digest": "sha256:0ab70261903058f81452a2e4936327347dc9e69f66e417ed45243b52c50793cc",
+          "runtime_image_digest": null,
           "recipe_id": null,
           "min_driver_version": "560.35.03",
           "min_cuda_version": "12.6",

@@ -5,12 +5,14 @@ Implements the `arca-compute-manifest-v1` schema locked across Alexandria, Arca,
 and Akasha for heterogeneous CPU + GPU BYOC ComputeSource scheduling:
   - Canonical sorted-key SHA-256 `workload_digest` (`arca.compute-manifest.v1\\0`)
   - Canonical sorted-key SHA-256 `catalog_digest` (`arca.compute-catalog.v1\\0`)
-  - Deterministic `model_digest` (`arca.model-source.v1\\0`) from verified HF `model_source`
-  - Strict OCI `@sha256:<64hex>` pinning (rejects mutable tags such as `:latest`)
-  - Honest `native_binary` verification against actual in-repo file bytes or canonical runner specs
+  - Deterministic `model_digest` (`arca.model-source.v1\\0`) from verified 40-hex pinned HF `model_source`
+  - Strict separation of execution-ready pinned runtimes (`oci` with `@sha256:<64hex>`,
+    `native_binary` with on-disk in-repo file SHA-256) from unpinned logical contracts
+    (`runner_spec` with `sha256: null`, `runtime_image_digest: null`, and allowlisted
+    `runner_spec_digest`)
   - Fail-closed `artifact_class` (`proprietary_weights`) and `default_data_tier` (`LocalPrivate`)
-  - Permissive commercial SPDX allowlist, secret env-key denylist, SSRF-safe `smoke_probe`,
-    and cross-reference verification against repo root `recipes.json`.
+  - Permissive commercial SPDX allowlist, secret env-key denylist, SSRF/control-char-safe
+    paths, monotonic context profiles, and cross-reference verification against `recipes.json`.
 
 Zero external dependencies (pure Python 3.12 stdlib).
 """
@@ -35,19 +37,30 @@ SCHEMA_VERSION = "arca-compute-manifest-v1"
 MANIFEST_DIGEST_DOMAIN = b"arca.compute-manifest.v1\x00"
 CATALOG_DIGEST_DOMAIN = b"arca.compute-catalog.v1\x00"
 MODEL_SOURCE_DIGEST_DOMAIN = b"arca.model-source.v1\x00"
-RUNNER_SPEC_DIGEST_DOMAIN = b"arca.native-runner.v1\x00"
+RUNNER_SPEC_DIGEST_DOMAIN = b"arca.runner-spec.v1\x00"
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
-OCI_PINNED_RE = re.compile(r"^[^\s@]+@sha256:([0-9a-f]{64})$")
-RUNNER_URI_RE = re.compile(r"^runner://[a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)+$")
+OCI_PINNED_RE = re.compile(
+    r"^(?:[a-zA-Z0-9][a-zA-Z0-9._-]*(?::\d+)?/)?"
+    r"[a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)*"
+    r"@sha256:([0-9a-f]{64})$"
+)
 HF_REPO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
+HF_REVISION_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 COMPUTE_CAP_RE = re.compile(r"^\d+\.\d+$")
 VERSION_RE = re.compile(r"^\d+(?:\.\d+){1,2}$")
 ROCM_GFX_RE = re.compile(r"^gfx[0-9a-f]+$")
 RFC3339_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 SECRET_ENV_KEY_RE = re.compile(
-    r"(KEY|SECRET|TOKEN|PASSWORD|DSN|DATABASE_URL)", re.IGNORECASE
+    r"(KEY|SECRET|TOKEN|PASSWORD|DSN|DATABASE_URL|CREDENTIAL|PRIVATE|BEARER|COOKIE)",
+    re.IGNORECASE,
+)
+SECRET_ENV_VALUE_RE = re.compile(
+    r"(?:sk-|hf_|ghp_|gho_|github_pat_|AKIA[0-9A-Z]{16}|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----|"
+    r"Bearer\s+\S+|"
+    r"(?:postgres(?:ql)?|mysql|redis|amqp)://[^/\s:@]+:[^/\s@]+@)"
 )
 WHITESPACE_RE = re.compile(r"\s")
 
@@ -78,8 +91,70 @@ BACKENDS = frozenset(
 )
 ARCHES = frozenset({"x86_64", "aarch64"})
 MEMORY_KINDS = frozenset({"dedicated_vram", "unified_ram", "system_ram"})
-RUNTIME_KINDS = frozenset({"oci", "native_binary"})
+RUNTIME_KINDS = frozenset({"oci", "native_binary", "runner_spec"})
 PROBE_METHODS = frozenset({"GET", "POST"})
+
+# Closed canonical allowlist of logical external runner contracts not yet backed by a
+# pinned OCI image or in-repo native binary. Execution planes MUST fail closed on
+# `kind == "runner_spec"` (runtime_image_digest == null) until replaced by a pinned artifact.
+KNOWN_RUNNER_SPECS: dict[str, dict[str, str]] = {
+    "runner://arca/metal-native-sandbox/qwen4-v1": {
+        "backend": "metal_native_sandbox",
+        "arch": "aarch64",
+        "workload_class": "gpu_inference",
+        "protocol": "openai_chat",
+        "execution_status": "unpinned_logical_spec",
+    },
+    "runner://arca/rocm-hip-sglang/qwen4-v1": {
+        "backend": "rocm_hip",
+        "arch": "x86_64",
+        "workload_class": "gpu_inference",
+        "protocol": "openai_chat",
+        "execution_status": "unpinned_logical_spec",
+    },
+    "runner://arca/cuda-embedding-server/qwen3-0.6b-v1": {
+        "backend": "cuda_nvml",
+        "arch": "x86_64",
+        "workload_class": "gpu_inference",
+        "protocol": "openai_embeddings",
+        "execution_status": "unpinned_logical_spec",
+    },
+    "runner://arca/metal-native-sandbox/qwen3-embed-v1": {
+        "backend": "metal_native_sandbox",
+        "arch": "aarch64",
+        "workload_class": "gpu_inference",
+        "protocol": "openai_embeddings",
+        "execution_status": "unpinned_logical_spec",
+    },
+    "runner://arca/rocm-hip-embedding-server/qwen3-0.6b-v1": {
+        "backend": "rocm_hip",
+        "arch": "x86_64",
+        "workload_class": "gpu_inference",
+        "protocol": "openai_embeddings",
+        "execution_status": "unpinned_logical_spec",
+    },
+    "runner://arca/cpu-microvm-kvm/standard-x86_64-v1": {
+        "backend": "cpu_microvm",
+        "arch": "x86_64",
+        "workload_class": "cpu_microvm",
+        "protocol": "http_service",
+        "execution_status": "unpinned_logical_spec",
+    },
+    "runner://arca/cpu-microvm-kvm/standard-aarch64-v1": {
+        "backend": "cpu_microvm",
+        "arch": "aarch64",
+        "workload_class": "cpu_microvm",
+        "protocol": "http_service",
+        "execution_status": "unpinned_logical_spec",
+    },
+    "runner://arca/cuda-rlvr-trainer/qwen4-35b-v1": {
+        "backend": "cuda_nvml",
+        "arch": "x86_64",
+        "workload_class": "gpu_training",
+        "protocol": "batch_job",
+        "execution_status": "unpinned_logical_spec",
+    },
+}
 
 
 def _is_strict_int(value: Any) -> bool:
@@ -107,9 +182,12 @@ def compute_model_digest(model_source: Mapping[str, Any]) -> str:
 
 
 def compute_runner_spec_digest(runner_ref: str) -> str:
-    """Compute deterministic sha256 digest for a canonical `runner://` native binary spec."""
+    """Compute deterministic sha256 digest over the canonical KNOWN_RUNNER_SPECS entry."""
+    if runner_ref not in KNOWN_RUNNER_SPECS:
+        raise KeyError(f"Unknown logical runner_spec ref: {runner_ref!r}")
+    material = {"ref": runner_ref, "spec": KNOWN_RUNNER_SPECS[runner_ref]}
     digest = hashlib.sha256(
-        RUNNER_SPEC_DIGEST_DOMAIN + runner_ref.encode("utf-8")
+        RUNNER_SPEC_DIGEST_DOMAIN + canonical_json_bytes(material)
     ).hexdigest()
     return f"sha256:{digest}"
 
@@ -157,20 +235,31 @@ def resolve_default_data_tier(manifest: Mapping[str, Any]) -> str:
     return raw
 
 
-def load_recipe_ids(recipes_path: Path = DEFAULT_RECIPES_PATH) -> set[str]:
-    """Load verified recipe IDs from repo root `recipes.json`."""
+def load_recipes_index(
+    recipes_path: Path = DEFAULT_RECIPES_PATH,
+) -> dict[str, dict[str, Any]]:
+    """Load verified recipes indexed by id from repo root `recipes.json`."""
     doc = json.loads(recipes_path.read_text(encoding="utf-8"))
     return {
-        str(item["id"])
+        str(item["id"]): item
         for item in doc.get("recipes", [])
         if isinstance(item, dict) and item.get("id")
     }
 
 
-def _validate_safe_relative_path(path_value: Any, label: str, errors: list[str]) -> None:
+def load_recipe_ids(recipes_path: Path = DEFAULT_RECIPES_PATH) -> set[str]:
+    """Load verified recipe IDs from repo root `recipes.json`."""
+    return set(load_recipes_index(recipes_path).keys())
+
+
+def _validate_safe_relative_path(
+    path_value: Any, label: str, errors: list[str]
+) -> None:
     if not isinstance(path_value, str) or not path_value:
         errors.append(f"{label}: must be a non-empty string")
         return
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in path_value):
+        errors.append(f"{label}: ASCII control characters are forbidden")
     if not path_value.startswith("/"):
         errors.append(f"{label}: must start with '/' (got {path_value!r})")
     if path_value.startswith("//"):
@@ -179,6 +268,8 @@ def _validate_safe_relative_path(path_value: Any, label: str, errors: list[str])
         errors.append(f"{label}: absolute URL '://' is forbidden (SSRF risk)")
     if ".." in path_value:
         errors.append(f"{label}: parent traversal '..' is forbidden")
+    if "?" in path_value or "#" in path_value:
+        errors.append(f"{label}: query '?' and fragment '#' are forbidden")
     if WHITESPACE_RE.search(path_value):
         errors.append(f"{label}: whitespace is forbidden")
     if "\\" in path_value or "@" in path_value:
@@ -203,6 +294,9 @@ def _resolve_in_repo_file(ref: str, repo_root: Path) -> Path | None:
 def _validate_runtime(
     runtime: Any,
     runtime_image_digest: Any,
+    backend_kind: Any,
+    arch: Any,
+    workload_class: Any,
     prefix: str,
     repo_root: Path,
     errors: list[str],
@@ -214,13 +308,67 @@ def _validate_runtime(
     kind = runtime.get("kind")
     ref = runtime.get("ref")
     sha256_val = runtime.get("sha256")
+    runner_spec_digest = runtime.get("runner_spec_digest")
 
     if kind not in RUNTIME_KINDS:
         errors.append(
             f"{prefix}.runtime.kind: must be one of {sorted(RUNTIME_KINDS)} (got {kind!r})"
         )
+        return
+
     if not isinstance(ref, str) or not ref:
         errors.append(f"{prefix}.runtime.ref: must be a non-empty string")
+        return
+
+    if kind == "runner_spec":
+        if sha256_val is not None:
+            errors.append(
+                f"{prefix}.runtime.sha256: MUST be null for unpinned runner_spec (got {sha256_val!r})"
+            )
+        if runtime_image_digest is not None:
+            errors.append(
+                f"{prefix}.runtime_image_digest: MUST be null for unpinned runner_spec "
+                f"(got {runtime_image_digest!r})"
+            )
+        if ref not in KNOWN_RUNNER_SPECS:
+            errors.append(
+                f"{prefix}.runtime.ref: unknown runner_spec {ref!r} not in KNOWN_RUNNER_SPECS"
+            )
+            return
+        spec = KNOWN_RUNNER_SPECS[ref]
+        if spec["backend"] != backend_kind:
+            errors.append(
+                f"{prefix}.runtime.ref: runner_spec backend {spec['backend']!r} != {backend_kind!r}"
+            )
+        if spec["arch"] != arch:
+            errors.append(
+                f"{prefix}.runtime.ref: runner_spec arch {spec['arch']!r} != {arch!r}"
+            )
+        if spec["workload_class"] != workload_class:
+            errors.append(
+                f"{prefix}.runtime.ref: runner_spec workload_class {spec['workload_class']!r} != {workload_class!r}"
+            )
+        expected_rsd = compute_runner_spec_digest(ref)
+        if not isinstance(runner_spec_digest, str) or not SHA256_RE.match(
+            runner_spec_digest
+        ):
+            errors.append(
+                f"{prefix}.runtime.runner_spec_digest: required sha256:<64hex> for runner_spec "
+                f"(got {runner_spec_digest!r})"
+            )
+        elif runner_spec_digest != expected_rsd:
+            errors.append(
+                f"{prefix}.runtime.runner_spec_digest: canonical spec digest mismatch "
+                f"({runner_spec_digest!r} != {expected_rsd!r})"
+            )
+        return
+
+    # Pinned executable artifact kinds: `oci` and `native_binary`
+    if runner_spec_digest is not None:
+        errors.append(
+            f"{prefix}.runtime.runner_spec_digest: MUST be null/omitted for kind={kind!r}"
+        )
+
     if not isinstance(sha256_val, str) or not SHA256_RE.match(sha256_val):
         errors.append(
             f"{prefix}.runtime.sha256: must match sha256:<64hex> (got {sha256_val!r})"
@@ -238,9 +386,6 @@ def _validate_runtime(
             f"({runtime_image_digest!r} != {sha256_val!r})"
         )
 
-    if not isinstance(ref, str) or not ref:
-        return
-
     if kind == "oci":
         match = OCI_PINNED_RE.match(ref)
         if not match:
@@ -256,40 +401,34 @@ def _validate_runtime(
                     f"({sha256_val!r} != {ref_digest!r})"
                 )
     elif kind == "native_binary":
-        if ref.startswith("runner://"):
-            if not RUNNER_URI_RE.match(ref):
-                errors.append(
-                    f"{prefix}.runtime.ref: invalid canonical runner URI {ref!r}"
-                )
-            else:
-                expected = compute_runner_spec_digest(ref)
-                if sha256_val != expected:
-                    errors.append(
-                        f"{prefix}.runtime.sha256: runner spec digest mismatch "
-                        f"({sha256_val!r} != {expected!r})"
-                    )
+        if "://" in ref:
+            errors.append(
+                f"{prefix}.runtime.ref: native_binary must be an in-repo file path, "
+                f"not URI {ref!r} (use kind='runner_spec' for logical specs)"
+            )
+            return
+        candidate = _resolve_in_repo_file(ref, repo_root)
+        if candidate is None or not candidate.is_file():
+            errors.append(
+                f"{prefix}.runtime.ref: in-repo native_binary path does not exist: {ref!r}"
+            )
         else:
-            candidate = _resolve_in_repo_file(ref, repo_root)
-            if candidate is None or not candidate.is_file():
+            actual = compute_file_digest(candidate)
+            if sha256_val != actual:
                 errors.append(
-                    f"{prefix}.runtime.ref: in-repo native_binary path does not exist: {ref!r}"
+                    f"{prefix}.runtime.sha256: file digest mismatch for {ref!r} "
+                    f"({sha256_val!r} != {actual!r})"
                 )
-            else:
-                actual = compute_file_digest(candidate)
-                if sha256_val != actual:
-                    errors.append(
-                        f"{prefix}.runtime.sha256: file digest mismatch for {ref!r} "
-                        f"({sha256_val!r} != {actual!r})"
-                    )
 
 
 def _validate_backend(
     backend_entry: Any,
     workload_class: Any,
+    model_source: Any,
     default_context_length: Any,
     prefix: str,
     repo_root: Path,
-    known_recipes: set[str],
+    recipes_index: dict[str, dict[str, Any]],
     errors: list[str],
 ) -> None:
     if not isinstance(backend_entry, dict):
@@ -342,6 +481,9 @@ def _validate_backend(
     _validate_runtime(
         backend_entry.get("runtime"),
         backend_entry.get("runtime_image_digest"),
+        backend_kind,
+        arch,
+        workload_class,
         prefix,
         repo_root,
         errors,
@@ -351,10 +493,24 @@ def _validate_backend(
     if recipe_id is not None:
         if not isinstance(recipe_id, str) or not recipe_id:
             errors.append(f"{prefix}.recipe_id: must be a non-empty string or null")
-        elif recipe_id not in known_recipes:
+        elif recipe_id not in recipes_index:
             errors.append(
                 f"{prefix}.recipe_id: {recipe_id!r} not found in repo root recipes.json"
             )
+        else:
+            recipe = recipes_index[recipe_id]
+            recipe_weights = recipe.get("weights_repo")
+            if (
+                isinstance(recipe_weights, str)
+                and isinstance(model_source, dict)
+                and isinstance(model_source.get("repo_id"), str)
+                and recipe_weights != model_source["repo_id"]
+            ):
+                errors.append(
+                    f"{prefix}.recipe_id: recipe {recipe_id!r} uses weights_repo "
+                    f"{recipe_weights!r} != manifest model_source.repo_id "
+                    f"{model_source['repo_id']!r}"
+                )
 
     # Backend-specific required hardware/runtime gates
     if backend_kind == "cuda_nvml":
@@ -434,6 +590,10 @@ def _validate_backend(
                 errors.append(
                     f"{prefix}.env_defaults.{env_key}: value must be a string"
                 )
+            elif SECRET_ENV_VALUE_RE.search(env_val):
+                errors.append(
+                    f"{prefix}.env_defaults.{env_key}: secret-like env value forbidden"
+                )
 
     profiles = backend_entry.get("context_profiles")
     if not isinstance(profiles, list) or not profiles:
@@ -441,6 +601,7 @@ def _validate_backend(
         return
 
     seen_ctx: set[int] = set()
+    ordered_mem: list[tuple[int, int]] = []
     for p_idx, prof in enumerate(profiles):
         p_prefix = f"{prefix}.context_profiles[{p_idx}]"
         if not isinstance(prof, dict):
@@ -483,10 +644,59 @@ def _validate_backend(
             if not _is_strict_int(val) or val < 1:
                 errors.append(f"{p_prefix}.{pos_field}: must be integer >= 1")
 
+        prof_host_ram = prof.get("min_host_ram_bytes")
+        if (
+            _is_strict_int(prof_host_ram)
+            and _is_strict_int(min_sys_ram)
+            and prof_host_ram < min_sys_ram
+        ):
+            errors.append(
+                f"{p_prefix}.min_host_ram_bytes: must be >= backend.min_system_ram_bytes "
+                f"({prof_host_ram} < {min_sys_ram})"
+            )
+
+        prof_vcpus = prof.get("min_vcpus")
+        if (
+            _is_strict_int(prof_vcpus)
+            and _is_strict_int(min_vcpu)
+            and prof_vcpus < min_vcpu
+        ):
+            errors.append(
+                f"{p_prefix}.min_vcpus: must be >= backend.min_vcpu "
+                f"({prof_vcpus} < {min_vcpu})"
+            )
+
+        prof_dev_mem = prof.get("min_working_memory_bytes_per_device")
+        if _is_strict_int(ctx_len) and _is_strict_int(prof_dev_mem):
+            ordered_mem.append((ctx_len, prof_dev_mem))
+
+    # Working memory per device must be monotonically non-decreasing as context_length rises
+    ordered_mem.sort(key=lambda pair: pair[0])
+    for (prev_ctx, prev_mem), (curr_ctx, curr_mem) in zip(
+        ordered_mem, ordered_mem[1:]
+    ):
+        if curr_mem < prev_mem:
+            errors.append(
+                f"{prefix}.context_profiles: min_working_memory_bytes_per_device must be "
+                f"non-decreasing as context_length rises "
+                f"(ctx={curr_ctx}: {curr_mem} < ctx={prev_ctx}: {prev_mem})"
+            )
+
     if _is_strict_int(default_context_length) and default_context_length not in seen_ctx:
         errors.append(
             f"{prefix}.context_profiles: must contain default_context_length={default_context_length}"
         )
+
+
+def _normalize_recipes_arg(
+    repo_root: Path,
+    known_recipes: set[str] | dict[str, dict[str, Any]] | None,
+) -> dict[str, dict[str, Any]]:
+    if known_recipes is None:
+        return load_recipes_index(repo_root / "recipes.json")
+    if isinstance(known_recipes, dict):
+        return known_recipes
+    return {rid: {"id": rid} for rid in known_recipes}
 
 
 def validate_manifest(
@@ -494,7 +704,7 @@ def validate_manifest(
     *,
     index: int = 0,
     repo_root: Path = REPO_ROOT,
-    known_recipes: set[str] | None = None,
+    known_recipes: set[str] | dict[str, dict[str, Any]] | None = None,
     verify_digests: bool = True,
 ) -> list[str]:
     """Validate a single compute manifest entry. Returns list of error strings."""
@@ -509,8 +719,7 @@ def validate_manifest(
     else:
         prefix = f"manifests[{mid}]"
 
-    if known_recipes is None:
-        known_recipes = load_recipe_ids(repo_root / "recipes.json")
+    recipes_index = _normalize_recipes_arg(repo_root, known_recipes)
 
     workload_class = manifest.get("workload_class")
     if workload_class not in WORKLOAD_CLASSES:
@@ -543,9 +752,10 @@ def validate_manifest(
                 errors.append(
                     f"{prefix}.model_source.repo_id: invalid HF repo_id {repo_id!r}"
                 )
-            if not isinstance(revision, str) or not revision or WHITESPACE_RE.search(revision):
+            if not isinstance(revision, str) or not HF_REVISION_SHA_RE.match(revision):
                 errors.append(
-                    f"{prefix}.model_source.revision: must be non-empty string without whitespace"
+                    f"{prefix}.model_source.revision: must be a pinned 40-hex commit SHA "
+                    f"(mutable refs like 'main'/'HEAD'/tags forbidden, got {revision!r})"
                 )
             if not isinstance(weight_format, str) or not weight_format:
                 errors.append(
@@ -666,10 +876,11 @@ def validate_manifest(
             _validate_backend(
                 backend_entry,
                 workload_class,
+                model_source,
                 default_ctx,
                 b_prefix,
                 repo_root,
-                known_recipes,
+                recipes_index,
                 errors,
             )
 
@@ -694,6 +905,22 @@ def validate_manifest(
             errors.append(
                 f"{prefix}.smoke_probe.request_body: GET probe must have null request_body"
             )
+        endpoint_val = smoke_probe.get("endpoint")
+        if (
+            method == "POST"
+            and isinstance(endpoint_val, str)
+            and "completions" in endpoint_val
+        ):
+            if not isinstance(req_body, dict):
+                errors.append(
+                    f"{prefix}.smoke_probe.request_body: POST completions probe requires request_body object with max_tokens in 1..=64"
+                )
+            else:
+                max_tokens = req_body.get("max_tokens")
+                if not _is_strict_int(max_tokens) or not (1 <= max_tokens <= 64):
+                    errors.append(
+                        f"{prefix}.smoke_probe.request_body.max_tokens: POST completions probe requires integer max_tokens in 1..=64 (got {max_tokens!r})"
+                    )
         timeout = smoke_probe.get("timeout_secs")
         if not _is_strict_int(timeout) or not (1 <= timeout <= 60):
             errors.append(
@@ -734,7 +961,7 @@ def validate_catalog(
     catalog: Any,
     *,
     repo_root: Path = REPO_ROOT,
-    known_recipes: set[str] | None = None,
+    known_recipes: set[str] | dict[str, dict[str, Any]] | None = None,
     verify_digests: bool = True,
 ) -> list[str]:
     """Validate an entire `arca-compute-manifest-v1` catalog document."""
@@ -767,8 +994,7 @@ def validate_catalog(
         errors.append("manifests: must be a non-empty list")
         return errors
 
-    if known_recipes is None:
-        known_recipes = load_recipe_ids(repo_root / "recipes.json")
+    recipes_index = _normalize_recipes_arg(repo_root, known_recipes)
 
     seen_ids: set[str] = set()
     for idx, entry in enumerate(manifests):
@@ -782,7 +1008,7 @@ def validate_catalog(
                 entry,
                 index=idx,
                 repo_root=repo_root,
-                known_recipes=known_recipes,
+                known_recipes=recipes_index,
                 verify_digests=verify_digests,
             )
         )
@@ -819,16 +1045,26 @@ def recompute_all_digests(
             runtime = backend.get("runtime", {})
             kind = runtime.get("kind")
             ref = runtime.get("ref", "")
-            if kind == "native_binary":
-                if isinstance(ref, str) and ref.startswith("runner://"):
-                    digest = compute_runner_spec_digest(ref)
-                else:
-                    candidate = _resolve_in_repo_file(str(ref), repo_root)
-                    if candidate is None or not candidate.is_file():
-                        raise FileNotFoundError(
-                            f"Cannot hash missing in-repo native_binary ref: {ref!r}"
-                        )
-                    digest = compute_file_digest(candidate)
+            if kind == "runner_spec":
+                if str(ref) not in KNOWN_RUNNER_SPECS:
+                    raise ValueError(
+                        f"Unknown logical runner_spec ref (not in KNOWN_RUNNER_SPECS): {ref!r}"
+                    )
+                runtime["sha256"] = None
+                runtime["runner_spec_digest"] = compute_runner_spec_digest(str(ref))
+                backend["runtime_image_digest"] = None
+            elif kind == "native_binary":
+                if "://" in str(ref):
+                    raise ValueError(
+                        f"native_binary ref must be an in-repo path, not URI: {ref!r}"
+                    )
+                candidate = _resolve_in_repo_file(str(ref), repo_root)
+                if candidate is None or not candidate.is_file():
+                    raise FileNotFoundError(
+                        f"Cannot hash missing in-repo native_binary ref: {ref!r}"
+                    )
+                digest = compute_file_digest(candidate)
+                runtime.pop("runner_spec_digest", None)
                 runtime["sha256"] = digest
                 backend["runtime_image_digest"] = digest
             elif kind == "oci":
@@ -838,6 +1074,7 @@ def recompute_all_digests(
                         f"OCI ref must be pinned by @sha256:<64hex>: {ref!r}"
                     )
                 digest = f"sha256:{match.group(1)}"
+                runtime.pop("runner_spec_digest", None)
                 runtime["sha256"] = digest
                 backend["runtime_image_digest"] = digest
 
@@ -875,12 +1112,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
-    known_recipes = load_recipe_ids(args.recipes)
+    recipes_index = load_recipes_index(args.recipes)
 
     if args.write_digests:
         updated = recompute_all_digests(catalog, repo_root=REPO_ROOT)
         errors = validate_catalog(
-            updated, repo_root=REPO_ROOT, known_recipes=known_recipes, verify_digests=True
+            updated, repo_root=REPO_ROOT, known_recipes=recipes_index, verify_digests=True
         )
         if errors:
             print("VALIDATION FAILED AFTER DIGEST COMPUTATION:", file=sys.stderr)
@@ -897,7 +1134,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     errors = validate_catalog(
-        catalog, repo_root=REPO_ROOT, known_recipes=known_recipes, verify_digests=True
+        catalog, repo_root=REPO_ROOT, known_recipes=recipes_index, verify_digests=True
     )
     if errors:
         print(

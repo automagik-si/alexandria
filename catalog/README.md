@@ -16,9 +16,9 @@ The canonical machine-readable model catalog lives at [`../alex-catalog.json`](.
 
 [`validate_compute_manifests.py`](validate_compute_manifests.py) enforces fail-closed verification:
 - Canonical domain-separated SHA-256 `workload_digest` (`arca.compute-manifest.v1\0`) and `catalog_digest` (`arca.compute-catalog.v1\0`)
-- Deterministic `model_digest` from verified Hugging Face `model_source` (and `null` for `cpu_microvm`)
-- Immutable OCI `@sha256:<64hex>` digests or verified in-repo/canonical `native_binary` runner digests
-- Permissive commercial SPDX licenses, fail-closed `LocalPrivate` / `proprietary_weights` defaults, secret env-key denylist, SSRF-safe `smoke_probe`, and [`../recipes.json`](../recipes.json) cross-references
+- Deterministic `model_digest` from 40-hex commit-SHA-pinned Hugging Face `model_source` (`^[0-9a-f]{40}$`, rejecting mutable branches/tags; `null` for `cpu_microvm`)
+- Strict separation of execution-ready pinned runtimes (digest-only OCI `<repo>@sha256:<64hex>` or in-repo `native_binary` file SHA-256) from unpinned logical contracts (`kind: "runner_spec"` with `sha256: null`, `runtime_image_digest: null`, and allowlisted `runner_spec_digest`)
+- Permissive commercial SPDX licenses, fail-closed `LocalPrivate` / `proprietary_weights` defaults, secret env-key and secret env-value denylists, SSRF/control-char-safe `smoke_probe` (with bounded `max_tokens` on completion probes), monotonic context profiles, and [`../recipes.json`](../recipes.json) recipe + weight-repo cross-references
 
 ## Commands
 
