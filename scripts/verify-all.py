@@ -77,6 +77,7 @@ CANONICAL_JSON_FILES = [
 
 TEST_DIRS = [
     "scripts",
+    "benchmarks/crush-luna-v1",
     "recipes",
     "tools/alex-roster",
     "tools/alex-cli",

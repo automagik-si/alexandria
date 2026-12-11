@@ -1,0 +1,340 @@
+{
+  "schema_version": "alex-router-v1",
+  "battery_id": "crush-luna-v1",
+  "protocol_status": "frozen_pre_scoring",
+  "receipt_schema_version": "alex-router-receipt-v1",
+  "escalation_policy": {
+    "max_local_attempts": 2,
+    "max_heavy_attempts": 1,
+    "trigger": "0/3_disagreement_or_2x_verifier_fail",
+    "target_heavy_rate_pct": [10, 12],
+    "hard_tail_escalation_cap_pct": 15.0,
+    "oracle_cheating": false
+  },
+  "hardware_profiles": {
+    "b200_datacenter": {
+      "column": "primary_datacenter",
+      "gpu": "1x NVIDIA B200 SXM",
+      "hourly_rate_usd": 3.49,
+      "agg_tok_s": 10814.0,
+      "utilization": 0.85,
+      "batch_size": 32,
+      "energy_wh_per_1m_out": 23.8,
+      "pricing_basis": "direct_gpu_cost_pre_margin"
+    },
+    "b300_datacenter": {
+      "column": "primary_datacenter",
+      "gpu": "1x NVIDIA B300 SXM",
+      "hourly_rate_usd": 4.25,
+      "agg_tok_s": 13500.0,
+      "utilization": 0.85,
+      "batch_size": 32,
+      "energy_wh_per_1m_out": 21.5,
+      "pricing_basis": "direct_gpu_cost_pre_margin"
+    },
+    "pro6000_verda_spot": {
+      "column": "sovereign_private_edge",
+      "gpu": "1x NVIDIA RTX PRO 6000 Blackwell (Verda Spot)",
+      "hourly_rate_usd": 1.58,
+      "agg_tok_s": 2938.0,
+      "utilization": 0.85,
+      "batch_size": 16,
+      "mtp_spec_decode": false,
+      "pricing_basis": "direct_gpu_cost_pre_margin"
+    },
+    "pro6000_nebius_spot": {
+      "column": "sovereign_private_edge",
+      "gpu": "1x NVIDIA RTX PRO 6000 Blackwell (Nebius Spot)",
+      "hourly_rate_usd": 0.95,
+      "agg_tok_s": 2938.0,
+      "utilization": 0.85,
+      "batch_size": 16,
+      "mtp_spec_decode": false,
+      "pricing_basis": "direct_gpu_cost_pre_margin"
+    },
+    "pro6000_mtp_edge": {
+      "column": "sovereign_private_edge",
+      "gpu": "1x NVIDIA RTX PRO 6000 Blackwell (Native MTP/EAGLE-3 Spec Decode)",
+      "hourly_rate_usd": 1.58,
+      "agg_tok_s": 4100.0,
+      "single_stream_tok_s": 205.0,
+      "utilization": 0.85,
+      "batch_size": 16,
+      "mtp_spec_decode": true,
+      "pricing_basis": "direct_gpu_cost_pre_margin"
+    }
+  },
+  "arms": {
+    "R0": {
+      "schema_version": "alex-router-v1",
+      "arm_id": "R0",
+      "description": "Stock Qwen4-35B-A3B-NVFP4 k=8 baseline (no Eq. 4, no effort router, no spin-loop cut, no cascade)",
+      "primary_engine": {
+        "base_url": "http://127.0.0.1:8000/v1",
+        "model": "Qwen/Qwen4-35B-A3B-NVFP4",
+        "api_key_env": "ALEX_PRIMARY_API_KEY",
+        "k": 8,
+        "eq4_token_alpha": false,
+        "mtp_spec_decode": false,
+        "timeout_secs": 300
+      },
+      "heavy_engine": {
+        "base_url": "http://127.0.0.1:8001/v1",
+        "model": "disabled",
+        "api_key_env": "ALEX_HEAVY_API_KEY",
+        "timeout_secs": 300
+      },
+      "effort_router": {
+        "enabled": false,
+        "mode": "prompt_tail",
+        "tail_template": "\n<alex_effort>{effort}</alex_effort>",
+        "grammar_on_tool_turns": false,
+        "fixed_effort": "high",
+        "classifier_url": "",
+        "tiers": {
+          "off": { "max_tokens": 512 },
+          "low": { "max_tokens": 1536 },
+          "high": { "max_tokens": 3072 },
+          "xhigh": { "max_tokens": 6144 }
+        }
+      },
+      "spin_loop": {
+        "enabled": false,
+        "window_chars": 320,
+        "min_think_chars": 960,
+        "cosine_threshold": 0.94,
+        "consecutive_hits": 2,
+        "action": "cut_and_finalize"
+      },
+      "cascade": {
+        "enabled": false,
+        "max_local_attempts": 1,
+        "max_heavy_attempts": 0,
+        "math_maj_n": 1,
+        "code_verifier_cmd": "",
+        "hard_tail_escalation_cap_pct": 0.0
+      }
+    },
+    "R1": {
+      "schema_version": "alex-router-v1",
+      "arm_id": "R1",
+      "description": "Single locked SGLang engine Qwen4-35B-A3B-NVFP4 k=16 + Eq. 4 token_alpha",
+      "primary_engine": {
+        "base_url": "http://127.0.0.1:8000/v1",
+        "model": "Qwen/Qwen4-35B-A3B-NVFP4",
+        "api_key_env": "ALEX_PRIMARY_API_KEY",
+        "k": 16,
+        "eq4_token_alpha": true,
+        "mtp_spec_decode": false,
+        "timeout_secs": 300
+      },
+      "heavy_engine": {
+        "base_url": "http://127.0.0.1:8001/v1",
+        "model": "disabled",
+        "api_key_env": "ALEX_HEAVY_API_KEY",
+        "timeout_secs": 300
+      },
+      "effort_router": {
+        "enabled": false,
+        "mode": "prompt_tail",
+        "tail_template": "\n<alex_effort>{effort}</alex_effort>",
+        "grammar_on_tool_turns": false,
+        "fixed_effort": "high",
+        "classifier_url": "",
+        "tiers": {
+          "off": { "max_tokens": 512 },
+          "low": { "max_tokens": 1536 },
+          "high": { "max_tokens": 3072 },
+          "xhigh": { "max_tokens": 6144 }
+        }
+      },
+      "spin_loop": {
+        "enabled": false,
+        "window_chars": 320,
+        "min_think_chars": 960,
+        "cosine_threshold": 0.94,
+        "consecutive_hits": 2,
+        "action": "cut_and_finalize"
+      },
+      "cascade": {
+        "enabled": false,
+        "max_local_attempts": 1,
+        "max_heavy_attempts": 0,
+        "math_maj_n": 1,
+        "code_verifier_cmd": "",
+        "hard_tail_escalation_cap_pct": 0.0
+      }
+    },
+    "R2": {
+      "schema_version": "alex-router-v1",
+      "arm_id": "R2",
+      "description": "R1 + Prompt-Tail Effort Router (98%+ Radix KV reuse, grammar on tool turns) + StemKey Spin-Loop Detector",
+      "primary_engine": {
+        "base_url": "http://127.0.0.1:8000/v1",
+        "model": "Qwen/Qwen4-35B-A3B-NVFP4",
+        "api_key_env": "ALEX_PRIMARY_API_KEY",
+        "k": 16,
+        "eq4_token_alpha": true,
+        "mtp_spec_decode": true,
+        "timeout_secs": 300
+      },
+      "heavy_engine": {
+        "base_url": "http://127.0.0.1:8001/v1",
+        "model": "disabled",
+        "api_key_env": "ALEX_HEAVY_API_KEY",
+        "timeout_secs": 300
+      },
+      "effort_router": {
+        "enabled": true,
+        "mode": "prompt_tail",
+        "tail_template": "\n<alex_effort>{effort}</alex_effort>",
+        "grammar_on_tool_turns": true,
+        "fixed_effort": "",
+        "classifier_url": "http://127.0.0.1:8002/v1",
+        "tiers": {
+          "off": { "max_tokens": 512 },
+          "low": { "max_tokens": 1536 },
+          "high": { "max_tokens": 3072 },
+          "xhigh": { "max_tokens": 6144 }
+        }
+      },
+      "spin_loop": {
+        "enabled": true,
+        "window_chars": 320,
+        "min_think_chars": 960,
+        "cosine_threshold": 0.94,
+        "consecutive_hits": 2,
+        "action": "cut_and_finalize"
+      },
+      "cascade": {
+        "enabled": false,
+        "max_local_attempts": 1,
+        "max_heavy_attempts": 0,
+        "math_maj_n": 1,
+        "code_verifier_cmd": "",
+        "hard_tail_escalation_cap_pct": 0.0
+      }
+    },
+    "R3": {
+      "schema_version": "alex-router-v1",
+      "arm_id": "R3",
+      "description": "R2 + Deterministic Verifier Cascade + Shared-Radix maj@3 + ~10-12% Zero-Cheating Heavy Open-Weight Escalation",
+      "primary_engine": {
+        "base_url": "http://127.0.0.1:8000/v1",
+        "model": "Qwen/Qwen4-35B-A3B-NVFP4",
+        "api_key_env": "ALEX_PRIMARY_API_KEY",
+        "k": 16,
+        "eq4_token_alpha": true,
+        "mtp_spec_decode": true,
+        "timeout_secs": 300
+      },
+      "heavy_engine": {
+        "base_url": "http://127.0.0.1:8001/v1",
+        "model": "Qwen/Qwen4-235B-A22B-NVFP4",
+        "api_key_env": "ALEX_HEAVY_API_KEY",
+        "timeout_secs": 420
+      },
+      "effort_router": {
+        "enabled": true,
+        "mode": "prompt_tail",
+        "tail_template": "\n<alex_effort>{effort}</alex_effort>",
+        "grammar_on_tool_turns": true,
+        "fixed_effort": "",
+        "classifier_url": "http://127.0.0.1:8002/v1",
+        "tiers": {
+          "off": { "max_tokens": 512 },
+          "low": { "max_tokens": 1536 },
+          "high": { "max_tokens": 3072 },
+          "xhigh": { "max_tokens": 6144 }
+        }
+      },
+      "spin_loop": {
+        "enabled": true,
+        "window_chars": 320,
+        "min_think_chars": 960,
+        "cosine_threshold": 0.94,
+        "consecutive_hits": 2,
+        "action": "cut_and_finalize"
+      },
+      "cascade": {
+        "enabled": true,
+        "max_local_attempts": 2,
+        "max_heavy_attempts": 1,
+        "math_maj_n": 3,
+        "code_verifier_cmd": "python3 -m unittest",
+        "hard_tail_escalation_cap_pct": 15.0
+      }
+    },
+    "R4": {
+      "schema_version": "alex-router-v1",
+      "arm_id": "R4",
+      "description": "R3 + Wave 2 ALP-GSPO Difficulty-Weighted Conciseness RLVR + 0.65/0.35 Epistemic Abstention Soup",
+      "primary_engine": {
+        "base_url": "http://127.0.0.1:8000/v1",
+        "model": "alexandria/qwen4-35b-a3b-nvfp4-alp-gspo-abstention-soup-v1",
+        "api_key_env": "ALEX_PRIMARY_API_KEY",
+        "k": 16,
+        "eq4_token_alpha": true,
+        "mtp_spec_decode": true,
+        "timeout_secs": 300
+      },
+      "heavy_engine": {
+        "base_url": "http://127.0.0.1:8001/v1",
+        "model": "Qwen/Qwen4-235B-A22B-NVFP4",
+        "api_key_env": "ALEX_HEAVY_API_KEY",
+        "timeout_secs": 420
+      },
+      "effort_router": {
+        "enabled": true,
+        "mode": "prompt_tail",
+        "tail_template": "\n<alex_effort>{effort}</alex_effort>",
+        "grammar_on_tool_turns": true,
+        "fixed_effort": "",
+        "classifier_url": "http://127.0.0.1:8002/v1",
+        "tiers": {
+          "off": { "max_tokens": 512 },
+          "low": { "max_tokens": 1536 },
+          "high": { "max_tokens": 3072 },
+          "xhigh": { "max_tokens": 6144 }
+        }
+      },
+      "spin_loop": {
+        "enabled": true,
+        "window_chars": 320,
+        "min_think_chars": 960,
+        "cosine_threshold": 0.94,
+        "consecutive_hits": 2,
+        "action": "cut_and_finalize"
+      },
+      "cascade": {
+        "enabled": true,
+        "max_local_attempts": 2,
+        "max_heavy_attempts": 1,
+        "math_maj_n": 3,
+        "code_verifier_cmd": "python3 -m unittest",
+        "hard_tail_escalation_cap_pct": 15.0
+      }
+    },
+    "gpt_6_luna_xhigh": {
+      "schema_version": "external-comparator-v1",
+      "arm_id": "gpt_6_luna_xhigh",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "reasoning_effort": "xhigh",
+      "api_key_env": "OPENAI_API_KEY",
+      "reference_aa_score": 23.0,
+      "reference_cost_per_task_usd": 0.1,
+      "reference_wall_min": 5.1,
+      "footnote": "Primary comparator is GPT-6 Luna xhigh (23.00); Luna max = 28.00 reported strictly as a one-line footnote."
+    },
+    "claude_haiku_5_5_xhigh": {
+      "schema_version": "external-comparator-v1",
+      "arm_id": "claude_haiku_5_5_xhigh",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "reasoning_effort": "xhigh",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "footnote": "Secondary frontier fast-tier comparator."
+    }
+  }
+}
