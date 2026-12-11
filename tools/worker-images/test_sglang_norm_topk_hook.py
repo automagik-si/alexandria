@@ -80,10 +80,14 @@ class HookTests(unittest.TestCase):
             os.environ.pop(key, None)
 
         class TopK:
-            def __init__(self, routed, shared=0):
-                self.topk_config = SimpleNamespace(top_k=routed, num_shared_topk_slots=shared)
+            def __init__(self, routed, shared=0, *, appended_shared=0, shared_attr=None):
+                num_shared = shared if shared_attr is None else shared_attr
+                self.topk_config = SimpleNamespace(top_k=routed + max(0, shared))
+                if num_shared is not False:
+                    self.topk_config.num_shared_topk_slots = num_shared
+                total_shared = max(0, shared) + appended_shared
                 self.out = SimpleNamespace(
-                    topk_weights=Tensor([[0.25] * routed + [0.625] * shared, [0.5] * routed + [-0.5] * shared]),
+                    topk_weights=Tensor([[0.25] * routed + [0.625] * total_shared, [0.5] * routed + [-0.5] * total_shared]),
                 )
 
             def forward_cuda(self, hidden_states, router_logits, *, num_token_non_padded=None):
@@ -109,18 +113,19 @@ class HookTests(unittest.TestCase):
         modules_patch.start()
         self.addCleanup(modules_patch.stop)
 
-    def assert_scaled(self, routed, alphas, *, shared=0, method="forward_cuda"):
-        router = self.topk(routed, shared)
+    def assert_scaled(self, routed, alphas, *, shared=0, appended_shared=0, shared_attr=None, method="forward_cuda"):
+        router = self.topk(routed, shared, appended_shared=appended_shared, shared_attr=shared_attr)
         weights = router.out.topk_weights
+        total_shared = max(0, shared) + appended_shared
         out = getattr(router, method)(None, self.logits, num_token_non_padded=2)
         self.assertIs(out, router.out)
         self.assertIs(out.topk_weights, weights)
         self.assertEqual(router.forwarded_argument, 2)
-        self.assertEqual(weights.shape, (2, routed + shared))
+        self.assertEqual(weights.shape, (2, routed + total_shared))
         for row, baseline, alpha in zip(weights.rows, (0.25, 0.5), alphas, strict=True):
             for weight in row[:routed]:
                 self.assertAlmostEqual(weight, baseline * alpha, places=14)
-        self.assertEqual([row[routed:] for row in weights.rows], [[0.625] * shared, [-0.5] * shared])
+        self.assertEqual([row[routed:] for row in weights.rows], [[0.625] * total_shared, [-0.5] * total_shared])
 
     def test_token_alpha_reduction(self):
         os.environ["W1_NORM_MODE"] = "token_alpha"
@@ -131,6 +136,8 @@ class HookTests(unittest.TestCase):
         os.environ["W1_NORM_MODE"] = "token_alpha"
         self.assertTrue(install_w1_topk_hook())
         router = self.topk(8, shared=1)
+        self.assertEqual(router.topk_config.top_k, 9)
+        self.assertEqual(router.topk_config.num_shared_topk_slots, 1)
         weights = router.out.topk_weights
         before = [row.copy() for row in weights.rows]
         with patch.object(weights, "mul_columns", wraps=weights.mul_columns) as scale:
@@ -148,7 +155,23 @@ class HookTests(unittest.TestCase):
     def test_token_alpha_keeps_fused_shared_experts(self):
         os.environ["W1_NORM_MODE"] = "token_alpha"
         self.assertTrue(install_w1_topk_hook())
-        self.assert_scaled(16, (136 / 100, 16 / 8), shared=1)
+        router = self.topk(16, shared=1)
+        self.assertEqual(router.topk_config.top_k, 17)
+        self.assertEqual(router.topk_config.num_shared_topk_slots, 1)
+        out = router.forward_cuda(None, self.logits, num_token_non_padded=2)
+        weights = out.topk_weights
+        self.assertEqual(weights.shape, (2, 17))
+        for row, baseline, alpha in zip(weights.rows, (0.25, 0.5), (136 / 100, 16 / 8), strict=True):
+            for weight in row[:16]:
+                self.assertAlmostEqual(weight, baseline * alpha, places=14)
+        self.assertEqual([row[16:] for row in weights.rows], [[0.625], [-0.5]])
+
+    def test_token_alpha_keeps_appended_shared_and_guards_shared_slots(self):
+        os.environ["W1_NORM_MODE"] = "token_alpha"
+        self.assertTrue(install_w1_topk_hook())
+        self.assert_scaled(16, (136 / 100, 16 / 8), shared=0, appended_shared=1)
+        self.assert_scaled(16, (136 / 100, 16 / 8), shared=0, appended_shared=1, shared_attr=-2)
+        self.assert_scaled(16, (136 / 100, 16 / 8), shared=0, appended_shared=1, shared_attr=False)
 
     def test_global_alpha_keeps_fused_shared_experts(self):
         os.environ.update(W1_NORM_MODE="global_alpha", W1_GLOBAL_ALPHA="1.25")
@@ -257,6 +280,7 @@ class EntrypointTests(unittest.TestCase):
             self.assertEqual(path[2:], [self.base_pythonpath])
         else:
             self.assertEqual(path, [self.base_pythonpath])
+        return args
 
     def test_entrypoint_syntax(self):
         subprocess.run(["bash", "-n", self.entrypoint], check=True)
@@ -264,7 +288,8 @@ class EntrypointTests(unittest.TestCase):
     def test_all_qwen4_sglang_recipes_pass_top_k_and_hook(self):
         for recipe in self.RECIPES:
             with self.subTest(recipe=recipe):
-                self.assert_launch(self.launch(recipe), top_k=16, mode="token_alpha", hook_active=True)
+                args = self.assert_launch(self.launch(recipe), top_k=16, mode="token_alpha", hook_active=True)
+                self.assertFalse(any(arg.startswith("--speculative-") for arg in args), args)
 
     def test_opt_out_keeps_top_k_override_without_startup_hook(self):
         for mode in ("off", "standard"):
@@ -272,17 +297,85 @@ class EntrypointTests(unittest.TestCase):
                 proc = self.launch(self.RECIPES[0], QWEN4_EXPERT_TOP_K="8", W1_NORM_MODE=mode)
                 self.assert_launch(proc, top_k=8, mode=mode, hook_active=False)
 
+    def test_speculative_disabled_values_omit_flags(self):
+        for value in ("", "off", "OFF", "none", "NONE"):
+            with self.subTest(algorithm=value):
+                proc = self.launch(self.RECIPES[0], QWEN4_SPECULATIVE_ALGORITHM=value)
+                args = self.assert_launch(proc, top_k=16, mode="token_alpha", hook_active=True)
+                self.assertFalse(any(arg.startswith("--speculative-") for arg in args), args)
+
+    def test_speculative_nextn_defaults_and_draft_model_path(self):
+        proc = self.launch(self.RECIPES[0], QWEN4_SPECULATIVE_ALGORITHM="NEXTN")
+        args = self.assert_launch(proc, top_k=16, mode="token_alpha", hook_active=True)
+        self.assertEqual(
+            args[-8:],
+            [
+                "--speculative-algorithm",
+                "NEXTN",
+                "--speculative-num-steps",
+                "3",
+                "--speculative-eagle-topk",
+                "1",
+                "--speculative-num-draft-tokens",
+                "4",
+            ],
+        )
+        self.assertNotIn("--speculative-draft-model-path", args)
+
+        proc_custom = self.launch(
+            self.RECIPES[1],
+            QWEN4_SPECULATIVE_ALGORITHM="eagle3",
+            QWEN4_SPECULATIVE_NUM_STEPS="5",
+            QWEN4_SPECULATIVE_EAGLE_TOPK="2",
+            QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS="6",
+            QWEN4_SPECULATIVE_DRAFT_MODEL_PATH="/data/draft-model",
+        )
+        args_custom = self.assert_launch(proc_custom, top_k=16, mode="token_alpha", hook_active=True)
+        self.assertEqual(
+            args_custom[-10:],
+            [
+                "--speculative-algorithm",
+                "EAGLE3",
+                "--speculative-num-steps",
+                "5",
+                "--speculative-eagle-topk",
+                "2",
+                "--speculative-num-draft-tokens",
+                "6",
+                "--speculative-draft-model-path",
+                "/data/draft-model",
+            ],
+        )
+
     def test_invalid_settings_fail_before_cuda_check(self):
         invalid_settings = (
-            ("QWEN4_EXPERT_TOP_K", ""),
-            ("QWEN4_EXPERT_TOP_K", "0"),
-            ("QWEN4_EXPERT_TOP_K", "1.5"),
-            ("W1_NORM_MODE", ""),
-            ("W1_NORM_MODE", "typo"),
+            ("QWEN4_EXPERT_TOP_K", {"QWEN4_EXPERT_TOP_K": ""}),
+            ("QWEN4_EXPERT_TOP_K", {"QWEN4_EXPERT_TOP_K": "0"}),
+            ("QWEN4_EXPERT_TOP_K", {"QWEN4_EXPERT_TOP_K": "1.5"}),
+            ("W1_NORM_MODE", {"W1_NORM_MODE": ""}),
+            ("W1_NORM_MODE", {"W1_NORM_MODE": "typo"}),
+            ("QWEN4_SPECULATIVE_ALGORITHM", {"QWEN4_SPECULATIVE_ALGORITHM": "MTP"}),
+            ("QWEN4_SPECULATIVE_ALGORITHM", {"QWEN4_SPECULATIVE_ALGORITHM": "eagle2"}),
+            (
+                "QWEN4_SPECULATIVE_NUM_STEPS",
+                {"QWEN4_SPECULATIVE_ALGORITHM": "NEXTN", "QWEN4_SPECULATIVE_NUM_STEPS": "0"},
+            ),
+            (
+                "QWEN4_SPECULATIVE_NUM_STEPS",
+                {"QWEN4_SPECULATIVE_ALGORITHM": "NEXTN", "QWEN4_SPECULATIVE_NUM_STEPS": "1.5"},
+            ),
+            (
+                "QWEN4_SPECULATIVE_EAGLE_TOPK",
+                {"QWEN4_SPECULATIVE_ALGORITHM": "EAGLE3", "QWEN4_SPECULATIVE_EAGLE_TOPK": "-1"},
+            ),
+            (
+                "QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS",
+                {"QWEN4_SPECULATIVE_ALGORITHM": "EAGLE", "QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS": "abc"},
+            ),
         )
-        for name, value in invalid_settings:
-            with self.subTest(setting=name, value=value):
-                proc = self.launch(self.RECIPES[0], **{name: value})
+        for name, overrides in invalid_settings:
+            with self.subTest(setting=name, overrides=overrides):
+                proc = self.launch(self.RECIPES[0], **overrides)
                 self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
                 self.assertIn(name, proc.stderr)
                 self.assertNotIn("Running fail-fast", proc.stdout)

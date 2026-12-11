@@ -54,9 +54,22 @@ setup_w1_norm_hook() {
 
 launch_qwen4_sglang() {
   setup_w1_norm_hook
+  local spec_args=()
+  if [[ -n "$QWEN4_SPECULATIVE_ALGORITHM" ]]; then
+    spec_args=(
+      --speculative-algorithm "$QWEN4_SPECULATIVE_ALGORITHM"
+      --speculative-num-steps "$QWEN4_SPECULATIVE_NUM_STEPS"
+      --speculative-eagle-topk "$QWEN4_SPECULATIVE_EAGLE_TOPK"
+      --speculative-num-draft-tokens "$QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS"
+    )
+    if [[ -n "$QWEN4_SPECULATIVE_DRAFT_MODEL_PATH" ]]; then
+      spec_args+=(--speculative-draft-model-path "$QWEN4_SPECULATIVE_DRAFT_MODEL_PATH")
+    fi
+  fi
   exec python3 -m sglang.launch_server \
     --json-model-override-args '{"text_config":{"num_experts_per_tok":'"$QWEN4_EXPERT_TOP_K"'}}' \
-    "$@"
+    "$@" \
+    "${spec_args[@]}"
 }
 
 # Validate Qwen4 SGLang settings before probing CUDA or downloading weights.
@@ -74,6 +87,29 @@ case "$RECIPE_ID" in
       token_alpha|global_alpha|off|standard) ;;
       *)
         log "ERROR: W1_NORM_MODE must be token_alpha, global_alpha, off, or standard." >&2
+        exit 2
+        ;;
+    esac
+    QWEN4_SPECULATIVE_ALGORITHM="${QWEN4_SPECULATIVE_ALGORITHM:-}"
+    QWEN4_SPECULATIVE_DRAFT_MODEL_PATH="${QWEN4_SPECULATIVE_DRAFT_MODEL_PATH:-}"
+    case "${QWEN4_SPECULATIVE_ALGORITHM^^}" in
+      ""|OFF|NONE)
+        QWEN4_SPECULATIVE_ALGORITHM=""
+        ;;
+      NEXTN|EAGLE3|EAGLE)
+        QWEN4_SPECULATIVE_ALGORITHM="${QWEN4_SPECULATIVE_ALGORITHM^^}"
+        QWEN4_SPECULATIVE_NUM_STEPS="${QWEN4_SPECULATIVE_NUM_STEPS:-3}"
+        QWEN4_SPECULATIVE_EAGLE_TOPK="${QWEN4_SPECULATIVE_EAGLE_TOPK:-1}"
+        QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS="${QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS:-4}"
+        for spec_var in QWEN4_SPECULATIVE_NUM_STEPS QWEN4_SPECULATIVE_EAGLE_TOPK QWEN4_SPECULATIVE_NUM_DRAFT_TOKENS; do
+          if [[ ! "${!spec_var}" =~ ^[1-9][0-9]*$ ]]; then
+            log "ERROR: ${spec_var} must be a positive integer." >&2
+            exit 2
+          fi
+        done
+        ;;
+      *)
+        log "ERROR: QWEN4_SPECULATIVE_ALGORITHM must be empty, off, none, NEXTN, EAGLE3, or EAGLE." >&2
         exit 2
         ;;
     esac
