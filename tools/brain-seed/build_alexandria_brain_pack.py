@@ -97,9 +97,11 @@ def _build_recipe_docs(repo_root: Path) -> list[dict[str, Any]]:
             pts = ", ".join(f"c={k}: {v} tok/s" for k, v in sorted(decode_pts.items(), key=lambda kv: int(kv[0])))
             lines.append(f"- **Measured Decode Curve:** {pts}")
         if watts:
+            idle_w = f"{watts['idle']}W" if watts.get("idle") is not None else "unmeasured"
+            solo_w = f"{watts['solo']}W" if watts.get("solo") is not None else "—"
+            sat_w = f"{watts['saturated']}W" if watts.get("saturated") is not None else "—"
             lines.append(
-                f"- **Measured Wall Power:** idle={watts.get('idle', '—')}W, "
-                f"solo={watts.get('solo', '—')}W, saturated={watts.get('saturated', '—')}W"
+                f"- **Measured Wall Power:** idle={idle_w}, solo={solo_w}, saturated={sat_w}"
             )
         if vm:
             lines.append("")

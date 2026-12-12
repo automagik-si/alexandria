@@ -14,20 +14,21 @@ interface RecipesCatalogResp {
   recipes?: RecipeInfo[];
 }
 
-function fmtMoney(v: number): string {
-  if (!Number.isFinite(v)) return "—";
+function fmtMoney(v: number | null): string {
+  if (v === null || !Number.isFinite(v)) return "—";
   if (v < 10) return `$${v.toFixed(2)}`;
   return `$${Math.round(v).toLocaleString()}`;
 }
 
-function fmtPer1M(v: number): string {
-  if (!Number.isFinite(v) || v <= 0) return "—";
+function fmtPer1M(v: number | null): string {
+  if (v === null || !Number.isFinite(v) || v <= 0) return "—";
   if (v < 1) return `$${v.toFixed(2)}`;
   if (v < 10) return `$${v.toFixed(2)}`;
   return `$${v.toFixed(1)}`;
 }
 
-function fmtPayback(m: number | null): string {
+function fmtPayback(m: number | null, idleUnmeasured = false): string {
+  if (idleUnmeasured) return "unmeasured";
   if (m === null || !Number.isFinite(m) || m <= 0) return "Never";
   if (m > 36) return ">36 mo";
   if (m < 10) return `${m.toFixed(1)} mo`;
@@ -290,13 +291,13 @@ export function GPUEconomics() {
           <div className={`econ-stat-box ${summary.verdict === "buy" ? "is-winner" : ""}`}>
             <span className="muted">Best Buy GPU (24-mo TCO)</span>
             <strong className="econ-big-num">
-              {bestBuy ? fmtMoney(bestBuy.monthly_buy_usd) : "—"}
-              {bestBuy && <small>/mo</small>}
+              {bestBuy && bestBuy.monthly_buy_usd !== null ? fmtMoney(bestBuy.monthly_buy_usd) : "—"}
+              {bestBuy && bestBuy.monthly_buy_usd !== null && <small>/mo</small>}
             </strong>
             <span className="muted" style={{ fontSize: 12 }}>
-              {bestBuy
+              {bestBuy && bestBuy.monthly_buy_usd !== null
                 ? `${bestBuy.rigs_needed}× ${bestBuy.gpu.name} · payback ${fmtPayback(bestBuy.cash_payback_months)}`
-                : "No GPU fits context / vision"}
+                : "No GPU with measured buy/idle power fits"}
             </span>
           </div>
         </div>
@@ -505,13 +506,15 @@ export function GPUEconomics() {
               <div className="kv-item">
                 <span className="muted">Monthly Power (incl. host &amp; 1.1× PSU)</span>
                 <strong className="mono">
-                  {best.monthly_kwh.toFixed(0)} kWh ({fmtMoney(best.monthly_power_usd)}/mo · {formatWh(best.wh_per_1m_out)}/1M out)
+                  {best.monthly_kwh !== null && best.monthly_power_usd !== null && best.wh_per_1m_out !== null
+                    ? `${best.monthly_kwh.toFixed(0)} kWh (${fmtMoney(best.monthly_power_usd)}/mo · ${formatWh(best.wh_per_1m_out)}/1M out)`
+                    : "unmeasured (idle GPU power not sampled)"}
                 </strong>
               </div>
               <div className="kv-item">
                 <span className="muted">24-mo Horizon / 30% Residual</span>
                 <strong className="mono">
-                  CAPEX {fmtMoney(best.capex_usd)} · Cash Payback (no resale) {fmtPayback(best.cash_payback_months)}
+                  CAPEX {fmtMoney(best.capex_usd)} · Cash Payback (no resale) {fmtPayback(best.cash_payback_months, best.monthly_buy_usd === null)}
                 </strong>
               </div>
               <div className="kv-item">
@@ -605,7 +608,7 @@ export function GPUEconomics() {
                     <td className="mono">
                       <strong>{fmtMoney(r.monthly_buy_usd)}</strong>
                       <div className="muted" style={{ fontSize: 11.5 }}>
-                        ⚡ {fmtMoney(r.monthly_power_usd)}/mo
+                        {r.monthly_power_usd !== null ? `⚡ ${fmtMoney(r.monthly_power_usd)}/mo` : "⚡ unmeasured"}
                       </div>
                     </td>
                     <td className="mono">
@@ -614,15 +617,15 @@ export function GPUEconomics() {
                           r.verdict === "buy" ? "good" : r.verdict === "rent" ? "accent" : ""
                         }`}
                       >
-                        {fmtPayback(r.cash_payback_months)}
+                        {fmtPayback(r.cash_payback_months, r.monthly_buy_usd === null)}
                       </span>
                     </td>
                     <td className="mono">
                       <div>
-                        <strong>{fmtPer1M(Math.min(r.rent_usd_per_1m_out, r.buy_usd_per_1m_out))}</strong>
+                        <strong>{fmtPer1M(Math.min(r.rent_usd_per_1m_out, r.buy_usd_per_1m_out ?? Infinity))}</strong>
                       </div>
                       <div className="muted" style={{ fontSize: 11.5 }}>
-                        {formatWh(r.wh_per_1m_out)}/1M
+                        {r.wh_per_1m_out !== null ? `${formatWh(r.wh_per_1m_out)}/1M` : "—"}
                       </div>
                     </td>
                     <td className="mono">

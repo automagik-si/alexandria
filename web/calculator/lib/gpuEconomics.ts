@@ -70,7 +70,7 @@ export interface GPUEconomicsEntry {
     measured_at_context_tokens?: number;
     power_scope?: "wall" | "gpu";
     wall_watts: {
-      idle: number;
+      idle: number | null;
       solo: number;
       saturated: number;
     };
@@ -143,16 +143,16 @@ export interface EvaluatedGPUEntry {
   worst_case_wait_s: number;
   // Monthly USD (like-for-like duty cycle)
   monthly_rent_usd: number;
-  monthly_buy_usd: number;
-  monthly_power_usd: number;
-  monthly_kwh: number;
+  monthly_buy_usd: number | null;
+  monthly_power_usd: number | null;
+  monthly_kwh: number | null;
   capex_usd: number;
-  cash_payback_months: number | null; // null if never pays back (power >= savings)
+  cash_payback_months: number | null; // null if never pays back (power >= savings) or idle power unmeasured
   week_trial_rent_usd: number;
   // Workload-attributed $/1M output tokens & Wh/1M output tokens
   rent_usd_per_1m_out: number;
-  buy_usd_per_1m_out: number;
-  wh_per_1m_out: number;
+  buy_usd_per_1m_out: number | null;
+  wh_per_1m_out: number | null;
   // Decode-only ceilings (transparent reference in details, never headline)
   ceiling_rent_usd_per_1m_solo: number;
   ceiling_rent_usd_per_1m_sat: number;
@@ -466,9 +466,9 @@ function computeForDuty(
   alwaysOn: boolean
 ): {
   rentUSD: number;
-  buyUSD: number;
-  powerUSD: number;
-  kwh: number;
+  buyUSD: number | null;
+  powerUSD: number | null;
+  kwh: number | null;
   capexUSD: number;
   paybackMonths: number | null;
   weekTrialUSD: number;
@@ -481,25 +481,36 @@ function computeForDuty(
   const rentUSD = rigsNeeded * (rentH * gpu.rent_usd_per_hr + defs.rent_storage_usd_month);
   const weekTrialUSD = rigsNeeded * ((rentH / 4.35) * gpu.rent_usd_per_hr + defs.rent_storage_usd_month / 4.35);
 
-  const isGPUOnly = entry.measured.power_scope === "gpu";
-  const wIdle = entry.measured.wall_watts.idle + (isGPUOnly ? HOST_IDLE_WATTS_WHEN_GPU_ONLY : 0);
-  const wSat = entry.measured.wall_watts.saturated + (isGPUOnly ? HOST_LOAD_WATTS_WHEN_GPU_ONLY : 0);
-
-  const onH = alwaysOn ? 730 : Math.max(activeHoursMonth, busyHoursMonth / rigsNeeded);
-  const idleH = Math.max(0, rigsNeeded * onH - busyHoursMonth);
-  const kwh = ((busyHoursMonth * wSat + idleH * wIdle) / 1000) * defs.power_overhead;
-  const powerUSD = kwh * kwhRate;
-
   const capexUSD = rigsNeeded * (gpu.config_price_usd + (opts.need_host_rig ? gpu.host_rig_price_usd : 0));
-  const buyUSD = (capexUSD * (1 - defs.residual_pct)) / defs.horizon_months + powerUSD;
+  const rawIdle = entry.measured.wall_watts.idle;
+  const hasMeasuredIdle = typeof rawIdle === "number" && Number.isFinite(rawIdle);
 
-  const monthlyNetSavings = replaceableAPI - powerUSD;
-  const paybackMonths = monthlyNetSavings > 0 ? capexUSD / monthlyNetSavings : null;
+  let kwh: number | null = null;
+  let powerUSD: number | null = null;
+  let buyUSD: number | null = null;
+  let paybackMonths: number | null = null;
+
+  if (hasMeasuredIdle) {
+    const isGPUOnly = entry.measured.power_scope === "gpu";
+    const wIdle = rawIdle + (isGPUOnly ? HOST_IDLE_WATTS_WHEN_GPU_ONLY : 0);
+    const wSat = entry.measured.wall_watts.saturated + (isGPUOnly ? HOST_LOAD_WATTS_WHEN_GPU_ONLY : 0);
+
+    const onH = alwaysOn ? 730 : Math.max(activeHoursMonth, busyHoursMonth / rigsNeeded);
+    const idleH = Math.max(0, rigsNeeded * onH - busyHoursMonth);
+    kwh = ((busyHoursMonth * wSat + idleH * wIdle) / 1000) * defs.power_overhead;
+    powerUSD = kwh * kwhRate;
+
+    buyUSD = (capexUSD * (1 - defs.residual_pct)) / defs.horizon_months + powerUSD;
+
+    const monthlyNetSavings = replaceableAPI - powerUSD;
+    paybackMonths = monthlyNetSavings > 0 ? capexUSD / monthlyNetSavings : null;
+  }
 
   let verdict: VerdictKind = "keep_api";
   if (!fits || replaceableAPI <= 0) {
     verdict = "keep_api";
   } else if (
+    buyUSD !== null &&
     buyUSD <= 0.8 * replaceableAPI &&
     replaceableAPI - buyUSD >= MIN_MONTHLY_SAVINGS_USD &&
     paybackMonths !== null &&
@@ -574,7 +585,7 @@ export function evaluateGPUEconomics(
   const outMillions = outTok / 1e6;
 
   const rows: EvaluatedGPUEntry[] = [];
-  const altFitting: Array<{ rentUSD: number; buyUSD: number; paybackMonths: number | null; rigsNeeded: number }> = [];
+  const altFitting: Array<{ rentUSD: number; buyUSD: number | null; paybackMonths: number | null; rigsNeeded: number }> = [];
 
   for (const entry of catalog.entries || []) {
     const gpu = catalog.gpus?.[entry.gpu];
@@ -661,8 +672,8 @@ export function evaluateGPUEconomics(
       cash_payback_months: cur.paybackMonths,
       week_trial_rent_usd: cur.weekTrialUSD,
       rent_usd_per_1m_out: outMillions > 0 ? cur.rentUSD / outMillions : 0,
-      buy_usd_per_1m_out: outMillions > 0 ? cur.buyUSD / outMillions : 0,
-      wh_per_1m_out: outMillions > 0 ? (cur.kwh * 1000) / outMillions : 0,
+      buy_usd_per_1m_out: cur.buyUSD !== null ? (outMillions > 0 ? cur.buyUSD / outMillions : 0) : null,
+      wh_per_1m_out: cur.kwh !== null ? (outMillions > 0 ? (cur.kwh * 1000) / outMillions : 0) : null,
       ceiling_rent_usd_per_1m_solo: ceilingRentSolo,
       ceiling_rent_usd_per_1m_sat: ceilingRentSat,
       ceiling_wh_per_1m_sat: ceilingWhSat,
@@ -673,15 +684,24 @@ export function evaluateGPUEconomics(
     });
   }
 
-  // Sort: fitting GPUs first by best monthly cost min(rent, buy), then non-fitting by rent cost
+  // Sort: fitting GPUs first by best monthly cost min(rent, buy ?? Infinity), then non-fitting by rent cost
   rows.sort((a, b) => {
     if (a.fits !== b.fits) return a.fits ? -1 : 1;
-    return Math.min(a.monthly_rent_usd, a.monthly_buy_usd) - Math.min(b.monthly_rent_usd, b.monthly_buy_usd);
+    return (
+      Math.min(a.monthly_rent_usd, a.monthly_buy_usd ?? Infinity) -
+      Math.min(b.monthly_rent_usd, b.monthly_buy_usd ?? Infinity)
+    );
   });
 
   const fitting = rows.filter((r) => r.fits);
   const bestRent = fitting.length > 0 ? [...fitting].sort((a, b) => a.monthly_rent_usd - b.monthly_rent_usd)[0] : null;
-  const bestBuy = fitting.length > 0 ? [...fitting].sort((a, b) => a.monthly_buy_usd - b.monthly_buy_usd)[0] : null;
+  const fittingWithBuy = fitting.filter(
+    (r): r is EvaluatedGPUEntry & { monthly_buy_usd: number } => r.monthly_buy_usd !== null
+  );
+  const bestBuy =
+    fittingWithBuy.length > 0
+      ? [...fittingWithBuy].sort((a, b) => a.monthly_buy_usd - b.monthly_buy_usd)[0]
+      : null;
   const bestOverall = fitting.length > 0 ? fitting[0] : null;
 
   const verdict = pickSummaryVerdict(
@@ -693,7 +713,14 @@ export function evaluateGPUEconomics(
   );
 
   const altBestRent = altFitting.length > 0 ? [...altFitting].sort((a, b) => a.rentUSD - b.rentUSD)[0] : null;
-  const altBestBuy = altFitting.length > 0 ? [...altFitting].sort((a, b) => a.buyUSD - b.buyUSD)[0] : null;
+  const altFittingWithBuy = altFitting.filter(
+    (r): r is { rentUSD: number; buyUSD: number; paybackMonths: number | null; rigsNeeded: number } =>
+      r.buyUSD !== null
+  );
+  const altBestBuy =
+    altFittingWithBuy.length > 0
+      ? [...altFittingWithBuy].sort((a, b) => a.buyUSD - b.buyUSD)[0]
+      : null;
   const altVerdict = pickSummaryVerdict(altBestBuy, altBestRent, replaceableAPI);
 
   const chosen = verdict === "buy" ? bestBuy : verdict === "rent" ? bestRent : bestOverall;

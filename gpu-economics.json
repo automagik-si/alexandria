@@ -724,11 +724,11 @@
         "measured_at_context_tokens": 57037,
         "power_scope": "gpu",
         "wall_watts": {
-          "idle": 0.0,
+          "idle": null,
           "solo": 307.1,
           "saturated": 307.1
         },
-        "power_note": "Mean GPU power across full 477-sample (150 ms) attestation sweep was 307.1 W (peak 473.8 W); idle power was not separately sampled (recorded as 0.0)."
+        "power_note": "Mean GPU power across full 477-sample (150 ms) attestation sweep was 307.1 W (peak 473.8 W); (recorded as null; idle GPU power not separately sampled)."
       },
       "bench": null
     },
@@ -757,11 +757,11 @@
         "measured_at_context_tokens": 57037,
         "power_scope": "gpu",
         "wall_watts": {
-          "idle": 0.0,
+          "idle": null,
           "solo": 307.2,
           "saturated": 307.2
         },
-        "power_note": "Mean GPU power across full 483-sample (150 ms) attestation sweep was 307.2 W (peak 471.6 W); idle power was not separately sampled (recorded as 0.0)."
+        "power_note": "Mean GPU power across full 483-sample (150 ms) attestation sweep was 307.2 W (peak 471.6 W); (recorded as null; idle GPU power not separately sampled)."
       },
       "bench": null
     }

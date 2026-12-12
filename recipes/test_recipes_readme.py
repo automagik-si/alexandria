@@ -51,10 +51,31 @@ class RecipesDirectoryTests(unittest.TestCase):
         for entry in econ_doc["entries"]:
             measured = entry["measured"]
             self.assertGreater(measured.get("prefill_tps", 0), 0, entry["recipe_id"])
-            for k in ("idle", "solo", "saturated"):
-                self.assertGreaterEqual(measured["wall_watts"].get(k, -1), 0, f"{entry['recipe_id']}.{k}")
+            watts = measured["wall_watts"]
+            self.assertIn("idle", watts, f"{entry['recipe_id']}.idle")
+            if watts["idle"] is not None:
+                self.assertGreater(watts["idle"], 0, f"{entry['recipe_id']}.idle must be null or > 0 (never 0.0)")
+            for k in ("solo", "saturated"):
+                self.assertGreater(watts.get(k, -1), 0, f"{entry['recipe_id']}.{k}")
         for slug, info in econ_doc["gpus"].items():
             self.assertIn("rig_class", info, f"Missing rig_class on {slug}")
+
+    def test_pro6000_vllm_fp8_mtp3_honesty_for_null_idle_and_262k_admission(self) -> None:
+        econ_doc = json.loads((REPO_ROOT / "gpu-economics.json").read_text(encoding="utf-8"))
+        recipes_doc = json.loads((REPO_ROOT / "recipes.json").read_text(encoding="utf-8"))
+        econ_by_id = {e["recipe_id"]: e for e in econ_doc["entries"]}
+        recipes_by_id = {r["id"]: r for r in recipes_doc["recipes"]}
+
+        for rid in (
+            "swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+            "qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+        ):
+            self.assertIsNone(econ_by_id[rid]["measured"]["wall_watts"]["idle"], rid)
+            adm = recipes_by_id[rid]["verified_metrics"]["full_context_admission"]
+            self.assertEqual(adm["startup_kv_cache_size_tokens"], 1665501, rid)
+            self.assertEqual(adm["startup_num_gpu_blocks"], 1690, rid)
+            self.assertEqual(adm["live_prompt_sweep_tokens"], 57037, rid)
+            self.assertEqual(adm["single_request_262k_admission_probe"], "unmeasured / pending", rid)
 
 
 if __name__ == "__main__":

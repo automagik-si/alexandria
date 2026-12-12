@@ -25,7 +25,8 @@ Official sibling quantization repos published upstream (not separately attested 
 - **Compliance ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)):**
   - Pure BF16 KV cache (`--kv-cache-dtype auto --dtype bfloat16`)
   - Native `128×128` block-FP8 routed MoE experts + exact BF16 attention weights
-  - Full `262,144` context admitted with **`11,832 MiB` VRAM headroom** (`78×` above the `150 MiB` floor; `1,665,501` KV cache tokens / `6.35` max concurrency at full 262K)
+  - Startup `vllm:cache_config_info` in both verbatim receipts proves **`1,665,501` KV cache tokens** (`kv_cache_max_concurrency=6.353×` at `262,144`, `num_gpu_blocks=1690`, `cache_dtype=auto`) allocated inside **`86,055 MiB` VRAM** with **`11,832 MiB` headroom** (`78×` above the `150 MiB` floor)
+  - Live long-context prompt sweep measured **`57,037` prompt tokens**; a dedicated single-request `262,144`-token full-context admission probe (per [`CONTRIBUTING.md`](../../CONTRIBUTING.md)) is honestly marked **`unmeasured / pending`** (never fabricated)
   - Tool calling (`--enable-auto-tool-choice --tool-call-parser qwen4`) verified `PASS`
   - Prometheus `/metrics` verified live (`76.6 KB` payload including `vllm:spec_decode_*` and `vllm:prefix_cache_*`)
 
@@ -89,7 +90,7 @@ All measured values below come verbatim from [`attest_swift_fp8_mtp3.json`](./at
 | **`c=1` `high` Decode (3-rep coding mean)** | **`208.08 tok/s`** | E2E `207.42 tok/s`, peak `212.87 tok/s`, TTFT `35.9 ms` |
 | **`c=1` Uncapped Math (`high` vs `xhigh`, `seed=42`)** | **`265.3` / `263.7 tok/s`** | `high`: `1,600` tok (`6.03 s`) vs `xhigh`: `1,307` tok (`4.96 s`); bit-identical across both override paths |
 | **`c=4` Aggregate Throughput** | **`515.48 tok/s`** | `128.87 tok/s` per stream; `4,096` tokens in `7.946 s` (`0.596 J/tok`) |
-| **Long-Context Prefill (`57,037` prompt tok)** | **`26,211.9 tok/s`** | `2,176.0 ms` (`2.18 s`) TTFT, `advertised_max_model_len = 262,144` |
+| **Long-Context Prefill (`57,037` prompt tok)** | **`26,211.9 tok/s`** | `2,176.0 ms` (`2.18 s`) TTFT; startup `vllm:cache_config_info` proves `1,665,501` KV tok (`6.353×` @ `262,144`, `num_gpu_blocks=1690`, `cache_dtype=auto`); dedicated single-request `262,144`-token admission probe is **`unmeasured / pending`** |
 | **Lossless `MTP=3` Speculative Acceptance** | **`2.29 tok/step`** | `9,260` accepted / `7,177` drafts (`pos0=63.6%`, `pos1=39.6%`, `pos2=25.8%`) |
 | **Peak VRAM / Min Headroom** | **`86,055 MiB` / `11,832 MiB`** | `150 ms` `nvidia-smi` telemetry (`477` samples, `97,887 MiB` total, `>= 150 MiB` floor `PASS`) |
 | **Mean / Peak GPU Power & SM Clock** | **`307.1 W` / `473.8 W`** | Mean SM clock `2,413.0 MHz` |
@@ -147,10 +148,10 @@ docker run -d --name vllm-vanilla-qwen4 \
 
 | Metric | Swift (`attest_swift_fp8_mtp3.json`) | Vanilla (`attest_vanilla_fp8_mtp3.json`) | Parity Notes |
 |---|---:|---:|---|
-| **KV Cache Pool / Max Concurrency (`262k`)** | `1,665,501` tok (`6.35×`) | `1,665,501` tok (`6.35×`) | Bit-identical (`1,690` GPU blocks) |
-| **Peak VRAM / Min Headroom** | `86,055 MiB` / `11,832 MiB` | `86,055 MiB` / `11,832 MiB` | Bit-identical (`>= 150 MiB` floor `PASS`) |
-| **Mean / Peak GPU Power & SM Clock** | `307.1 W` / `473.8 W` (`2,413.0 MHz`) | `307.2 W` / `471.6 W` (`2,413.2 MHz`) | `150 ms` `nvidia-smi` (`477` vs `483` samples) |
-| **Long-Context Prefill (`57,037` prompt tok)** | `26,211.9 tok/s` (`2,176.0 ms` TTFT) | `26,177.0 tok/s` (`2,178.9 ms` TTFT) | `advertised_max_model_len = 262,144` |
+| **KV Cache Pool / Max Concurrency (`262k`)** | `1,665,501` tok (`6.353×`) | `1,665,501` tok (`6.353×`) | Bit-identical startup `vllm:cache_config_info` (`num_gpu_blocks=1690`, `cache_dtype=auto`) |
+| **Peak VRAM / Min Headroom** | `86,055 MiB` / `11,832 MiB` | `86,055 MiB` / `11,832 MiB` | Bit-identical (`>= 150 MiB` floor `PASS` during `57,037`-tok sweep) |
+| **Mean / Peak GPU Power & SM Clock** | `307.1 W` / `473.8 W` (`2,413.0 MHz`) | `307.2 W` / `471.6 W` (`2,413.2 MHz`) | `150 ms` `nvidia-smi` (`477` vs `483` samples); idle GPU power not separately sampled (`null`) |
+| **Long-Context Prefill (`57,037` prompt tok)** | `26,211.9 tok/s` (`2,176.0 ms` TTFT) | `26,177.0 tok/s` (`2,178.9 ms` TTFT) | Live sweep `57,037` tok; dedicated single-request `262,144`-token admission probe (`CONTRIBUTING.md`) is **`unmeasured / pending`** on both |
 | **`c=1` `xhigh` Decode (3-rep mean / median)** | `195.40` / `198.96 tok/s` (`35.4 ms` TTFT) | `199.58` / `198.18 tok/s` (`38.4 ms` TTFT) | `1.572` vs `1.539 J/tok` |
 | **`c=1` `high` Decode (3-rep mean / median)** | `208.08` / `206.50 tok/s` (`35.9 ms` TTFT) | `199.60` / `196.20 tok/s` (`32.4 ms` TTFT) | Per-request override verified `PASS` on both |
 | **`c=4` Aggregate Throughput (`4,096` tok)** | `515.48 tok/s` (`128.87`/stream, `7.946 s`) | `505.08 tok/s` (`126.27`/stream, `8.110 s`) | `0.596` vs `0.608 J/tok` |
