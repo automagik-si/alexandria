@@ -74,8 +74,10 @@ def _build_recipe_docs(repo_root: Path) -> list[dict[str, Any]]:
         decode_pts = (econ_row.get("measured") or {}).get("decode_tps") or {}
         watts = (econ_row.get("measured") or {}).get("wall_watts") or {}
 
+        is_provisional = r.get("verified") is False or str(r.get("status") or "").startswith("provisional")
+        heading_prefix = "Provisional Local Inference Recipe" if is_provisional else "Verified Local Inference Recipe"
         lines = [
-            f"# Verified Local Inference Recipe: {rid}",
+            f"# {heading_prefix}: {rid}",
             "",
             f"- **Recipe ID:** `{rid}`",
             f"- **GPU:** {hw.get('gpus') or gpu_info.get('name') or slug}",

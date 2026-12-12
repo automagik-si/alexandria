@@ -1,6 +1,6 @@
-# `ukisai/Swift-Qwen4-35B-A3B` — Attested Serving Recipe on 1× RTX PRO 6000 96GB (`SM120`)
+# `ukisai/Swift-Qwen4-35B-A3B` — Provisional Serving Profile on 1× RTX PRO 6000 96GB (`SM120`)
 
-- **Recipe ID:** `swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3`
+- **Recipe ID:** `swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3` (**Provisional (`provisional-57k-probe`, `verified: false`)** — pending dedicated single-request `262,144`-token full-context admission receipt per [`CONTRIBUTING.md`](../../CONTRIBUTING.md))
 - **Public Roster Tier:** `alex-swift` (in [`alex-catalog.json`](../../alex-catalog.json))
 - **Base Lineage:** Post-trained fast-thinking derivative of [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (`Apache-2.0`)
 - **Attested Receipt:** [`attest_swift_fp8_mtp3.json`](./attest_swift_fp8_mtp3.json) (`sha256: 6666f58e001c3b8f0c6bf5896b050fc658d0def0ff8725189a3b4b293b9cc832`)
@@ -115,7 +115,7 @@ All measured values below come verbatim from [`attest_swift_fp8_mtp3.json`](./at
 
 For a strict apples-to-apples hardware and benchmark A/B comparison (`high` and `xhigh`), we ran the exact same container (`vllm/vllm-openai:qwen4`, `VLLM_USE_RUST_FRONTEND=1`), Pure BF16 KV (`262,144` ctx), lossless `MTP=3`, `qwen4` parsers, sampling parameters, and 1× NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB host, swapping **only** the checkpoint to vanilla `Qwen/Qwen4-35B-A3B-FP8`:
 
-- **Recipe ID:** `qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3`
+- **Recipe ID:** `qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3` (**Provisional (`provisional-57k-probe`, `verified: false`)** — excluded from verified recipe rankings pending single-request `262,144`-token admission receipt per [`CONTRIBUTING.md`](../../CONTRIBUTING.md))
 - **Pinned Vanilla Checkpoint (audited live 2026-12-12):** [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) @ `96ea0a8503cae69ab63ba4710bce595e50d2998e` (`Apache-2.0`, `gated=false`)
 - **Attested Vanilla Receipt:** [`attest_vanilla_fp8_mtp3.json`](./attest_vanilla_fp8_mtp3.json) (`sha256: 5b7f9f7c2dc5aec5fe948ee0553a0d02a9e30ffd14e1cf79b7f076007d425ed8`)
 

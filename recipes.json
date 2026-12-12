@@ -1383,8 +1383,9 @@
     },
     {
       "id": "swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
-      "badge": "vLLM SM120 · Swift-Qwen4 FP8 · Pure BF16 KV · 262K · MTP=3 (2.29 tok/step)",
-      "status": "attested-fast-thinking-262k",
+      "verified": false,
+      "badge": "Provisional (57K Probe · Pending 262K Admission) · vLLM SM120 · Swift-Qwen4 FP8 · Pure BF16 KV · MTP=3 (2.29 tok/step)",
+      "status": "provisional-57k-probe",
       "model": "ukisai/Swift-Qwen4-35B-A3B",
       "weights_repo": "ukisai/Swift-Qwen4-35B-A3B-FP8",
       "weights_revision": "c9ab7645f3b6189146df38466aa398f662292976",
@@ -1524,8 +1525,9 @@
     },
     {
       "id": "qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
-      "badge": "vLLM SM120 · Qwen4-FP8 · Pure BF16 KV · 262K · MTP=3 (2.26 tok/step) · Matched A/B Baseline",
-      "status": "attested-matched-ab-baseline-262k",
+      "verified": false,
+      "badge": "Provisional (57K Probe · Pending 262K Admission) · vLLM SM120 · Qwen4-FP8 · Pure BF16 KV · MTP=3 (2.26 tok/step) · Matched A/B Baseline",
+      "status": "provisional-57k-probe",
       "model": "Qwen/Qwen4-35B-A3B",
       "weights_repo": "Qwen/Qwen4-35B-A3B-FP8",
       "weights_revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
