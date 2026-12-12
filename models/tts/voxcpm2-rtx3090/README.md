@@ -3,8 +3,8 @@
 - **Recipe ID:** `openbmb-voxcpm2/rtx-3090-24gb/voxcpm-ultimate-clone-48khz`
 - **Public Roster Tier:** `alex-tts` (in [`alex-catalog.json`](../../../alex-catalog.json))
 - **TTS Spec:** [`models/tts/tts-adoption-spec.json`](../tts-adoption-spec.json) · [`recipes.json`](../../../recipes.json)
-- **Live Public Endpoints:** `https://voice.automagik.si` · `https://automagik.si/api/alexandria/speech`
-- **Public Attribution Header:** `X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0)`
+- **Live Public Endpoints:** `https://voice.automagik.si/v1/audio/speech` (upstream) · `https://automagik.si/api/alexandria/speech` (edge proxy)
+- **Upstream Attribution Header (live `2026-12-12`):** `X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0)` on `https://voice.automagik.si/v1/audio/speech` (edge proxy pass-through header transitions upon `automagik-si/automagik#2606` deployment)
 
 ---
 
@@ -27,7 +27,7 @@
 `voice.automagik.si` and `https://automagik.si/api/alexandria/speech` migrated from `fishaudio/drama-3` (`Fish Audio Community License v1.0`) to **`Apache-2.0` `openbmb/VoxCPM2`**:
 
 - **Zero license friction on public routes:** `Apache-2.0` removes the FACL v1.0 `$500K/yr` revenue threshold, Hosted TTS API prohibition (`Section III(c)`), and `"Built with Fish Audio"` branding requirement on public endpoints.
-- **Public attribution header:** Public routes emit `X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0)` in place of `"Built with Fish Audio"`.
+- **Attribution header transition:** Upstream `https://voice.automagik.si/v1/audio/speech` already emits `X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0)` live (`2026-12-12`). Edge proxy `https://automagik.si/api/alexandria/speech` passes live `openbmb/VoxCPM2` `48,000 Hz` RIFF WAV audio and transitions its `X-Alex-Attribution` pass-through header from the legacy Fish Audio string to `openbmb/VoxCPM2 (Apache-2.0)` upon `automagik-si/automagik#2606` deployment.
 - **Strict quarantine preserved:** `fishaudio/drama-3` (`alex-tts-pt` / `alex-tts-en`) remains strictly quarantined inside `internal_only_roster` (`stage: internal_benchmark_only`, `sellable: false`, `public_api_enabled: false`) as an internal benchmark reference only — never emitted to public LiteLLM, pricing, or model cards.
 - **92.7% fleet GPU cost reduction:** Serving on `1× NVIDIA GeForce RTX 3090 24GB` at `$0.2244/h` replaces the prior `$3.09/h` dual-pool TTS stack while improving double-blind voice quality.
 
@@ -51,7 +51,7 @@ model_dir = snapshot_download(
     revision="7936080b41163874f38610f46f438e2c0757f9fd",
 )
 
-# Ultimate Cloning: disable external denoiser to preserve clean studio reference timber
+# Ultimate Cloning: disable external denoiser to preserve clean studio reference timbre
 model = VoxCPM.from_pretrained(model_dir, load_denoiser=False)
 
 ref_wav = "/path/to/consented_reference_16khz.wav"
@@ -87,7 +87,7 @@ sf.write("out_48khz.wav", wav, 48000, subtype="PCM_16")
 
 ### B. Live 3-Locale WAN End-to-End Smoke Check (`POST https://automagik.si/api/alexandria/speech`)
 
-Verified live on `2026-12-12` returning `48,000 Hz` RIFF `PCM_16` WAV with `X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0)`:
+Verified live on `2026-12-12` returning `48,000 Hz` RIFF `PCM_16` WAV synthesized by live `openbmb/VoxCPM2` (upstream `https://voice.automagik.si/v1/audio/speech` already emits `X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0)`; edge proxy pass-through header transitions from the legacy Fish Audio string upon `automagik-si/automagik#2606` deployment):
 
 | Locale | Voice ID | HTTP Status | WAN Wall Time | Audio Duration | WAV Payload Size |
 |---|---|---:|---:|---:|---:|

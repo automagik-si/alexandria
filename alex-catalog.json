@@ -1535,7 +1535,7 @@
         "max_rtf": 0.5
       },
       "live_receipt_2026_12_12": {
-        "endpoint": "https://voice.automagik.si",
+        "endpoint": "https://voice.automagik.si/v1/audio/speech",
         "public_proxy_endpoint": "https://automagik.si/api/alexandria/speech",
         "hardware": "1x NVIDIA GeForce RTX 3090 24GB (Ampere SM86, $0.2244/h)",
         "vram_gb": 5.31,
@@ -1545,7 +1545,8 @@
         "local_x_realtime_min": 2.08,
         "local_wall_s_range": "1.5-1.8",
         "sample_rate_hz": 48000,
-        "attribution_header": "openbmb/VoxCPM2 (Apache-2.0)",
+        "upstream_attribution_header_live": "openbmb/VoxCPM2 (Apache-2.0)",
+        "edge_proxy_attribution_header_status": "Edge proxy https://automagik.si/api/alexandria/speech serves live 48,000 Hz openbmb/VoxCPM2 WAV audio; its X-Alex-Attribution pass-through header transitions from the legacy Fish Audio string to 'openbmb/VoxCPM2 (Apache-2.0)' upon automagik-si/automagik#2606 deployment.",
         "fleet_gpu_cost_reduction_pct": 92.7,
         "wan_3locale_smoke_2026_12_12": {
           "en-US": {

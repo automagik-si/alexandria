@@ -122,6 +122,10 @@
       "gated": false,
       "license_scope": "public-commercial-apache-2.0",
       "attribution_header": "openbmb/VoxCPM2 (Apache-2.0)",
+      "attribution_header_status": {
+        "upstream_voice_automagik_si": "live_emitted_2026_12_12",
+        "edge_proxy_automagik_si_api_alexandria_speech": "Audio payload is live 48,000 Hz openbmb/VoxCPM2 WAV; X-Alex-Attribution pass-through header transitions from legacy Fish Audio string to 'openbmb/VoxCPM2 (Apache-2.0)' upon automagik-si/automagik#2606 deployment."
+      },
       "public_commercial_eligible": true,
       "hosted_service_allowed": true,
       "product_assistant_allowed": true,
@@ -175,6 +179,8 @@
           "fleet_gpu_cost_reduction_pct": 92.7,
           "wan_3locale_smoke_2026_12_12": {
             "endpoint": "https://automagik.si/api/alexandria/speech",
+            "upstream_endpoint": "https://voice.automagik.si/v1/audio/speech",
+            "attribution_note": "Upstream voice.automagik.si emits X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0) live; edge proxy /api/alexandria/speech passes live 48,000 Hz openbmb/VoxCPM2 WAV and transitions its pass-through header upon automagik-si/automagik#2606 deployment.",
             "en-US": {"voice": "alex-en", "http_status": 200, "wall_s": 2.45, "audio_s": 4.64, "wav_bytes": 445484},
             "pt-BR": {"voice": "alex-ptbr", "http_status": 200, "wall_s": 2.89, "audio_s": 4.48, "wav_bytes": 430124},
             "es-ES": {"voice": "alex-es", "http_status": 200, "wall_s": 2.96, "audio_s": 5.12, "wav_bytes": 491564}
