@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-12",
   "brand": {
     "movement": "we unfold",
     "movement_principle": "Open Intelligence",
@@ -1495,6 +1495,91 @@
       }
     },
     {
+      "model_id": "alex-tts",
+      "display_name": "Alex TTS (Apache-2.0 48kHz Multilingual & PT-BR Voice)",
+      "class": "small_specialist",
+      "modality": "text_to_speech",
+      "stage": "live_deployed",
+      "sellable": true,
+      "immutable_version": false,
+      "access": "public",
+      "consent_default": "commons_or_private_by_key",
+      "router_pool": "alex-tts",
+      "legacy_aliases": [
+        "openbmb/VoxCPM2",
+        "voxcpm2"
+      ],
+      "weights": {
+        "repo": "openbmb/VoxCPM2",
+        "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+        "license": "apache-2.0",
+        "gated": false,
+        "native_sample_rate_hz": 48000,
+        "reference_input_sample_rate_hz": 16000,
+        "total_params_b": 2.0,
+        "architecture": "Tokenizer-free diffusion autoregressive TTS (MiniCPM-4 2B + AudioVAE V2)",
+        "languages_count": 30,
+        "cloning_mode": "ultimate_cloning",
+        "load_denoiser": false,
+        "cfg_value": 2.0,
+        "inference_timesteps": 10,
+        "attribution": "openbmb/VoxCPM2 (Apache-2.0)"
+      },
+      "economics_ref": {
+        "billing_mode": "per_audio_second_estimated",
+        "est_gpu_usd_per_hr": 0.2244,
+        "est_audio_hours_per_gpu_hr": 2.08,
+        "est_watts": 220.0
+      },
+      "speed_sla": {
+        "max_rtf": 0.5
+      },
+      "live_receipt_2026_12_12": {
+        "endpoint": "https://voice.automagik.si",
+        "public_proxy_endpoint": "https://automagik.si/api/alexandria/speech",
+        "hardware": "1x NVIDIA GeForce RTX 3090 24GB (Ampere SM86, $0.2244/h)",
+        "vram_gb": 5.31,
+        "vram_mib": 5437,
+        "local_rtf_c1_min": 0.472,
+        "local_rtf_c1_max": 0.48,
+        "local_x_realtime_min": 2.08,
+        "local_wall_s_range": "1.5-1.8",
+        "sample_rate_hz": 48000,
+        "attribution_header": "openbmb/VoxCPM2 (Apache-2.0)",
+        "fleet_gpu_cost_reduction_pct": 92.7,
+        "wan_3locale_smoke_2026_12_12": {
+          "en-US": {
+            "voice": "alex-en",
+            "http_status": 200,
+            "wall_s": 2.45,
+            "audio_s": 4.64,
+            "wav_bytes": 445484
+          },
+          "pt-BR": {
+            "voice": "alex-ptbr",
+            "http_status": 200,
+            "wall_s": 2.89,
+            "audio_s": 4.48,
+            "wav_bytes": 430124
+          },
+          "es-ES": {
+            "voice": "alex-es",
+            "http_status": 200,
+            "wall_s": 2.96,
+            "audio_s": 5.12,
+            "wav_bytes": 491564
+          }
+        },
+        "pack3_rtx_pro_6000_96gb": {
+          "vram_gb": 6.18,
+          "rtf": 0.294,
+          "x_realtime": 3.4,
+          "double_blind_rank": 1
+        },
+        "recipe_url": "https://github.com/automagik-si/alexandria/blob/dev/models/tts/voxcpm2-rtx3090/README.md"
+      }
+    },
+    {
       "model_id": "alex-guard",
       "display_name": "Alex Guard (Fast Safety & Prompt-Injection Classifier)",
       "class": "small_specialist",
@@ -1550,12 +1635,13 @@
   "internal_only_roster": [
     {
       "model_id": "alex-tts-pt",
-      "display_name": "Alex Voice TTS — Brazilian Portuguese (Primary First-Party Assistant TTS)",
+      "display_name": "Alex Voice TTS — Brazilian Portuguese (Internal Benchmark Reference Only — Migrated to Apache-2.0 alex-tts)",
       "class": "tts_first_party_assistant",
       "modality": "text_to_speech",
-      "stage": "primary_first_party_assistant_tts",
+      "stage": "internal_benchmark_only",
       "sellable": false,
       "public_api_enabled": false,
+      "migration_note": "Live voice.automagik.si migrated off Fish Drama-3 to Apache-2.0 alex-tts (openbmb/VoxCPM2 @ 7936080b41163874f38610f46f438e2c0757f9fd); fishaudio/drama-3 remains strictly quarantined in internal_only_roster for internal benchmark reference only.",
       "weights": {
         "repo": "fishaudio/drama-3",
         "quant_option": "fishaudio/drama-3-int4",
@@ -1592,12 +1678,13 @@
     },
     {
       "model_id": "alex-tts-en",
-      "display_name": "Alex Voice TTS — English (Primary First-Party Assistant TTS)",
+      "display_name": "Alex Voice TTS — English (Internal Benchmark Reference Only — Migrated to Apache-2.0 alex-tts)",
       "class": "tts_first_party_assistant",
       "modality": "text_to_speech",
-      "stage": "primary_first_party_assistant_tts",
+      "stage": "internal_benchmark_only",
       "sellable": false,
       "public_api_enabled": false,
+      "migration_note": "Live voice.automagik.si migrated off Fish Drama-3 to Apache-2.0 alex-tts (openbmb/VoxCPM2 @ 7936080b41163874f38610f46f438e2c0757f9fd); fishaudio/drama-3 remains strictly quarantined in internal_only_roster for internal benchmark reference only.",
       "weights": {
         "repo": "fishaudio/drama-3",
         "quant_option": "fishaudio/drama-3-int4",
@@ -1698,10 +1785,6 @@
     }
   ],
   "wave2_research_roadmap": [
-    {
-      "model_id": "alex-tts",
-      "focus": "Public Apache-2.0 PT-BR & EN Alex voice on Qwen3-TTS-12Hz-1.7B / spero-1 using consented actor recordings, or licensed Fish Audio"
-    },
     {
       "model_id": "alex-memory-ngram",
       "focus": "Surgical zero-forgetting Qwen4 Layer-2 N-Gram memory (MubitLabs/Mubit-Qwen4-35B-A3B-NGram-Memory-512 Apache-2.0) + agentdream sleep-time consolidation"

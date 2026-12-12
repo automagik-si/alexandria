@@ -33,7 +33,7 @@ def classify_recipe(recipe: dict[str, Any]) -> str:
         return "compound"
     if rid.startswith("decision-router/"):
         return "router"
-    if rid.startswith("fishaudio-drama-3/"):
+    if rid.startswith(("fishaudio-drama-3/", "openbmb-voxcpm2/")):
         return "tts"
     if rid.startswith("stt-ptbr-multistt/"):
         return "stt"
@@ -258,12 +258,24 @@ def specialist_summary(row: dict[str, Any]) -> str:
             f"Router {vm.get('live_router_acc_84prompts_pct', 97.6)}% ({vm.get('live_router_p50_ms', 89.4)} ms)"
         )
     if cat == "tts":
-        x_rt = vm.get("c16_aggregate_x_realtime")
-        rt_part = f"**{x_rt}×** real-time (`c=16`)" if x_rt is not None else f"RTF **{vm.get('c1_rtf_mean')}**"
-        return (
-            f"**{vm.get('c1_ttfa_p50_ms')} ms** plain / **{vm.get('c1_cloned_ttfa_p50_ms')} ms** cloned TTFA · "
-            f"{rt_part} · 44.1 kHz"
-        )
+        sr_hz = vm.get("sample_rate_hz") or 44100
+        sr_khz = f"{sr_hz / 1000:g} kHz"
+        if vm.get("c1_ttfa_p50_ms") is not None:
+            x_rt = vm.get("c16_aggregate_x_realtime")
+            rt_part = f"**{x_rt}×** real-time (`c=16`)" if x_rt is not None else f"RTF **{vm.get('c1_rtf_mean')}**"
+            return (
+                f"**{vm.get('c1_ttfa_p50_ms')} ms** plain / **{vm.get('c1_cloned_ttfa_p50_ms')} ms** cloned TTFA · "
+                f"{rt_part} · {sr_khz}"
+            )
+        rtf_min = vm.get("c1_local_rtf_min")
+        rtf_max = vm.get("c1_local_rtf_max")
+        vram_gb = vm.get("vram_used_gb")
+        if rtf_min is not None and rtf_max is not None:
+            rtf_part = f"RTF **{rtf_min:.3f}–{rtf_max:.3f}** (`>2.0×` RT)"
+        else:
+            rtf_part = row["badge"]
+        vram_part = f" · **{vram_gb} GB** VRAM" if vram_gb is not None else ""
+        return f"{rtf_part}{vram_part} · **{sr_khz}** · Apache-2.0"
     if cat == "router":
         p50 = vm.get("isolated_p50_ms") or vm.get("live_p50_ms_fla")
         vram = vm.get("peak_vram_gib") or vm.get("vram_gib")

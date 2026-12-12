@@ -380,7 +380,21 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
             "optional_apache2_fallback_public_tts_resale_only",
         )
 
+        # Live public Apache-2.0 primary: openbmb/VoxCPM2 (48,000 Hz, pinned SHA, commercial-ready)
+        self.assertEqual(tts_spec["wire_contract"]["request_fields"]["primary_native_sample_rate_hz"], 48000)
+        self.assertIn(48000, tts_spec["wire_contract"]["request_fields"]["supported_output_sample_rates_hz"])
+        vox_entry = by_hf["openbmb/VoxCPM2"]
+        self.assertEqual(vox_entry["alex_model_id"], "alex-tts")
+        self.assertEqual(vox_entry["role_priority"], "primary_public_apache2_tts")
+        self.assertEqual(vox_entry["hf_revision"], "7936080b41163874f38610f46f438e2c0757f9fd")
+        self.assertEqual(vox_entry["license"], "apache-2.0")
+        self.assertTrue(vox_entry["public_commercial_eligible"])
+        self.assertTrue(vox_entry["hosted_service_allowed"])
+        self.assertEqual(vox_entry["architecture"]["sample_rate_hz"], 48000)
+        self.assertEqual(vox_entry["attribution_header"], "openbmb/VoxCPM2 (Apache-2.0)")
+
         public_catalog_repos = {m.get("weights", {}).get("repo") for m in catalog["public_roster"]}
+        self.assertIn("openbmb/VoxCPM2", public_catalog_repos)
         self.assertNotIn("fishaudio/drama-3", public_catalog_repos)
         self.assertNotIn("fishaudio/drama-3-int4", public_catalog_repos)
 
@@ -398,6 +412,19 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
                     self.assertEqual(prof["cloned_ptbr_en_radix_cached_44100hz"]["c1"]["ttfa_p50_ms"], 52.1)
                     self.assertEqual(prof["barge_in_cancel_ms"]["p95"], 0.19)
                     self.assertTrue(prof["receipt_url"].startswith("https://"))
+                elif model["hf_repo"] == "openbmb/VoxCPM2" and gpu == "rtx_3090_24gb":
+                    self.assertEqual(prof["status"], "live_verified")
+                    self.assertEqual(prof["vram_gb"], 5.31)
+                    self.assertEqual(prof["vram_mib"], 5437)
+                    self.assertEqual(prof["local_rtf_c1_min"], 0.472)
+                    self.assertEqual(prof["local_rtf_c1_max"], 0.48)
+                    self.assertEqual(prof["sample_rate_hz"], 48000)
+                    self.assertTrue(prof["receipt_url"].startswith("https://"))
+                elif model["hf_repo"] == "openbmb/VoxCPM2" and gpu == "rtx_pro_6000_96gb":
+                    self.assertEqual(prof["status"], "live_verified")
+                    self.assertEqual(prof["vram_gb"], 6.18)
+                    self.assertEqual(prof["local_rtf_c1"], 0.294)
+                    self.assertTrue(prof["receipt_url"].startswith("https://"))
                 else:
                     self.assertIn(
                         prof["status"],
@@ -405,9 +432,12 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
                         f"Unmeasured GPU profile {model['alex_model_id']}/{gpu} missing honesty tag",
                     )
             recipe_dir = REPO_ROOT / model["serving_stack"]["recipe_dir"]
-            self.assertTrue((recipe_dir / "Dockerfile").is_file())
-            self.assertTrue((recipe_dir / "docker-compose.yml").is_file())
-            self.assertTrue((REPO_ROOT / model["serving_stack"]["env_profile"]).is_file())
+            if "env_profile" in model["serving_stack"]:
+                self.assertTrue((recipe_dir / "Dockerfile").is_file())
+                self.assertTrue((recipe_dir / "docker-compose.yml").is_file())
+                self.assertTrue((REPO_ROOT / model["serving_stack"]["env_profile"]).is_file())
+            else:
+                self.assertTrue((REPO_ROOT / model["serving_stack"]["recipe_card"]).is_file())
 
     def test_pipecat_pluggable_tts_wiring_and_fail_closed_fishaudio_guard(self) -> None:
         qwen_cfg = pipecat_voice.build_alex_tts_config(

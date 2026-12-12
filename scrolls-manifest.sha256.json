@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 51,
-  "bundle_sha256": "017e2d73232404ddf76fb4d887044c2c9fc74cf5ee053d66041d9b41da2bcf66",
+  "bundle_sha256": "c249a0591a72ab479a8ae6062a9391f5cbc589dc7115fd44fb716e5b6d696922",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "26a70e40ccddae22be799db5b1c831ec851bf9992ad976096351f5b399eede95",
-      "bytes": 64427
+      "sha256": "6f8a8109ec22a87ecf3a5aed1915a55521d5485e53d2b98c242673520d4b0bf1",
+      "bytes": 67667
     },
     {
       "path": "canaries.json",
@@ -164,8 +164,8 @@
     },
     {
       "path": "recipes.json",
-      "sha256": "1abc3663626f3755ef9f8f4fa52fc419b0bcd71aeb145edb29fcb3ce6522cd91",
-      "bytes": 78782
+      "sha256": "87ed511c29011bed6b939a8f8195742cd9e4901b140406d2a67d664d4852d483",
+      "bytes": 81835
     },
     {
       "path": "runtime/alex-agent/alex-agent-spec.json",
@@ -254,13 +254,13 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "99a4b94dd281a9877e3549bc7a4378729e475068cb4974f5f677958101aa4f50",
-      "bytes": 113228
+      "sha256": "4409eb793240f328d4b273d74ade57a2c85415b9eba4a0ff61f40f0d625360bf",
+      "bytes": 115555
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "8346861e8daab427a8a66d3ece84453ffd47d499a83261dbed16d857ee3ba341",
-      "bytes": 19954
+      "sha256": "31381146ef3e48e87bdce987ac368d54f3ef32ffe29a0724839c19c3e9da1541",
+      "bytes": 20458
     }
   ]
 }

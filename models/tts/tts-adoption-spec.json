@@ -1,13 +1,13 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-12",
   "name": "alexandria-tts-adoption-spec",
-  "audit_date": "2026-12-06",
+  "audit_date": "2026-12-12",
   "audit_source": "Live HuggingFace Hub API (/api/models, /tree/main, config.json, raw/main/LICENSE, README.md)",
   "honesty_policy": {
     "unmeasured_tag": "projected_unmeasured",
     "verified_tag": "live_verified",
-    "note": "fishaudio/drama-3-int4 on 1x RTX 5090 32GB (sm_120) is live_verified (measured 2026-12-06 via sglang-omni==0.2.0 on hongccc/sglang-omni:dev; receipt linked below). All other GPU/model combinations remain explicitly tagged projected_unmeasured until measured on real GPU hardware and committed as verifiable receipts."
+    "note": "openbmb/VoxCPM2 (Apache-2.0, pinned 7936080b41163874f38610f46f438e2c0757f9fd) on 1x RTX 3090 24GB (SM86, live production voice.automagik.si) and 1x RTX PRO 6000 96GB (SM120, double-blind Pack #3) is live_verified (measured 2026-12-12). fishaudio/drama-3-int4 on 1x RTX 5090 32GB (sm_120) is live_verified (measured 2026-12-06 via sglang-omni==0.2.0 on hongccc/sglang-omni:dev; retained for internal benchmark reference). All other GPU/model combinations remain explicitly tagged projected_unmeasured until measured on real GPU hardware and committed as verifiable receipts."
   },
   "license_separation_policy": {
     "public_tts_resale_api_allowlist": [
@@ -78,8 +78,8 @@
       ],
       "response_formats": ["pcm", "wav", "opus", "mp3"],
       "default_response_format": "pcm",
-      "primary_native_sample_rate_hz": 44100,
-      "supported_output_sample_rates_hz": [44100, 24000, 16000],
+      "primary_native_sample_rate_hz": 48000,
+      "supported_output_sample_rates_hz": [48000, 44100, 24000, 16000],
       "pcm_encoding": "pcm_s16le_mono",
       "speed_range": [0.25, 4.0]
     },
@@ -103,9 +103,101 @@
   },
   "models": [
     {
+      "alex_model_id": "alex-tts",
+      "aliases": ["openbmb/VoxCPM2", "voxcpm2"],
+      "role_priority": "primary_public_apache2_tts",
+      "track": "public_commercial_apache2_primary",
+      "migration_note": "Live production primary on voice.automagik.si and https://automagik.si/api/alexandria/speech (migrated off Fish Drama-3 on 2026-12-12 for 100% Apache-2.0 commercial cleanliness and a 92.7% fleet GPU cost reduction).",
+      "catalog_alignment": {
+        "public_roster_id": "alex-tts",
+        "voice_pipeline_spec_stage": "text_to_speech_public_track",
+        "catalog_status": "live_deployed",
+        "emit_to_public_litellm_tts_resale": true,
+        "first_party_assistant_pipeline_enabled": true
+      },
+      "hf_repo": "openbmb/VoxCPM2",
+      "hf_revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+      "hf_verified_at": "2026-12-12",
+      "license": "apache-2.0",
+      "gated": false,
+      "license_scope": "public-commercial-apache-2.0",
+      "attribution_header": "openbmb/VoxCPM2 (Apache-2.0)",
+      "public_commercial_eligible": true,
+      "hosted_service_allowed": true,
+      "product_assistant_allowed": true,
+      "architecture": {
+        "model_type": "voxcpm2",
+        "backbone": "MiniCPM-4 2B + AudioVAE V2",
+        "paradigm": "tokenizer_free_diffusion_autoregressive",
+        "total_params_b": 2.0,
+        "reference_input_sample_rate_hz": 16000,
+        "sample_rate_hz": 48000,
+        "supported_output_sample_rates_hz": [48000, 24000, 16000]
+      },
+      "languages": ["en-US", "pt-BR", "es-ES", "30_total"],
+      "primary_alex_languages": ["pt-BR", "en-US", "es-ES"],
+      "cloning_protocol": {
+        "mode": "ultimate_cloning",
+        "reference_wav_path": "ref_wav",
+        "prompt_wav_path": "ref_wav",
+        "prompt_text": "ref_txt",
+        "load_denoiser": false,
+        "cfg_value": 2.0,
+        "inference_timesteps": 10
+      },
+      "capabilities": {
+        "zero_shot_voice_clone": true,
+        "ultimate_cloning_dual_ref_prompt": true,
+        "native_48khz_pcm16_wav": true,
+        "multilingual_30_languages": true,
+        "commercial_hosted_api_ready": true
+      },
+      "serving_stack": {
+        "primary": "VoxCPM Python runtime (Ultimate Cloning: load_denoiser=False, cfg_value=2.0, inference_timesteps=10) serving native 48,000 Hz PCM_16 WAV behind https://voice.automagik.si and https://automagik.si/api/alexandria/speech",
+        "recipe_dir": "models/tts/voxcpm2-rtx3090",
+        "recipe_card": "models/tts/voxcpm2-rtx3090/README.md"
+      },
+      "vram_profiles": {
+        "rtx_3090_24gb": {
+          "status": "live_verified",
+          "measured_at": "2026-12-12",
+          "recipe_id": "openbmb-voxcpm2/rtx-3090-24gb/voxcpm-ultimate-clone-48khz",
+          "receipt_url": "https://github.com/automagik-si/alexandria/blob/dev/models/tts/voxcpm2-rtx3090/README.md",
+          "hardware": "1x NVIDIA GeForce RTX 3090 24GB (Ampere SM86)",
+          "vram_gb": 5.31,
+          "vram_mib": 5437,
+          "local_rtf_c1_min": 0.472,
+          "local_rtf_c1_max": 0.48,
+          "local_x_realtime_min": 2.08,
+          "local_wall_s_range": "1.5-1.8",
+          "sample_rate_hz": 48000,
+          "cloud_rent_usd_per_hr": 0.2244,
+          "fleet_gpu_cost_reduction_pct": 92.7,
+          "wan_3locale_smoke_2026_12_12": {
+            "endpoint": "https://automagik.si/api/alexandria/speech",
+            "en-US": {"voice": "alex-en", "http_status": 200, "wall_s": 2.45, "audio_s": 4.64, "wav_bytes": 445484},
+            "pt-BR": {"voice": "alex-ptbr", "http_status": 200, "wall_s": 2.89, "audio_s": 4.48, "wav_bytes": 430124},
+            "es-ES": {"voice": "alex-es", "http_status": 200, "wall_s": 2.96, "audio_s": 5.12, "wav_bytes": 491564}
+          }
+        },
+        "rtx_pro_6000_96gb": {
+          "status": "live_verified",
+          "measured_at": "2026-12-12",
+          "receipt_url": "https://github.com/automagik-si/alexandria/blob/dev/models/tts/voxcpm2-rtx3090/README.md",
+          "hardware": "1x NVIDIA RTX PRO 6000 Blackwell 96GB (SM120)",
+          "vram_gb": 6.18,
+          "local_rtf_c1": 0.294,
+          "x_realtime": 3.4,
+          "double_blind_pack3_rank": 1,
+          "note": "Double-blind Pack #3 unanimous #1 over live fishaudio/drama-3."
+        }
+      }
+    },
+    {
       "alex_model_id": "alex-tts-drama3",
       "aliases": ["alex-tts-assistant", "alex-tts-pt", "alex-tts-en", "alex-tts-fish-demo"],
       "role_priority": "primary_first_party_assistant_tts",
+      "migration_note": "Live voice.automagik.si migrated off Fish Drama-3 to Apache-2.0 openbmb/VoxCPM2 (alex-tts) on 2026-12-12; Fish Drama-3 remains strictly quarantined in internal_only_roster (stage: internal_benchmark_only) with its three-state guard and synthetic training prohibition intact for internal benchmark reference.",
       "track": "product_assistant_voice_facl_v1",
       "catalog_alignment": {
         "voice_pipeline_spec_stage": "text_to_speech_primary_assistant_track",
