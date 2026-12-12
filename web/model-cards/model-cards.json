@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-11",
   "initiative": "Alexandria",
   "movement": "we unfold / Open Intelligence",
-  "price_version": "alex-price-2026-12-08-c98115b858",
+  "price_version": "alex-price-2026-12-11-6e86098362",
   "effective_tax_rate": 0.0,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "carbon_credits_status": "proposal_until_first_public_receipt",
@@ -26,7 +26,7 @@
       "label": "Multimodal, OCR, Speech & Embeddings"
     }
   ],
-  "total_public_models": 25,
+  "total_public_models": 26,
   "cards": [
     {
       "model_id": "alex",
@@ -1114,6 +1114,96 @@
         "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json",
         "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
         "api_endpoint": "https://llm.automagik.si/v1"
+      }
+    },
+    {
+      "model_id": "alex-swift",
+      "display_name": "Alex Swift (Fast-Thinking Qwen4-35B-A3B FP8)",
+      "lane": "auto_and_core",
+      "lane_label": "Auto & Core Tiers",
+      "class": "llm_tier",
+      "modality": "text",
+      "stage": "live_verified",
+      "immutable_version": false,
+      "access": "public",
+      "router_pool": "alex-swift",
+      "current_open_choice": {
+        "repo": "ukisai/Swift-Qwen4-35B-A3B-FP8",
+        "huggingface_url": "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-FP8",
+        "license": "apache-2.0",
+        "active_params_b": 3.8,
+        "total_params_b": 35.0,
+        "origin": {
+          "type": "inherited_open_weights",
+          "label": "Community Open Weights (Transparently Credited)",
+          "published_openly_on_huggingface": true,
+          "future_own_weights_commitment": "When Alexandria trains or fine-tunes improved weights for this role, they will be published openly on Hugging Face under a permissive license."
+        }
+      },
+      "speed_sla": {
+        "min_per_stream_tps": 120.0,
+        "max_ttft_p95_ms": 500,
+        "note": "Attested on 1x NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB (vLLM SM120 FP8 + Pure BF16 KV + lossless MTP=3 @ 2.29 tok/step): 195.40 tok/s c=1 xhigh / 208.08 tok/s c=1 high (35.4-35.9 ms TTFT), 515.48 tok/s aggregate (128.87 tok/s/stream) @ c=4, 26,211.9 tok/s prefill @ 57k ctx."
+      },
+      "limits": {
+        "max_input_tokens": 262144,
+        "max_output_tokens": 32768
+      },
+      "economics": {
+        "billing_mode": "token_cost_plus_fair_economics",
+        "input_usd_per_1m": 0.009432,
+        "cache_read_usd_per_1m": 0.000943,
+        "output_usd_per_1m": 0.479596,
+        "dedicated_usd_per_gpu_hr": null,
+        "wh_per_1m_out": 165.49,
+        "gco2e_per_1m_out": 76.12,
+        "carbon_2x_usd_per_1m_out": 0.022837,
+        "carbon_status": "proposal_until_first_public_receipt"
+      },
+      "evolution": {
+        "held_out_eval": null,
+        "promotion_rule": "Must carry an allowlisted permissive license and beat the incumbent on BOTH held-out quality AND hardware speed_sla.",
+        "challengers": [],
+        "will_publish_own_weights_to_hf": true
+      },
+      "live_receipt": {
+        "measured_at_utc": "2026-12-11T00:00:00+00:00",
+        "endpoint": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB (SM120)",
+        "quality_pass_rate": 1.0,
+        "median_decode_tps": 195.4,
+        "high_decode_tps": 208.08,
+        "c4_aggregate_tps": 515.48,
+        "p95_ttft_ms": 35.4,
+        "long_prefill_tps": 26211.9,
+        "mtp3_tok_per_step": 2.29,
+        "tool_call_ok": true,
+        "per_request_effort_override_ok": true,
+        "headroom_ge_150mib_pass": true,
+        "verdict": "PASS",
+        "receipt_path": "models/swift-qwen4-35b-a3b/attest_swift_fp8_mtp3.json",
+        "receipt_sha256": "6666f58e001c3b8f0c6bf5896b050fc658d0def0ff8725189a3b4b293b9cc832"
+      },
+      "creator_model_card_reference": null,
+      "links": {
+        "huggingface_weights": "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-FP8",
+        "alex_bench_feed": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/intelligence-score/alex-bench.json",
+        "catalog_json": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json",
+        "self_host_recipes": "https://github.com/automagik-si/alexandria#use-it-today",
+        "api_endpoint": "https://llm.automagik.si/v1"
+      },
+      "harness_hints": {
+        "user_facing_tier": false,
+        "default_tier": false,
+        "parent_serving_context_window": 262144,
+        "default_max_output_tokens": 16384,
+        "hard_max_output_tokens": 32768,
+        "default_reasoning_effort": "xhigh",
+        "supported_reasoning_efforts": [
+          "high",
+          "xhigh"
+        ],
+        "reasoning_parser": "qwen4",
+        "tool_call_parser": "qwen4"
       }
     },
     {

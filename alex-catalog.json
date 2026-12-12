@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-11",
   "brand": {
     "movement": "we unfold",
     "movement_principle": "Open Intelligence",
@@ -600,6 +600,106 @@
       "speed_sla": {
         "min_per_stream_tps": 40.0,
         "max_ttft_p95_ms": 2000
+      }
+    },
+    {
+      "model_id": "alex-swift",
+      "display_name": "Alex Swift (Fast-Thinking Qwen4-35B-A3B FP8)",
+      "class": "llm_tier",
+      "modality": "text",
+      "stage": "live_verified",
+      "sellable": true,
+      "immutable_version": false,
+      "access": "public",
+      "consent_default": "commons_or_private_by_key",
+      "router_pool": "alex-swift",
+      "legacy_aliases": [
+        "ukisai/Swift-Qwen4-35B-A3B",
+        "ukisai/Swift-Qwen4-35B-A3B-FP8",
+        "swift-qwen4"
+      ],
+      "weights": {
+        "repo": "ukisai/Swift-Qwen4-35B-A3B-FP8",
+        "base_model": "Qwen/Qwen4-35B-A3B",
+        "bf16_reference_repo": "ukisai/Swift-Qwen4-35B-A3B",
+        "bf16_reference_revision": "b4be5d497ee6c2ac6312aa32f88fdfead364422e",
+        "revision": "c9ab7645f3b6189146df38466aa398f662292976",
+        "license": "apache-2.0",
+        "active_params_b": 3.8,
+        "total_params_b": 35.0
+      },
+      "economics_ref": {
+        "recipe_id": "swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+        "operating_concurrency": "4",
+        "billing_mode": "token_cost_plus_fair_economics"
+      },
+      "limits": {
+        "max_input_tokens": 262144,
+        "max_output_tokens": 32768
+      },
+      "sampling_protocol": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0,
+        "context_window": 262144
+      },
+      "reasoning_effort_policy": {
+        "default": "xhigh",
+        "supported": [
+          "high",
+          "xhigh"
+        ],
+        "per_request_override_verified": true,
+        "override_paths": [
+          "reasoning_effort",
+          "chat_template_kwargs.reasoning_effort"
+        ],
+        "low_effort_caveat": "Upstream author model card reports low effort dips below base Qwen4-35B-A3B on GPQA-Diamond (82.22% vs 84.24%, upstream author claim, not Alexandria-verified); default xhigh and keep per-request high/xhigh override open."
+      },
+      "harness_hints": {
+        "user_facing_tier": false,
+        "default_tier": false,
+        "parent_serving_context_window": 262144,
+        "default_max_output_tokens": 16384,
+        "hard_max_output_tokens": 32768,
+        "default_reasoning_effort": "xhigh",
+        "supported_reasoning_efforts": [
+          "high",
+          "xhigh"
+        ],
+        "reasoning_parser": "qwen4",
+        "tool_call_parser": "qwen4"
+      },
+      "speed_sla": {
+        "min_per_stream_tps": 120.0,
+        "max_ttft_p95_ms": 500,
+        "note": "Attested on 1x NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB (vLLM SM120 FP8 + Pure BF16 KV + lossless MTP=3 @ 2.29 tok/step): 195.40 tok/s c=1 xhigh / 208.08 tok/s c=1 high (35.4-35.9 ms TTFT), 515.48 tok/s aggregate (128.87 tok/s/stream) @ c=4, 26,211.9 tok/s prefill @ 57k ctx."
+      },
+      "live_receipt_2026_12_11": {
+        "recipe_id": "swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+        "hardware": "1x NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB (SM120)",
+        "engine": "vllm/vllm-openai:qwen4 (VLLM_USE_RUST_FRONTEND=1, BF16 KV, 262K, MTP=3)",
+        "c1_xhigh_mean_decode_tok_s": 195.4,
+        "c1_high_mean_decode_tok_s": 208.08,
+        "c1_xhigh_mean_ttft_ms": 35.4,
+        "c1_high_mean_ttft_ms": 35.9,
+        "c4_aggregate_tok_s": 515.48,
+        "c4_per_stream_tok_s": 128.87,
+        "long_prefill_tok_s": 26211.9,
+        "long_prefill_prompt_tokens": 57037,
+        "mtp3_tok_per_step": 2.29,
+        "peak_vram_used_mib": 86055.0,
+        "min_vram_headroom_mib": 11832.0,
+        "mean_power_w": 307.1,
+        "max_power_w": 473.8,
+        "tool_call_ok": true,
+        "per_request_effort_override_ok": true,
+        "headroom_ge_150mib_pass": true,
+        "receipt_path": "models/swift-qwen4-35b-a3b/attest_swift_fp8_mtp3.json",
+        "receipt_sha256": "6666f58e001c3b8f0c6bf5896b050fc658d0def0ff8725189a3b4b293b9cc832"
       }
     },
     {

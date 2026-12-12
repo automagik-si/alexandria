@@ -11,7 +11,7 @@
     "draft": "0.19",
     "sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15"
   },
-  "price_version": "alex-price-2026-12-08-c98115b858",
+  "price_version": "alex-price-2026-12-11-6e86098362",
   "effective_tax_rate": 0.0,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "fair_economics": {
@@ -154,7 +154,7 @@
       ]
     }
   },
-  "total_public_models": 25,
+  "total_public_models": 26,
   "models": [
     {
       "model_id": "alex",
@@ -259,6 +259,21 @@
       "input_usd_per_1m": 0.058294,
       "cache_read_usd_per_1m": 0.005829,
       "output_usd_per_1m": 0.428677,
+      "dedicated_usd_per_gpu_hr": null
+    },
+    {
+      "model_id": "alex-swift",
+      "stage": "live_verified",
+      "billing_mode": "token_cost_plus_fair_economics",
+      "pricing_basis": "measured_hardware_pricing",
+      "base_model": "ukisai/Swift-Qwen4-35B-A3B-FP8",
+      "license": "apache-2.0",
+      "wh_per_1m_out": 165.49,
+      "gco2e_per_1m_out": 76.12,
+      "carbon_usd_per_1m_out": 0.022837,
+      "input_usd_per_1m": 0.009432,
+      "cache_read_usd_per_1m": 0.000943,
+      "output_usd_per_1m": 0.479596,
       "dedicated_usd_per_gpu_hr": null
     },
     {

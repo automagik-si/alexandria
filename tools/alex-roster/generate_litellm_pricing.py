@@ -474,6 +474,7 @@ def main() -> int:
             "alex-eco-spare": args.eco_endpoint,
             "alex-vision": args.vision_endpoint,
             "alex-fast": args.dedicated_endpoint,
+            "alex-swift": args.dedicated_endpoint,
             "alex-swarm": args.dedicated_endpoint,
             "alex-voice": args.dedicated_endpoint,
         }
