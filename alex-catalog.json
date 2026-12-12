@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-12",
   "brand": {
     "movement": "we unfold",
     "movement_principle": "Open Intelligence",
@@ -704,6 +704,21 @@
         "headroom_ge_150mib_pass": true,
         "receipt_path": "models/swift-qwen4-35b-a3b/attest_swift_fp8_mtp3.json",
         "receipt_sha256": "6666f58e001c3b8f0c6bf5896b050fc658d0def0ff8725189a3b4b293b9cc832"
+      },
+      "realism_mark_v2_2026_12_12": {
+        "harness": "alex 0.5.0",
+        "xhigh_conformance_pass": "5/5",
+        "high_conformance_pass": "4/5",
+        "xhigh_visual_judge_score_100": 41.32,
+        "high_visual_judge_score_100_4_of_5": 38.88,
+        "matched_vanilla_recipe_id": "qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+        "matched_vanilla_xhigh_deltas": {
+          "coding_wall_pct": -34.4,
+          "generated_tokens_pct": -41.2,
+          "gpu_energy_pct": -37.5,
+          "avg_fps_ratio": 1.73
+        },
+        "matched_vanilla_visual_judge_status": "pending"
       }
     },
     {

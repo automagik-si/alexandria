@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 51,
-  "bundle_sha256": "017e2d73232404ddf76fb4d887044c2c9fc74cf5ee053d66041d9b41da2bcf66",
+  "bundle_sha256": "43b9c14671e51786e88cb0f39975c32947a9ead5f14e0613b4e9c1b801e502b7",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "26a70e40ccddae22be799db5b1c831ec851bf9992ad976096351f5b399eede95",
-      "bytes": 64427
+      "sha256": "d3c974097e7aabe7863b16eb5e3879e7133583c6e96e461d73e3ea94e6e624b6",
+      "bytes": 65040
     },
     {
       "path": "canaries.json",
@@ -94,8 +94,8 @@
     },
     {
       "path": "gpu-economics.json",
-      "sha256": "a46bb9b0c5a4fc41bddac2801c6b22f6b382604f681a679bd5fa06603a9be3ef",
-      "bytes": 30617
+      "sha256": "a75e8e1fd8b2d21d2e6a6381a2cecc1f5eda3705df1053f9e4e20b20fb1b515f",
+      "bytes": 31697
     },
     {
       "path": "intelligence-score/README.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "recipes.json",
-      "sha256": "1abc3663626f3755ef9f8f4fa52fc419b0bcd71aeb145edb29fcb3ce6522cd91",
-      "bytes": 78782
+      "sha256": "5359508730e9d43889084b71e2b07d9ea294a95fd98b0416cb71090f495174df",
+      "bytes": 86857
     },
     {
       "path": "runtime/alex-agent/alex-agent-spec.json",
@@ -254,12 +254,12 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "99a4b94dd281a9877e3549bc7a4378729e475068cb4974f5f677958101aa4f50",
+      "sha256": "1c7f37b42a6e25162a030e789cd7ef08a5a3ffd83ed92bffed4afd46726efc0d",
       "bytes": 113228
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "8346861e8daab427a8a66d3ece84453ffd47d499a83261dbed16d857ee3ba341",
+      "sha256": "11f283dca8a48158305f93156832937ad2b4d7055e9d3c7b2f35cf4842332698",
       "bytes": 19954
     }
   ]

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-12",
   "model": "Qwen/Qwen4-35B-A3B",
   "catalog_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/recipes.json",
   "methodology_note": "All throughput, TTFT, and GPU power values are directly measured receipts (200 ms nvidia-smi telemetry, temperature=1.0, reasoning_effort=high on coding workloads; Open Tokens = tokens produced by open-weight models during inference, never a tradable crypto token). Entries without a completed Realism-Bench v2.0 run set bench=null rather than fabricating scores.",
@@ -729,6 +729,39 @@
           "saturated": 307.1
         },
         "power_note": "Mean GPU power across full 477-sample (150 ms) attestation sweep was 307.1 W (peak 473.8 W); idle power was not separately sampled (recorded as 0.0)."
+      },
+      "bench": null
+    },
+    {
+      "recipe_id": "qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+      "gpu": "rtx-pro-6000-96gb",
+      "engine": "vLLM",
+      "engine_version": "vllm/vllm-openai:qwen4 (VLLM_USE_RUST_FRONTEND=1, Native SM120 FP8 + Pure BF16 KV + Lossless MTP=3)",
+      "weights_quant": "Qwen4-FP8 + MTP=3",
+      "kv_quant": "bf16",
+      "fit": {
+        "context_tokens_per_slot": 262144,
+        "parallel_slots": 6,
+        "vision": true
+      },
+      "measured": {
+        "prefill_tps": 26177.0,
+        "decode_tps": {
+          "1": 199.58,
+          "4": 505.08
+        },
+        "per_stream_decode_tps": {
+          "1": 199.58,
+          "4": 126.27
+        },
+        "measured_at_context_tokens": 57037,
+        "power_scope": "gpu",
+        "wall_watts": {
+          "idle": 0.0,
+          "solo": 307.2,
+          "saturated": 307.2
+        },
+        "power_note": "Mean GPU power across full 483-sample (150 ms) attestation sweep was 307.2 W (peak 471.6 W); idle power was not separately sampled (recorded as 0.0)."
       },
       "bench": null
     }

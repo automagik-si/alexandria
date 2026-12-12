@@ -3,7 +3,7 @@
   "catalog_name": "inference-recipes",
   "repository": "https://github.com/automagik-si/alexandria",
   "raw_base_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-12",
   "recipes": [
     {
       "id": "qwen4-35b-a3b/rtx-4060-ti-16gb-x2/strata-swarm-6x131k-pipedmtp",
@@ -1469,11 +1469,162 @@
         "per_request_effort_override_ok": true,
         "receipt_sha256": "6666f58e001c3b8f0c6bf5896b050fc658d0def0ff8725189a3b4b293b9cc832"
       },
+      "realism_mark_v2_ab": {
+        "harness": "alex 0.5.0",
+        "matched_vanilla_recipe_id": "qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+        "xhigh": {
+          "conformance_pass": "5/5",
+          "coding_wall_s": 3292.5,
+          "generated_tokens": 2154277,
+          "aggregate_tok_s": 654.3,
+          "gpu_energy_wh": 309.36,
+          "avg_gpu_power_w": 339.0,
+          "realtime_pass": "4/5",
+          "avg_fps": 261.1,
+          "visual_judge_score_100": 41.32,
+          "visual_judge_scenes": 5
+        },
+        "high": {
+          "conformance_pass": "4/5",
+          "failed_scene": "r-glass-counter (Zero-Asset FAIL)",
+          "coding_wall_s": 2031.3,
+          "generated_tokens": 1047231,
+          "aggregate_tok_s": 515.6,
+          "gpu_energy_wh": 181.19,
+          "avg_gpu_power_w": 321.0,
+          "realtime_pass": "3/5",
+          "avg_fps_passing": 272.5,
+          "visual_judge_score_100": 38.88,
+          "visual_judge_scenes": 4
+        },
+        "matched_xhigh_deltas_vs_vanilla": {
+          "coding_wall_pct": -34.4,
+          "generated_tokens_pct": -41.2,
+          "gpu_energy_pct": -37.5,
+          "avg_fps_ratio": 1.73
+        },
+        "vanilla_visual_judge_status": "pending"
+      },
       "recipe_card_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md",
       "profile_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md",
       "benchmarks_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md",
       "receipt_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/attest_swift_fp8_mtp3.json",
       "agent_prompt": "Deploy recipe swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3 from https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md: download ukisai/Swift-Qwen4-35B-A3B-FP8 (pinned sha c9ab7645f3b6189146df38466aa398f662292976, Apache-2.0) and run docker run -d --name vllm-swift-qwen4 --gpus all --ipc=host --network=host -v /path/to/models:/models -e VLLM_USE_RUST_FRONTEND=1 vllm/vllm-openai:qwen4 /models/Swift-Qwen4-35B-A3B-FP8 --served-model-name ukisai/Swift-Qwen4-35B-A3B-FP8 --trust-remote-code --enable-prefix-caching --tensor-parallel-size 1 --dtype bfloat16 --kv-cache-dtype auto --max-model-len 262144 --gpu-memory-utilization 0.90 --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 --default-chat-template-kwargs '{\"reasoning_effort\": \"xhigh\"}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}' --host 0.0.0.0 --port 8000. Use author sampling params (temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0) and allow per-request reasoning_effort high/xhigh override."
+    },
+    {
+      "id": "qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+      "badge": "vLLM SM120 · Qwen4-FP8 · Pure BF16 KV · 262K · MTP=3 (2.26 tok/step) · Matched A/B Baseline",
+      "status": "attested-matched-ab-baseline-262k",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "weights_repo": "Qwen/Qwen4-35B-A3B-FP8",
+      "weights_revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+      "license": "apache-2.0",
+      "weights_quant": "Qwen4-FP8 + MTP=3",
+      "engine": "vLLM",
+      "engine_version": "vllm/vllm-openai:qwen4 (VLLM_USE_RUST_FRONTEND=1, Native SM120 FP8 + Lossless MTP=3)",
+      "engine_repo": "https://github.com/vllm-project/vllm",
+      "engine_patches": [],
+      "kv_quant": "bf16",
+      "context_window": 262144,
+      "parallel_slots": 6,
+      "total_vram_kv_tokens": 1665501,
+      "spec_decode": "Lossless native MTP=3 (--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}', attested 2.26 tok/step; pos0=63.0%, pos1=38.6%, pos2=24.5%)",
+      "vision": true,
+      "hardware": {
+        "gpu_slug": "rtx-pro-6000-96gb",
+        "gpus": "1× NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB",
+        "arch": "Blackwell SM120",
+        "vram_gib_total": 96,
+        "p2p": false,
+        "cuda_driver": "580.196.07"
+      },
+      "author_sampling_params": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0,
+        "context_window": 262144
+      },
+      "reasoning_effort_notes": {
+        "default": "xhigh",
+        "supported": [
+          "high",
+          "xhigh"
+        ],
+        "per_request_override_verified": true,
+        "note": "Matched A/B baseline keeping every vLLM flag, sampling parameter, and GPU setting bit-identical to swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3."
+      },
+      "verified_metrics": {
+        "c1_xhigh_decode_tps": 199.58,
+        "c1_xhigh_median_decode_tps": 198.18,
+        "c1_xhigh_e2e_tps": 198.93,
+        "c1_xhigh_peak_decode_tps": 209.55,
+        "c1_xhigh_ttft_ms": 38.4,
+        "c1_xhigh_max_ttft_ms": 39.4,
+        "c1_xhigh_j_per_tok": 1.539,
+        "c1_high_decode_tps": 199.6,
+        "c1_high_e2e_tps": 199.06,
+        "c1_high_peak_decode_tps": 209.43,
+        "c1_high_ttft_ms": 32.4,
+        "c4_agg_tps": 505.08,
+        "c4_per_stream_tps": 126.27,
+        "c4_wall_s": 8.11,
+        "c4_j_per_tok": 0.608,
+        "long_prefill_prompt_tokens": 57037,
+        "long_prefill_ttft_ms": 2178.9,
+        "long_prefill_tps": 26177.0,
+        "mtp3_tok_per_step": 2.26,
+        "mtp3_accepted_tokens": 9170,
+        "mtp3_drafts": 7269,
+        "mtp3_pos0_accept_pct": 63.0,
+        "mtp3_pos1_accept_pct": 38.6,
+        "mtp3_pos2_accept_pct": 24.5,
+        "peak_vram_used_mib": 86055.0,
+        "min_vram_headroom_mib": 11832.0,
+        "headroom_ge_150mib_pass": true,
+        "mean_gpu_power_w": 307.2,
+        "max_gpu_power_w": 471.6,
+        "mean_sm_clock_mhz": 2413.2,
+        "tool_call_ok": true,
+        "per_request_effort_override_ok": true,
+        "receipt_sha256": "5b7f9f7c2dc5aec5fe948ee0553a0d02a9e30ffd14e1cf79b7f076007d425ed8"
+      },
+      "realism_mark_v2_ab": {
+        "harness": "alex 0.5.0",
+        "matched_swift_recipe_id": "swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+        "xhigh": {
+          "conformance_pass": "5/5",
+          "coding_wall_s": 5019.5,
+          "generated_tokens": 3661464,
+          "aggregate_tok_s": 729.4,
+          "gpu_energy_wh": 494.67,
+          "avg_gpu_power_w": 355.0,
+          "realtime_pass": "3/5",
+          "avg_fps": 150.6,
+          "visual_judge_score_100": null,
+          "visual_judge_status": "pending"
+        },
+        "high": {
+          "conformance_pass": "5/5",
+          "coding_wall_s": 4909.3,
+          "generated_tokens": 1810739,
+          "aggregate_tok_s": 368.8,
+          "gpu_energy_wh": 354.13,
+          "avg_gpu_power_w": 260.0,
+          "realtime_pass": "4/5",
+          "avg_fps": 129.7,
+          "visual_judge_score_100": null,
+          "visual_judge_status": "pending"
+        }
+      },
+      "recipe_card_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md#7-matched-vanilla-attestation-qwen4-35b-a3brtx-pro-6000-96gbvllm-fp8-bf16kv-262k-mtp3",
+      "profile_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md#7-matched-vanilla-attestation-qwen4-35b-a3brtx-pro-6000-96gbvllm-fp8-bf16kv-262k-mtp3",
+      "benchmarks_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md#8-matched-realism-mark-v20-4-suite-ab-results-alex-050-20-scenes-total",
+      "receipt_url": "https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/attest_vanilla_fp8_mtp3.json",
+      "deploy_cmd": "docker run -d --name vllm-vanilla-qwen4 --gpus all --ipc=host --network=host -v /path/to/models:/models -e VLLM_USE_RUST_FRONTEND=1 vllm/vllm-openai:qwen4 /models/Qwen4-35B-A3B-FP8 --served-model-name Qwen/Qwen4-35B-A3B-FP8 --trust-remote-code --enable-prefix-caching --tensor-parallel-size 1 --dtype bfloat16 --kv-cache-dtype auto --max-model-len 262144 --gpu-memory-utilization 0.90 --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 --default-chat-template-kwargs '{\"reasoning_effort\": \"xhigh\"}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}' --host 0.0.0.0 --port 8000",
+      "agent_prompt": "Deploy matched vanilla baseline qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3 from https://github.com/automagik-si/alexandria/blob/dev/models/swift-qwen4-35b-a3b/README.md: download Qwen/Qwen4-35B-A3B-FP8 (pinned sha 96ea0a8503cae69ab63ba4710bce595e50d2998e, Apache-2.0) and run docker run -d --name vllm-vanilla-qwen4 --gpus all --ipc=host --network=host -v /path/to/models:/models -e VLLM_USE_RUST_FRONTEND=1 vllm/vllm-openai:qwen4 /models/Qwen4-35B-A3B-FP8 --served-model-name Qwen/Qwen4-35B-A3B-FP8 --trust-remote-code --enable-prefix-caching --tensor-parallel-size 1 --dtype bfloat16 --kv-cache-dtype auto --max-model-len 262144 --gpu-memory-utilization 0.90 --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 --default-chat-template-kwargs '{\"reasoning_effort\": \"xhigh\"}' --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}' --host 0.0.0.0 --port 8000. Use author sampling params (temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0) and allow per-request reasoning_effort high/xhigh override."
     }
   ]
 }
