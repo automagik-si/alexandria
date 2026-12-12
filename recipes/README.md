@@ -6,8 +6,8 @@
 
 ### Real-silicon, copy-paste GPU serving recipes — ranked by hardware, speed, and energy.
 
-[![Verified Recipes](https://img.shields.io/badge/verified%20recipes-34-2E6B4B.svg)](../recipes.json)
-[![GPU Configs](https://img.shields.io/badge/hardware%20configs-9%20(32GB%E2%80%93180GB)-4F8A64.svg)](../gpu-economics.json)
+[![Verified Recipes](https://img.shields.io/badge/verified%20recipes-35-2E6B4B.svg)](../recipes.json)
+[![GPU Configs](https://img.shields.io/badge/hardware%20configs-10%20(32GB%E2%80%93180GB)-4F8A64.svg)](../gpu-economics.json)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-15261D.svg)](../LICENSE)
 [![Interactive Finder + Inference Alex](https://img.shields.io/badge/live%20finder%20%2B%20Inference%20Alex-automagik.si%2Falexandria%2Frecipes-2E6B4B.svg)](https://automagik.si/alexandria/recipes/)
 
@@ -53,22 +53,23 @@ Best configurations for interactive coding, chat, and single-user low-latency wo
 | #6 | **1× RTX PRO 5000 Blackwell 48GB** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **288.8** | 482 (`c=24`) | 131.2 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
 | #7 | **1× RTX 4090 48GB** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **257.8** | 561 (`c=24`) | 136.1 | $0.48/hr / $2,800 | [Recipe](../models/qwen4/gpus/rtx-4090-48gb/BENCHMARKS.md) |
 | #8 | **2× RTX 5070 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | 128K × 6 | **202.9** | 525 (`c=24`) | 172.6 | $0.36/hr / $1,550 | [Recipe](../models/qwen4/gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) |
-| #9 | **1× RTX 5090 32GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **189.2** | 1,241 (`c=64`) | 91.5 | $0.57/hr / $2,200 | [Recipe](../models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md) |
-| #10 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 128 | **175.4** | 5,307 (`c=128`) | 14.5 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
-| #11 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 183 | **168.3** | 2,870 (`c=160`) | 41.4 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
-| #12 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **159.5** | 349 (`c=24`) | 162.0 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
-| #13 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | **Pure FP16** | 128K × 6 | **156.8** | 242 (`c=6`) | 209.9 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
-| #14 | **1× RTX PRO 5000 Blackwell 48GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **148.9** | 2,238 (`c=64`) | 34.3 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
-| #15 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | 8K × 48 | **144.4** | 428 (`c=48`) | — | $0.18/hr / $900 | [Recipe](../models/qwen4/patches/strata-w24/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #16 | **2× RTX 5070 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **129.1** | 493 (`c=64`) | 164.7 | $0.36/hr / $1,550 | [Recipe](../models/qwen4/gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) |
-| #17 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | **Pure FP16** | 256K × 1 | **127.2** | — | — | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #18 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | 128K × 6 | **124.4** | 293 (`c=6`) | 237.1 | $0.18/hr / $900 | [Recipe](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #19 | **1× CMP 170HX 64GB HBM2e** | `SGLang` · NVFP4 (Marlin) | **Pure BF16** | 128K × 98 | **111.9** | 2,569 (`c=128`) | 26.5 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
-| #20 | **1× CMP 170HX 64GB HBM2e** | `tqLLM` · UD-IQ4_XS · Vision | **Pure FP16** | 64K × 4 | **106.1** | — | — | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
-| #21 | **1× A100-SXM4-80GB** | `SGLang` · NVFP4 (Marlin) · Vision | **Pure BF16** | 128K × 141 | **104.5** | 2,210 (`c=141`) | 47.1 | $0.48/hr / $12,000 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
-| #22 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 32 | **63.3** | 589 (`c=32`) | — | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #23 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **63.3** | 838 (`c=64`) | 61.3 | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #24 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 · Vision | FP8 E4M3 | 80K × 16 | **62.0** | 256 | — | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #9 | **1× RTX PRO 6000 Blackwell Server Edition 96GB** | `vLLM` · Swift-Qwen4 FP8 + MTP=3 | **Pure BF16** | 256K × 6 | **195.4** | 515 (`c=4`) | 165.5 | $1.35/hr / $8,500 | [Recipe](../models/swift-qwen4-35b-a3b/README.md) |
+| #10 | **1× RTX 5090 32GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **189.2** | 1,241 (`c=64`) | 91.5 | $0.57/hr / $2,200 | [Recipe](../models/qwen4/gpus/rtx-5090-32gb/BENCHMARKS.md) |
+| #11 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 128 | **175.4** | 5,307 (`c=128`) | 14.5 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
+| #12 | **1× RTX PRO 6000 Blackwell 96GB** | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 183 | **168.3** | 2,870 (`c=160`) | 41.4 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
+| #13 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | Q4_0 | 16K × 24 | **159.5** | 349 (`c=24`) | 162.0 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
+| #14 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | **Pure FP16** | 128K × 6 | **156.8** | 242 (`c=6`) | 209.9 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
+| #15 | **1× RTX PRO 5000 Blackwell 48GB** | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **148.9** | 2,238 (`c=64`) | 34.3 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
+| #16 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | 8K × 48 | **144.4** | 428 (`c=48`) | — | $0.18/hr / $900 | [Recipe](../models/qwen4/patches/strata-w24/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #17 | **2× RTX 5070 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **129.1** | 493 (`c=64`) | 164.7 | $0.36/hr / $1,550 | [Recipe](../models/qwen4/gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) |
+| #18 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | **Pure FP16** | 256K × 1 | **127.2** | — | — | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #19 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | 128K × 6 | **124.4** | 293 (`c=6`) | 237.1 | $0.18/hr / $900 | [Recipe](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #20 | **1× CMP 170HX 64GB HBM2e** | `SGLang` · NVFP4 (Marlin) | **Pure BF16** | 128K × 98 | **111.9** | 2,569 (`c=128`) | 26.5 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
+| #21 | **1× CMP 170HX 64GB HBM2e** | `tqLLM` · UD-IQ4_XS · Vision | **Pure FP16** | 64K × 4 | **106.1** | — | — | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
+| #22 | **1× A100-SXM4-80GB** | `SGLang` · NVFP4 (Marlin) · Vision | **Pure BF16** | 128K × 141 | **104.5** | 2,210 (`c=141`) | 47.1 | $0.48/hr / $12,000 | [Recipe](../models/qwen4/MULTI-GPU-RANKING.md) |
+| #23 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 · Vision | **Pure BF16** | 128K × 32 | **63.3** | 589 (`c=32`) | — | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #24 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | 128K × 64 | **63.3** | 838 (`c=64`) | 61.3 | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #25 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 · Vision | FP8 E4M3 | 80K × 16 | **62.0** | 256 | — | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 
 ## 2. Swarm Throughput & Energy Ranking
 
@@ -91,14 +92,15 @@ Best configurations for concurrent coding-agent swarms, team APIs, and minimum W
 | #13 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 (Marlin) | **Pure BF16** | **589** | — | — | 128K × 32 | $0.00/hr / $900 | [Recipe](../tools/worker-images/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
 | #14 | **1× RTX 4090 48GB** | `Strata` · UD-IQ4_XS | Q4_0 | **561** (`c=24`) | 257.8 | **136.1** | 16K × 24 | $0.48/hr / $2,800 | [Recipe](../models/qwen4/gpus/rtx-4090-48gb/BENCHMARKS.md) |
 | #15 | **2× RTX 5070 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | **525** (`c=24`) | 202.9 | **172.6** | 128K × 6 | $0.36/hr / $1,550 | [Recipe](../models/qwen4/gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) |
-| #16 | **1× RTX PRO 6000 Blackwell 96GB** | `Strata` · UD-IQ4_XS | Q4_0 | **495** (`c=24`) | 323.7 | **132.1** | 16K × 24 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
-| #17 | **2× RTX 5070 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | **493** (`c=64`) | 129.1 | **164.7** | 128K × 64 | $0.36/hr / $1,550 | [Recipe](../models/qwen4/gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) |
-| #18 | **1× RTX PRO 5000 Blackwell 48GB** | `Strata` · UD-IQ4_XS | Q4_0 | **482** (`c=24`) | 288.8 | **131.2** | 16K × 24 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
-| #19 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | **428** (`c=48`) | 144.4 | — | 8K × 48 | $0.18/hr / $900 | [Recipe](../models/qwen4/patches/strata-w24/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #20 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | Q4_0 | **349** (`c=24`) | 159.5 | **162.0** | 16K × 24 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
-| #21 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | **293** (`c=6`) | 124.4 | **237.1** | 128K × 6 | $0.18/hr / $900 | [Recipe](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #22 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | **256** | 62.0 | — | 80K × 16 | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
-| #23 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | **Pure FP16** | **242** (`c=6`) | 156.8 | **209.9** | 128K × 6 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
+| #16 | **1× RTX PRO 6000 Blackwell Server Edition 96GB** | `vLLM` · Swift-Qwen4 FP8 + MTP=3 | **Pure BF16** | **515** (`c=4`) | 195.4 | **165.5** | 256K × 6 | $1.35/hr / $8,500 | [Recipe](../models/swift-qwen4-35b-a3b/README.md) |
+| #17 | **1× RTX PRO 6000 Blackwell 96GB** | `Strata` · UD-IQ4_XS | Q4_0 | **495** (`c=24`) | 323.7 | **132.1** | 16K × 24 | $1.22/hr / $8,500 | [Recipe](../models/qwen4/gpus/rtx-pro-6000-maxq-96gb/BENCHMARKS.md) |
+| #18 | **2× RTX 5070 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | **493** (`c=64`) | 129.1 | **164.7** | 128K × 64 | $0.36/hr / $1,550 | [Recipe](../models/qwen4/gpus/rtx-5070-ti-16gb-x2/BENCHMARKS.md) |
+| #19 | **1× RTX PRO 5000 Blackwell 48GB** | `Strata` · UD-IQ4_XS | Q4_0 | **482** (`c=24`) | 288.8 | **131.2** | 16K × 24 | $0.61/hr / $4,500 | [Recipe](../models/qwen4/gpus/rtx-pro-5000-48gb/BENCHMARKS.md) |
+| #20 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | **428** (`c=48`) | 144.4 | — | 8K × 48 | $0.18/hr / $900 | [Recipe](../models/qwen4/patches/strata-w24/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #21 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | Q4_0 | **349** (`c=24`) | 159.5 | **162.0** | 16K × 24 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
+| #22 | **2× RTX 4060 Ti 16GB** (32 GB) | `Strata` · UD-IQ4_XS | Q4_0 | **293** (`c=6`) | 124.4 | **237.1** | 128K × 6 | $0.18/hr / $900 | [Recipe](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/RECIPE-CARD.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #23 | **2× RTX 4060 Ti 16GB** (32 GB) | `SGLang` · NVFP4 | FP8 E4M3 | **256** | 62.0 | — | 80K × 16 | $0.18/hr / $900 | [Recipe](../models/qwen4/README.md) · [Bench](../models/qwen4/gpus/rtx-4060-ti-16gb-x2/BENCHMARKS.md) |
+| #24 | **1× CMP 170HX 64GB HBM2e** | `Strata` · UD-IQ4_XS | **Pure FP16** | **242** (`c=6`) | 156.8 | **209.9** | 128K × 6 | $0.43/hr / $1,200 | [Recipe](../models/qwen4/gpus/cmp-170hx-64gb/BENCHMARKS.md) |
 
 ## 3. Compound, Voice, Router & STT Recipes
 

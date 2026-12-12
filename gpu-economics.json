@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-11",
   "model": "Qwen/Qwen4-35B-A3B",
   "catalog_url": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/recipes.json",
   "methodology_note": "All throughput, TTFT, and GPU power values are directly measured receipts (200 ms nvidia-smi telemetry, temperature=1.0, reasoning_effort=high on coding workloads; Open Tokens = tokens produced by open-weight models during inference, never a tradable crypto token). Entries without a completed Realism-Bench v2.0 run set bench=null rather than fabricating scores.",
@@ -106,6 +106,22 @@
       "rent_sku_match": "exact",
       "price_as_of": "2026-12-05",
       "price_source": "Vast.ai verified 1× RTX PRO 6000 Max-Q 96GB measured host ($1.221/h GPU base; live Vast floor $1.000/h; RunPod Community $0.89/h); workstation street ~$8,500"
+    },
+    "rtx-pro-6000-96gb": {
+      "name": "1× NVIDIA RTX PRO 6000 Blackwell Server Edition 96GB",
+      "rig_class": "standard_single_gpu",
+      "arch": "Blackwell SM120",
+      "vram_gib_total": 96,
+      "tdp_watts_total": 600,
+      "config_price_usd": 8500,
+      "host_rig_price_usd": 2000,
+      "rent_usd_per_hr": 1.354,
+      "rent_floor_usd_per_hr": 1.0,
+      "rent_floor_alt_provider_usd_per_hr": 0.89,
+      "rent_kind": "on_demand",
+      "rent_sku_match": "exact",
+      "price_as_of": "2026-12-11",
+      "price_source": "Verified on-demand 1× RTX PRO 6000 Blackwell Server Edition 96GB (600W, $1.354/h on-demand; live Vast.ai floor $1.000/h; RunPod Community $0.89/h); server street ~$8,500"
     },
     "cmp-170hx-64gb": {
       "name": "1× NVIDIA CMP 170HX 64GB HBM2e (GA100 Mining)",
@@ -680,6 +696,39 @@
           "solo": 180.3,
           "saturated": 244.6
         }
+      },
+      "bench": null
+    },
+    {
+      "recipe_id": "swift-qwen4-35b-a3b/rtx-pro-6000-96gb/vllm-fp8-bf16kv-262k-mtp3",
+      "gpu": "rtx-pro-6000-96gb",
+      "engine": "vLLM",
+      "engine_version": "vllm/vllm-openai:qwen4 (VLLM_USE_RUST_FRONTEND=1, Native SM120 FP8 + Pure BF16 KV + Lossless MTP=3)",
+      "weights_quant": "Swift-Qwen4 FP8 + MTP=3",
+      "kv_quant": "bf16",
+      "fit": {
+        "context_tokens_per_slot": 262144,
+        "parallel_slots": 6,
+        "vision": false
+      },
+      "measured": {
+        "prefill_tps": 26211.9,
+        "decode_tps": {
+          "1": 195.4,
+          "4": 515.48
+        },
+        "per_stream_decode_tps": {
+          "1": 195.4,
+          "4": 128.87
+        },
+        "measured_at_context_tokens": 57037,
+        "power_scope": "gpu",
+        "wall_watts": {
+          "idle": 0.0,
+          "solo": 307.1,
+          "saturated": 307.1
+        },
+        "power_note": "Mean GPU power across full 477-sample (150 ms) attestation sweep was 307.1 W (peak 473.8 W); idle power was not separately sampled (recorded as 0.0)."
       },
       "bench": null
     }

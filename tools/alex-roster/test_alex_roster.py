@@ -32,6 +32,7 @@ class AlexRosterInvariantTests(unittest.TestCase):
             "alex-free",
             "alex-eco",
             "alex-fast",
+            "alex-swift",
             "alex-swarm",
             "alex-voice",
             "alex-vision",
@@ -74,6 +75,7 @@ class AlexRosterInvariantTests(unittest.TestCase):
             self.assertNotIn(forbidden, emitted)
         self.assertIn("alex", emitted)
         self.assertIn("alex-free", emitted)
+        self.assertIn("alex-swift", emitted)
         self.assertIn("alex-cx", emitted)
 
         by_name = {m["model_name"]: m for m in model_list}
@@ -115,7 +117,13 @@ class AlexRosterInvariantTests(unittest.TestCase):
     def test_all_llms_stay_on_qwen4_while_aligning_hardware(self) -> None:
         for entry in self.catalog["public_roster"]:
             if entry["class"] in ("auto_orchestrated", "llm_tier", "llm_specialist_seed"):
-                self.assertEqual(entry["weights"]["repo"], "Qwen/Qwen4-35B-A3B")
+                weights = entry["weights"]
+                self.assertEqual(weights["license"], "apache-2.0")
+                self.assertTrue(
+                    weights["repo"] == "Qwen/Qwen4-35B-A3B"
+                    or weights.get("base_model") == "Qwen/Qwen4-35B-A3B",
+                    f"{entry['model_id']} must stay on Qwen/Qwen4-35B-A3B family, got {weights}",
+                )
                 self.assertIn("min_per_stream_tps", entry["speed_sla"])
 
     def test_auto_router_policy_enforces_cache_aware_hysteresis(self) -> None:
