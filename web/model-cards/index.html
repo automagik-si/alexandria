@@ -84,10 +84,20 @@
         gridEl.innerHTML = items
           .map((card) => {
             const isStt = card.economics.billing_mode === "per_audio_second_estimated";
-            const liveHtml = card.live_receipt
-              ? card.live_receipt.latency_scope === "co_resident_live_audit"
-                ? `<div class="alex-live-strip">Live verified: ${card.live_receipt.prompts_passed}/${card.live_receipt.prompts_total} quality · co-resident ${card.live_receipt.p95_ttft_ms} ms p95${card.live_receipt.isolated_p95_ms != null ? ` (isolated ${card.live_receipt.isolated_p95_ms} ms p95)` : ""}</div>`
-                : `<div class="alex-live-strip">Live verified: ${card.live_receipt.prompts_passed}/${card.live_receipt.prompts_total} quality · ${card.live_receipt.median_decode_tps} tok/s · ${card.live_receipt.p95_ttft_ms} ms WAN TTFT</div>`
+            const r = card.live_receipt;
+            const livePrefix = r
+              ? r.prompts_passed != null &&
+                r.prompts_total != null &&
+                (r.quality_pass_rate != null || r.quality_pass_rate_pct != null)
+                ? `Live verified: ${r.prompts_passed}/${r.prompts_total} quality`
+                : "Hardware attestation · quality eval pending"
+              : "";
+            const liveHtml = r
+              ? r.latency_scope === "co_resident_live_audit"
+                ? `<div class="alex-live-strip">${livePrefix} · co-resident ${r.p95_ttft_ms} ms p95${r.isolated_p95_ms != null ? ` (isolated ${r.isolated_p95_ms} ms p95)` : ""}</div>`
+                : r.latency_scope === "local_gpu_attestation"
+                  ? `<div class="alex-live-strip">${livePrefix} · ${r.median_decode_tps} tok/s median${r.mean_decode_tps != null ? ` (${r.mean_decode_tps} mean)` : ""} · ${r.p95_ttft_ms != null ? `${r.p95_ttft_ms} ms p95` : `${r.mean_ttft_ms} ms mean`} local GPU TTFT</div>`
+                  : `<div class="alex-live-strip">${livePrefix} · ${r.median_decode_tps} tok/s · ${r.p95_ttft_ms} ms WAN TTFT</div>`
               : "";
             const challengersHtml = card.evolution.challengers.length
               ? `<ul class="alex-challenger-list">${card.evolution.challengers
