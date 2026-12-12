@@ -19,10 +19,15 @@ export interface ModelCardChallenger {
 export interface ModelCardLiveReceipt {
   measured_at_utc: string | null;
   endpoint: string | null;
+  attestation_kind?: string | null;
   quality_pass_rate: number | null;
+  quality_pass_rate_pct?: number | null;
   prompts_passed: number | null;
   prompts_total: number | null;
+  mean_decode_tps?: number | null;
   median_decode_tps: number | null;
+  mean_ttft_ms?: number | null;
+  max_ttft_ms?: number | null;
   p95_ttft_ms: number | null;
   latency_scope?: string | null;
   live_p50_ms?: number | null;
@@ -30,6 +35,7 @@ export interface ModelCardLiveReceipt {
   isolated_p95_ms?: number | null;
   verdict: string | null;
   receipt_path: string;
+  receipt_sha256?: string | null;
 }
 
 export interface AlexModelCard {
@@ -280,13 +286,34 @@ export function AlexModelCards({ data, feedUrl = DEFAULT_MODEL_CARDS_URL }: Alex
 
               {card.live_receipt && (
                 <div className="alex-live-strip">
-                  Live verified: {card.live_receipt.prompts_passed}/{card.live_receipt.prompts_total} quality ·{" "}
+                  {card.live_receipt.prompts_passed != null &&
+                  card.live_receipt.prompts_total != null &&
+                  (card.live_receipt.quality_pass_rate != null ||
+                    card.live_receipt.quality_pass_rate_pct != null) ? (
+                    <>
+                      Live verified: {card.live_receipt.prompts_passed}/{card.live_receipt.prompts_total} quality ·{" "}
+                    </>
+                  ) : (
+                    <>Hardware attestation · quality eval pending · </>
+                  )}
                   {card.live_receipt.latency_scope === "co_resident_live_audit" ? (
                     <>
                       co-resident {card.live_receipt.p95_ttft_ms} ms p95
                       {card.live_receipt.isolated_p95_ms != null && (
                         <> (isolated {card.live_receipt.isolated_p95_ms} ms p95)</>
                       )}
+                    </>
+                  ) : card.live_receipt.latency_scope === "local_gpu_attestation" ? (
+                    <>
+                      {card.live_receipt.median_decode_tps} tok/s median
+                      {card.live_receipt.mean_decode_tps != null && (
+                        <> ({card.live_receipt.mean_decode_tps} mean)</>
+                      )}{" "}
+                      ·{" "}
+                      {card.live_receipt.p95_ttft_ms != null
+                        ? `${card.live_receipt.p95_ttft_ms} ms p95`
+                        : `${card.live_receipt.mean_ttft_ms} ms mean`}{" "}
+                      local GPU TTFT
                     </>
                   ) : (
                     <>

@@ -187,6 +187,36 @@ class AlexRosterInvariantTests(unittest.TestCase):
         self.assertEqual(tax_policy["default_tax_rate"], 0.0)
         self.assertAlmostEqual(tax_policy["brazil_international_card_iof_rate"], 0.0638, places=4)
 
+    def test_alex_swift_hardware_attestation_receipt_honesty_and_exact_stats(self) -> None:
+        from generate_model_cards import build_model_cards_document
+
+        doc = build_model_cards_document(catalog=self.catalog, econ=self.econ)
+        swift_card = next(c for c in doc["cards"] if c["model_id"] == "alex-swift")
+        receipt = swift_card["live_receipt"]
+        self.assertIsNotNone(receipt)
+        self.assertEqual(receipt["verdict"], "PASS")
+        self.assertEqual(receipt["attestation_kind"], "hardware_throughput_probe")
+        self.assertIsNone(receipt["quality_pass_rate"])
+        self.assertIsNone(receipt["quality_pass_rate_pct"])
+        self.assertIsNone(receipt["prompts_passed"])
+        self.assertIsNone(receipt["prompts_total"])
+        self.assertEqual(receipt["median_decode_tps"], 198.96)
+        self.assertEqual(receipt["mean_decode_tps"], 195.4)
+        self.assertEqual(receipt["mean_ttft_ms"], 35.4)
+        self.assertEqual(receipt["max_ttft_ms"], 39.2)
+        self.assertIsNone(receipt["p95_ttft_ms"])
+        self.assertEqual(receipt["latency_scope"], "local_gpu_attestation")
+
+        # UI renderers must handle null quality & local_gpu_attestation without WAN/undefined leaks
+        for ui_path in (
+            REPO_ROOT / "web" / "model-cards" / "AlexModelCards.tsx",
+            REPO_ROOT / "web" / "model-cards" / "index.html",
+        ):
+            src = ui_path.read_text(encoding="utf-8")
+            self.assertIn("Hardware attestation", src, str(ui_path))
+            self.assertIn("local_gpu_attestation", src, str(ui_path))
+            self.assertIn("local GPU TTFT", src, str(ui_path))
+
 
 if __name__ == "__main__":
     unittest.main()
