@@ -17,10 +17,123 @@ REVISION = "7936080b41163874f38610f46f438e2c0757f9fd"
 RECIPE = Path(__file__).resolve().parents[1] / "voxcpm2_lora_recipe.yaml"
 
 
-def trainer_config():
-    import yaml
+def _strip_yaml_comment(line):
+    in_single = False
+    in_double = False
+    escaped = False
+    for idx, ch in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+        if in_double and ch == "\\":
+            escaped = True
+            continue
+        if ch == "'" and not in_double:
+            in_single = not in_single
+        elif ch == '"' and not in_single:
+            in_double = not in_double
+        elif ch == "#" and not in_single and not in_double and (idx == 0 or line[idx - 1].isspace()):
+            return line[:idx]
+    return line
 
-    config = yaml.safe_load(RECIPE.read_text())
+
+def _parse_yaml_scalar(raw):
+    value = raw.strip()
+    if value in ("", "null", "Null", "NULL", "~"):
+        return None
+    if value in ("true", "True", "TRUE"):
+        return True
+    if value in ("false", "False", "FALSE"):
+        return False
+    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+        return json.loads(value)
+    if len(value) >= 2 and value[0] == "'" and value[-1] == "'":
+        return value[1:-1].replace("''", "'")
+    if re.fullmatch(r"[+-]?\d+", value):
+        return int(value)
+    if re.fullmatch(r"[+-]?(?:\d+\.\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)", value):
+        return float(value)
+    return value
+
+
+def _load_yaml_stdlib(text):
+    root = {}
+    stack = [(-1, root)]
+    for lineno, raw_line in enumerate(text.splitlines(), start=1):
+        cleaned = _strip_yaml_comment(raw_line).rstrip()
+        if not cleaned.strip():
+            continue
+        stripped = cleaned.lstrip(" ")
+        if stripped.startswith("\t"):
+            raise ValueError(f"YAML tabs not supported on line {lineno}")
+        indent = len(cleaned) - len(stripped)
+        while len(stack) > 1 and indent <= stack[-1][0]:
+            stack.pop()
+        if indent <= stack[-1][0]:
+            raise ValueError(f"invalid YAML indentation on line {lineno}")
+        match = re.match(r"^([^:\s][^:]*?)\s*:(?:\s+(.*)|\s*)$", stripped)
+        if not match:
+            raise ValueError(f"unsupported YAML syntax on line {lineno}")
+        key = str(_parse_yaml_scalar(match.group(1)))
+        rest = match.group(2)
+        parent = stack[-1][1]
+        if rest is None:
+            child = {}
+            parent[key] = child
+            stack.append((indent, child))
+        else:
+            parent[key] = _parse_yaml_scalar(rest)
+    return root
+
+
+def _format_yaml_scalar(value):
+    if value is None:
+        return "null"
+    if type(value) is bool:
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    text = str(value)
+    if (
+        not text
+        or text != text.strip()
+        or text.lower() in ("null", "true", "false", "~")
+        or any(ch in text for ch in (":", "#", "\n", "\r", '"', "'"))
+    ):
+        return json.dumps(text, ensure_ascii=False)
+    return text
+
+
+def _dump_yaml_stdlib(data, indent=0):
+    lines = []
+    prefix = " " * indent
+    for key, value in data.items():
+        if isinstance(value, dict):
+            lines.append(f"{prefix}{key}:")
+            lines.extend(_dump_yaml_stdlib(value, indent + 2).splitlines())
+        else:
+            lines.append(f"{prefix}{key}: {_format_yaml_scalar(value)}")
+    return "\n".join(lines) + "\n"
+
+
+def load_yaml(text):
+    try:
+        import yaml
+    except ModuleNotFoundError:
+        return _load_yaml_stdlib(text)
+    return yaml.safe_load(text)
+
+
+def dump_yaml(data):
+    try:
+        import yaml
+    except ModuleNotFoundError:
+        return _dump_yaml_stdlib(data)
+    return yaml.safe_dump(data, sort_keys=False)
+
+
+def trainer_config():
+    config = load_yaml(RECIPE.read_text())
     if config.pop("base_model_sha") != REVISION or config.pop("base_model_repo") != MODEL:
         raise ValueError("unexpected base model")
     config["pretrained_path"] = f"/work/{REVISION}"
@@ -313,9 +426,7 @@ def main():
     if args.heartbeat_timeout <= 0:
         parser.error("heartbeat timeout must be positive")
     if args.render_config:
-        import yaml
-
-        print(yaml.safe_dump(trainer_config(), sort_keys=False), end="")
+        print(dump_yaml(trainer_config()), end="")
         return 0
     if args.dry_run:
         print(

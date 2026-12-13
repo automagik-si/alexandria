@@ -9,13 +9,17 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from datetime import datetime
 from io import StringIO
 from pathlib import Path
 from threading import Event
 from unittest.mock import Mock, patch
 
-import yaml
-from jsonschema import Draft202012Validator, FormatChecker
+try:
+    from jsonschema import Draft202012Validator, FormatChecker
+except ModuleNotFoundError:
+    Draft202012Validator = None
+    FormatChecker = None
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -45,10 +49,245 @@ RECEIPT = {"vm_absent": True, "os_volume_absent": True}
 COMPLETE = {"seq": 2, "state": "succeeded", **DIGEST}
 
 
+_RFC3339_DATETIME_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|([+-])(\d{2}):(\d{2}))\Z"
+)
+_SUPPORTED_SCHEMA_KEYWORDS = frozenset(
+    {
+        "$schema",
+        "$id",
+        "$defs",
+        "$ref",
+        "title",
+        "description",
+        "type",
+        "const",
+        "enum",
+        "required",
+        "properties",
+        "additionalProperties",
+        "minLength",
+        "maxLength",
+        "minimum",
+        "maximum",
+        "pattern",
+        "format",
+        "oneOf",
+        "anyOf",
+        "allOf",
+        "not",
+        "if",
+        "then",
+        "else",
+    }
+)
+
+
+def _json_equal(left, right):
+    if type(left) is bool or type(right) is bool:
+        return type(left) is type(right) and left == right
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return left == right
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(
+            _json_equal(left[k], right[k]) for k in left
+        )
+    if isinstance(left, list):
+        return len(left) == len(right) and all(
+            _json_equal(a, b) for a, b in zip(left, right)
+        )
+    return left == right
+
+
+def _is_json_type(value, expected):
+    if expected == "null":
+        return value is None
+    if expected == "boolean":
+        return type(value) is bool
+    if expected == "integer":
+        return type(value) is int or (type(value) is float and value.is_integer())
+    if expected == "number":
+        return isinstance(value, (int, float)) and type(value) is not bool
+    if expected == "string":
+        return isinstance(value, str)
+    if expected == "object":
+        return isinstance(value, dict)
+    if expected == "array":
+        return isinstance(value, list)
+    raise ValueError(f"unsupported JSON Schema type: {expected}")
+
+
+def _is_rfc3339_datetime(value):
+    match = _RFC3339_DATETIME_RE.match(value)
+    if not match:
+        return False
+    if match.group(2) is not None:
+        tz_hours, tz_minutes = int(match.group(2)), int(match.group(3))
+        if tz_hours > 23 or tz_minutes > 59:
+            return False
+    normalized = value.replace(" ", "T").replace("t", "T")
+    if normalized.endswith(("Z", "z")):
+        normalized = normalized[:-1] + "+00:00"
+    try:
+        datetime.fromisoformat(normalized)
+    except ValueError:
+        return False
+    return True
+
+
+class _StdlibDraft202012Validator:
+    """Strict stdlib Draft 2020-12 JSON Schema validator used when jsonschema is absent."""
+
+    def __init__(self, schema_doc, root=None):
+        self.schema = schema_doc
+        self._root = schema_doc if root is None else root
+        self._check_schema(schema_doc)
+
+    def evolve(self, *, schema):
+        return _StdlibDraft202012Validator(schema, root=self._root)
+
+    def _resolve_ref(self, ref):
+        if ref == "#":
+            return self._root
+        if not isinstance(ref, str) or not ref.startswith("#/"):
+            raise ValueError(f"unsupported $ref: {ref!r}")
+        node = self._root
+        for raw_part in ref[2:].split("/"):
+            part = raw_part.replace("~1", "/").replace("~0", "~")
+            if not isinstance(node, dict) or part not in node:
+                raise ValueError(f"unresolved $ref: {ref!r}")
+            node = node[part]
+        return node
+
+    def _check_schema(self, node):
+        if isinstance(node, bool):
+            return
+        if not isinstance(node, dict):
+            raise ValueError(f"invalid schema node: {type(node).__name__}")
+        unknown = set(node) - _SUPPORTED_SCHEMA_KEYWORDS
+        if unknown:
+            raise ValueError(f"unsupported JSON Schema keywords: {sorted(unknown)}")
+        if "$ref" in node:
+            self._resolve_ref(node["$ref"])
+        for sub in node.get("$defs", {}).values():
+            self._check_schema(sub)
+        for sub in node.get("properties", {}).values():
+            self._check_schema(sub)
+        if "additionalProperties" in node:
+            self._check_schema(node["additionalProperties"])
+        for key in ("oneOf", "anyOf", "allOf"):
+            if key in node:
+                for sub in node[key]:
+                    self._check_schema(sub)
+        for key in ("not", "if", "then", "else"):
+            if key in node:
+                self._check_schema(node[key])
+
+    def _matches(self, instance, subschema):
+        return next(self._errors(instance, subschema, "$"), None) is None
+
+    def _errors(self, instance, subschema, path="$"):
+        if isinstance(subschema, bool):
+            if not subschema:
+                yield f"{path}: rejected by false schema"
+            return
+
+        if "$ref" in subschema:
+            yield from self._errors(instance, self._resolve_ref(subschema["$ref"]), path)
+
+        if "type" in subschema:
+            expected = subschema["type"]
+            allowed = [expected] if isinstance(expected, str) else list(expected)
+            if not any(_is_json_type(instance, item) for item in allowed):
+                yield f"{path}: expected type {expected!r}, got {type(instance).__name__}"
+
+        if "const" in subschema and not _json_equal(instance, subschema["const"]):
+            yield f"{path}: value does not match const"
+
+        if "enum" in subschema and not any(
+            _json_equal(instance, option) for option in subschema["enum"]
+        ):
+            yield f"{path}: value not in enum"
+
+        if isinstance(instance, str):
+            if "minLength" in subschema and len(instance) < subschema["minLength"]:
+                yield f"{path}: string shorter than minLength"
+            if "maxLength" in subschema and len(instance) > subschema["maxLength"]:
+                yield f"{path}: string longer than maxLength"
+            if "pattern" in subschema and re.search(subschema["pattern"], instance) is None:
+                yield f"{path}: string does not match pattern"
+            if "format" in subschema:
+                fmt = subschema["format"]
+                if fmt != "date-time":
+                    raise ValueError(f"unsupported JSON Schema format: {fmt!r}")
+                if not _is_rfc3339_datetime(instance):
+                    yield f"{path}: invalid date-time format"
+
+        if isinstance(instance, (int, float)) and type(instance) is not bool:
+            if "minimum" in subschema and instance < subschema["minimum"]:
+                yield f"{path}: value below minimum"
+            if "maximum" in subschema and instance > subschema["maximum"]:
+                yield f"{path}: value above maximum"
+
+        if isinstance(instance, dict):
+            for req in subschema.get("required", ()):
+                if req not in instance:
+                    yield f"{path}: missing required key {req!r}"
+            props = subschema.get("properties", {})
+            for key, prop_schema in props.items():
+                if key in instance:
+                    yield from self._errors(instance[key], prop_schema, f"{path}.{key}")
+            if "additionalProperties" in subschema:
+                additional = subschema["additionalProperties"]
+                for key, value in instance.items():
+                    if key in props:
+                        continue
+                    if additional is False:
+                        yield f"{path}: unexpected additional property {key!r}"
+                    elif isinstance(additional, dict):
+                        yield from self._errors(value, additional, f"{path}.{key}")
+
+        if "allOf" in subschema:
+            for item in subschema["allOf"]:
+                yield from self._errors(instance, item, path)
+
+        if "anyOf" in subschema and not any(
+            self._matches(instance, item) for item in subschema["anyOf"]
+        ):
+            yield f"{path}: did not match anyOf"
+
+        if "oneOf" in subschema:
+            matched = sum(1 for item in subschema["oneOf"] if self._matches(instance, item))
+            if matched != 1:
+                yield f"{path}: matched {matched} schemas in oneOf (expected 1)"
+
+        if "not" in subschema and self._matches(instance, subschema["not"]):
+            yield f"{path}: matched forbidden 'not' schema"
+
+        if "if" in subschema:
+            if self._matches(instance, subschema["if"]):
+                if "then" in subschema:
+                    yield from self._errors(instance, subschema["then"], path)
+            elif "else" in subschema:
+                yield from self._errors(instance, subschema["else"], path)
+
+    def is_valid(self, instance):
+        return self._matches(instance, self.schema)
+
+    def validate(self, instance):
+        err = next(self._errors(instance, self.schema, "$"), None)
+        if err is not None:
+            raise ValueError(err)
+
+
 def schema(name):
     data = json.loads((ROOT / "contracts" / f"{name}.schema.json").read_text())
-    Draft202012Validator.check_schema(data)
-    return Draft202012Validator(data, format_checker=FormatChecker())
+    if Draft202012Validator is not None:
+        Draft202012Validator.check_schema(data)
+        return Draft202012Validator(data, format_checker=FormatChecker())
+    return _StdlibDraft202012Validator(data)
 
 
 def privacy_findings(record):
@@ -71,7 +310,7 @@ def privacy_findings(record):
 
 class RecipeTests(unittest.TestCase):
     def test_proof3_defaults_and_trainer_config(self):
-        config = yaml.safe_load(runner.RECIPE.read_text())
+        config = runner.load_yaml(runner.RECIPE.read_text())
         for key, value in {
             "base_model_repo": "openbmb/VoxCPM2",
             "base_model_sha": SHA,
