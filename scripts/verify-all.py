@@ -96,6 +96,7 @@ TEST_DIRS = [
     "cognition/voice",
     "cognition/ocr",
     "models/tts",
+    "models/tts/voxcpm2-lora/tests",
     "commons/pii",
     "commons/distill",
     "intelligence-score",
