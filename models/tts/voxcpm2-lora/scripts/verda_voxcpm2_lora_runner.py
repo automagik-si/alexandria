@@ -239,11 +239,15 @@ class Spot:
                 continue
             if vm["hostname"] != self.name or (self.vm_id and vm["id"] != self.vm_id):
                 raise RuntimeError("instance identity changed")
-            prev_volume_id = self.volume_id
-            recovered = not self.vm_id
+            changed = (
+                self.awaiting_visibility
+                or not self.vm_id
+                or bool(vm.get("os_volume_id") and vm.get("os_volume_id") != self.volume_id)
+            )
+            self.awaiting_visibility = False
             self.vm_id = vm["id"]
             self.volume_id = vm.get("os_volume_id") or self.volume_id
-            if recovered or self.volume_id != prev_volume_id:
+            if changed:
                 self.save()
             self.api.call(
                 "PUT",
@@ -255,9 +259,6 @@ class Spot:
                     "volume_ids": [self.volume_id] if self.volume_id else [],
                 },
             )
-            if self.awaiting_visibility:
-                self.awaiting_visibility = False
-                self.save()
             return False
         # Recently accepted VMs can be missing from the first inventory pages.
         return not self.awaiting_visibility and bool(self.vm_id)
@@ -288,7 +289,8 @@ class Spot:
 
     def teardown(self, sleep=None):
         sleep = sleep or time.sleep
-        previous_clear = False
+        previous = {"vm_absent": False, "os_volume_absent": False}
+        confirmed = {"vm_absent": False, "os_volume_absent": False}
         for attempt in range(30):
             if attempt:
                 sleep(5)
@@ -302,13 +304,11 @@ class Spot:
                 except Exception:  # noqa: BLE001 - always attempt both resource deletions
                     # A failed lookup or delete is never proof of absence.
                     receipt[key] = False
-            clear = all(receipt.values())
-            if clear and previous_clear:
-                return receipt
-            previous_clear = clear
-        if previous_clear:
-            return {"vm_absent": False, "os_volume_absent": False}
-        return receipt
+            confirmed = {key: previous[key] and receipt[key] for key in receipt}
+            if all(confirmed.values()):
+                return confirmed
+            previous = receipt
+        return confirmed
 
 
 @contextmanager
@@ -457,7 +457,14 @@ def main():
     with cancellation() as stop:
         if args.mock_lifecycle:
             event = {"seq": 1, "state": "succeeded", "adapter_sha256": "a" * 64}
-            result = run(Spot(MockAPI(), name), {}, lambda: event, stop, sleep=lambda _: None)
+            result = run(
+                Spot(MockAPI(), name),
+                {},
+                lambda: event,
+                stop,
+                args.heartbeat_timeout,
+                sleep=lambda _: None,
+            )
         else:
             if not args.run_dir:
                 parser.error("--run-dir required for live operations")

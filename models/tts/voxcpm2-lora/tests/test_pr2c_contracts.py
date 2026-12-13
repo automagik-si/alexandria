@@ -848,6 +848,86 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(self.api.vms or self.api.volumes)
             self.assertIs(json.loads(marker.read_text())["awaiting_visibility"], False)
 
+    def test_lost_vm_delete_response_still_confirms_cleanup_and_reconcile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            self.spot.marker = path / "spot.json"
+            self.spot.save()
+            drop_once = [True]
+
+            def lose_vm_delete_response(method, endpoint, *args):
+                response = self.call(method, endpoint, *args)
+                if method == "PUT" and endpoint == "/instances" and drop_once:
+                    drop_once.pop()
+                    raise ConnectionError("lost DELETE response")
+                return response
+
+            self.api.call.side_effect = lose_vm_delete_response
+            result = self.execute(lambda: COMPLETE)
+            self.assertEqual(result["status"], "succeeded")
+            self.assertEqual(result["metadata"]["artifact_digest"], DIGEST)
+            self.assertFalse(drop_once)
+            self.assertIs(json.loads(self.spot.marker.read_text())["awaiting_visibility"], False)
+
+        # Also prove --reconcile recovers if the controller dies on that lost DELETE response.
+        with tempfile.TemporaryDirectory() as directory:
+            api = runner.MockAPI()
+            spot = runner.Spot(api, "voice-" + "b" * 32, Path(directory) / "spot.json")
+            spot.save()
+            spot.create({})
+            orig_call = api.call
+
+            def crash_after_delete(method, endpoint, *args):
+                response = orig_call(method, endpoint, *args)
+                if method == "PUT" and endpoint == "/instances":
+                    raise ConnectionError("controller died after server delete")
+                return response
+
+            api.call = Mock(side_effect=crash_after_delete)
+            with self.assertRaises(ConnectionError):
+                spot.remove_vm()
+            # Server deleted the VM and journal recorded awaiting_visibility=False on sighting.
+            self.assertEqual(api.vms, [])
+            self.assertIs(json.loads(spot.marker.read_text())["awaiting_visibility"], False)
+
+            api.call = Mock(wraps=orig_call)
+            with (
+                patch.object(runner, "Verda", return_value=api),
+                patch.object(sys, "argv", ["runner", "--reconcile", "--run-dir", directory]),
+                patch.object(runner.time, "sleep"),
+                redirect_stdout(StringIO()) as output,
+            ):
+                self.assertEqual(runner.main(), 0)
+            self.assertEqual(json.loads(output.getvalue())["metadata"]["teardown_receipt"], RECEIPT)
+            self.assertFalse(api.vms or api.volumes)
+
+    def test_teardown_fallback_requires_two_clear_reads_per_resource(self):
+        volume_results = [False] * 29 + [True]
+        with (
+            patch.object(self.spot, "remove_vm", return_value=False),
+            patch.object(self.spot, "remove_volume", side_effect=volume_results),
+        ):
+            receipt = self.spot.teardown(sleep=lambda _: None)
+        self.assertEqual(receipt, {"vm_absent": False, "os_volume_absent": False})
+
+    def test_mock_lifecycle_passes_heartbeat_timeout(self):
+        canned = {
+            "status": "succeeded",
+            "metadata": {"teardown_receipt": RECEIPT, "artifact_digest": DIGEST},
+        }
+        with (
+            patch.object(runner, "run", return_value=canned) as mock_run,
+            patch.object(
+                sys,
+                "argv",
+                ["runner", "--mock-lifecycle", "--heartbeat-timeout", "5"],
+            ),
+            redirect_stdout(StringIO()) as output,
+        ):
+            self.assertEqual(runner.main(), 0)
+        self.assertEqual(mock_run.call_args.args[4], 5)
+        self.assertEqual(json.loads(output.getvalue()), canned)
+
 
 if __name__ == "__main__":
     unittest.main()
