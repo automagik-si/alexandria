@@ -766,6 +766,88 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(json.loads(output.getvalue())["metadata"]["teardown_receipt"], RECEIPT)
             self.assertFalse(self.api.vms or self.api.volumes)
 
+    def test_reconcile_preserves_awaiting_visibility_across_delayed_inventory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            self.spot.marker = path / "spot.json"
+            self.spot.save()
+            self.spot.create({})
+            journal = json.loads(self.spot.marker.read_text())
+            self.assertEqual(journal["vm_id"], "vm")
+            self.assertIs(journal["awaiting_visibility"], True)
+
+            hidden = [True, True]
+
+            def delayed(method, endpoint, *args):
+                if method == "GET" and hidden:
+                    if endpoint == "/volumes":
+                        hidden.pop()
+                    return []
+                return self.call(method, endpoint, *args)
+
+            self.api.call.side_effect = delayed
+            with (
+                patch.object(runner, "Verda", return_value=self.api),
+                patch.object(sys, "argv", ["runner", "--reconcile", "--run-dir", directory]),
+                patch.object(runner.time, "sleep"),
+                redirect_stdout(StringIO()) as output,
+            ):
+                self.assertEqual(runner.main(), 0)
+            self.assertFalse(hidden)
+            self.assertEqual(json.loads(output.getvalue())["metadata"]["teardown_receipt"], RECEIPT)
+            self.assertFalse(self.api.vms or self.api.volumes)
+            self.api.call.assert_any_call(
+                "PUT",
+                "/instances",
+                {"id": ["vm"], "action": "delete", "delete_permanently": True, "volume_ids": ["os"]},
+            )
+            self.api.call.assert_any_call(
+                "PUT", "/volumes", {"id": "os", "action": "delete", "is_permanent": True}
+            )
+            updated = json.loads(self.spot.marker.read_text())
+            self.assertIs(updated["awaiting_visibility"], False)
+            self.assertEqual(updated["volume_id"], "os")
+
+    def test_reconcile_legacy_journal_missing_awaiting_visibility_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            marker = path / "spot.json"
+            marker.write_text(json.dumps({"name": self.spot.name, "vm_id": "vm"}))
+            with (
+                patch.object(runner, "Verda", return_value=self.api),
+                patch.object(sys, "argv", ["runner", "--reconcile", "--run-dir", directory]),
+                patch.object(runner.time, "sleep"),
+                redirect_stdout(StringIO()) as output,
+            ):
+                self.assertEqual(runner.main(), 1)
+            receipt = json.loads(output.getvalue())["metadata"]["teardown_receipt"]
+            self.assertIs(receipt["vm_absent"], False)
+
+            # Once the VM appears after delayed empty inventory, legacy reconcile deletes and confirms.
+            self.spot.create({})
+            marker.write_text(json.dumps({"name": self.spot.name, "vm_id": "vm"}))
+            hidden = [True, True]
+
+            def delayed(method, endpoint, *args):
+                if method == "GET" and hidden:
+                    if endpoint == "/volumes":
+                        hidden.pop()
+                    return []
+                return self.call(method, endpoint, *args)
+
+            self.api.call.side_effect = delayed
+            with (
+                patch.object(runner, "Verda", return_value=self.api),
+                patch.object(sys, "argv", ["runner", "--reconcile", "--run-dir", directory]),
+                patch.object(runner.time, "sleep"),
+                redirect_stdout(StringIO()) as output,
+            ):
+                self.assertEqual(runner.main(), 0)
+            self.assertFalse(hidden)
+            self.assertEqual(json.loads(output.getvalue())["metadata"]["teardown_receipt"], RECEIPT)
+            self.assertFalse(self.api.vms or self.api.volumes)
+            self.assertIs(json.loads(marker.read_text())["awaiting_visibility"], False)
+
 
 if __name__ == "__main__":
     unittest.main()

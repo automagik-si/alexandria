@@ -199,7 +199,16 @@ class Spot:
     def save(self):
         if self.marker:
             temporary = self.marker.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"name": self.name, "vm_id": self.vm_id}))
+            temporary.write_text(
+                json.dumps(
+                    {
+                        "name": self.name,
+                        "vm_id": self.vm_id,
+                        "volume_id": self.volume_id,
+                        "awaiting_visibility": self.awaiting_visibility,
+                    }
+                )
+            )
             temporary.replace(self.marker)
 
     def create(self, spec):
@@ -230,10 +239,12 @@ class Spot:
                 continue
             if vm["hostname"] != self.name or (self.vm_id and vm["id"] != self.vm_id):
                 raise RuntimeError("instance identity changed")
-            self.awaiting_visibility = False
+            prev_volume_id = self.volume_id
             recovered = not self.vm_id
             self.vm_id = vm["id"]
             self.volume_id = vm.get("os_volume_id") or self.volume_id
+            if recovered or self.volume_id != prev_volume_id:
+                self.save()
             self.api.call(
                 "PUT",
                 "/instances",
@@ -244,7 +255,8 @@ class Spot:
                     "volume_ids": [self.volume_id] if self.volume_id else [],
                 },
             )
-            if recovered:
+            if self.awaiting_visibility:
+                self.awaiting_visibility = False
                 self.save()
             return False
         # Recently accepted VMs can be missing from the first inventory pages.
@@ -455,6 +467,8 @@ def main():
                 record = json.loads(marker.read_text())
                 spot = Spot(api, record["name"], marker)
                 spot.vm_id = record.get("vm_id")
+                spot.volume_id = record.get("volume_id")
+                spot.awaiting_visibility = bool(record.get("awaiting_visibility", True))
                 receipt = spot.teardown()
                 print(json.dumps({"metadata": {"teardown_receipt": receipt}}))
                 return 0 if all(receipt.values()) else 1
