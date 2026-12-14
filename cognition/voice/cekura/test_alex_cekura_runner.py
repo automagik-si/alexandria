@@ -161,8 +161,12 @@ class CekuraVoiceBenchTests(unittest.TestCase):
             self.assertTrue(entry["required_metrics"])
             self.assertTrue(entry["readiness_status"])
 
-        # Verify NC model separation in TTS suite
+        # Verify Apache-2.0 promotion and NC model separation in TTS suite
         tts_models = {m["repo"]: m for m in matrix["suites"]["tts"]["models"]}
+        self.assertTrue(tts_models["openbmb/VoxCPM2"]["public_billing_allowed"])
+        self.assertTrue(tts_models["openbmb/VoxCPM2"]["public_track"])
+        self.assertTrue(tts_models["openbmb/VoxCPM2"]["product_assistant_allowed"])
+        self.assertEqual(tts_models["openbmb/VoxCPM2"]["native_sample_rate_hz"], 48000)
         self.assertTrue(tts_models["Qwen/Qwen3-TTS-12Hz-1.7B-Base"]["public_billing_allowed"])
         self.assertTrue(tts_models["cloud0day3/spero-1"]["public_billing_allowed"])
         self.assertFalse(tts_models["fishaudio/drama-3"]["public_billing_allowed"])
@@ -186,6 +190,25 @@ class CekuraVoiceBenchTests(unittest.TestCase):
 
     def test_tts_license_hard_gate_blocks_drama3_fishaudio_and_unlisted_models(self) -> None:
         self.assertEqual(DEFAULT_TTS_BASE_URL, "http://127.0.0.1:8102/v1")
+
+        # Promoted Apache-2.0 primary: openbmb/VoxCPM2 (and aliases alex-tts, alex-tts-voxcpm2) pass BOTH public_apache2 and product_assistant_voice
+        for vox_id in ("openbmb/VoxCPM2", "alex-tts", "alex-tts-voxcpm2"):
+            vox_pub = classify_tts_track(vox_id, requested_track="public_apache2")
+            self.assertEqual(vox_pub["track"], "public_apache2")
+            self.assertEqual(vox_pub["license"], "apache-2.0")
+            self.assertTrue(vox_pub["public_track"])
+            self.assertTrue(vox_pub["public_billing_allowed"])
+            self.assertTrue(vox_pub["public_tts_resale_allowed"])
+            self.assertTrue(vox_pub["product_assistant_allowed"])
+
+            vox_asst = classify_tts_track(vox_id, requested_track="product_assistant_voice")
+            self.assertEqual(vox_asst["track"], "product_assistant_voice")
+            self.assertEqual(vox_asst["license"], "apache-2.0")
+            self.assertTrue(vox_asst["public_track"])
+            self.assertTrue(vox_asst["public_billing_allowed"])
+            self.assertTrue(vox_asst["public_tts_resale_allowed"])
+            self.assertTrue(vox_asst["product_assistant_allowed"])
+            self.assertIsNone(vox_asst["annual_revenue_threshold_usd"])
 
         pub = classify_tts_track("Qwen/Qwen3-TTS-12Hz-1.7B-Base", requested_track="public_apache2")
         self.assertTrue(pub["public_track"])

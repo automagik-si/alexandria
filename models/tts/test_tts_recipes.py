@@ -353,16 +353,38 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
             self.assertTrue(entry["public_commercial_eligible"])
             self.assertTrue(entry["hosted_service_allowed"])
 
-        # Primary assistant TTS in voice-pipeline-spec.json MUST align with Drama 3 in tts-adoption-spec.json
+        # Primary assistant & public TTS in voice-pipeline-spec.json MUST align with Apache-2.0 openbmb/VoxCPM2
         primary_stage = voice_spec["stages"]["text_to_speech_primary_assistant_track"]
-        self.assertEqual(primary_stage["role"], "alex-tts-drama3")
-        self.assertEqual(primary_stage["native_sample_rate_hz"], 44100)
-        self.assertFalse(primary_stage["public_tts_resale_allowed"])
-        self.assertEqual(primary_stage["attribution_required"], "Built with Fish Audio")
+        self.assertEqual(primary_stage["role"], "alex-tts")
+        self.assertIn("alex-tts-voxcpm2", primary_stage["aliases"])
+        self.assertEqual(primary_stage["models"], ["openbmb/VoxCPM2"])
+        self.assertEqual(primary_stage["license"], "apache-2.0")
+        self.assertEqual(primary_stage["native_sample_rate_hz"], 48000)
+        self.assertTrue(primary_stage["public_tts_resale_allowed"])
+        self.assertTrue(primary_stage["product_assistant_allowed"])
+        self.assertEqual(primary_stage["attribution_header"], "openbmb/VoxCPM2 (Apache-2.0)")
 
-        # FishAudio Drama 3 MUST remain blocked from public TTS-as-a-Service resale billing AND allowed for first-party assistant voice!
+        public_stage = voice_spec["stages"]["text_to_speech_public_track"]
+        self.assertEqual(public_stage["role"], "alex-tts")
+        self.assertEqual(public_stage["primary_model"], "openbmb/VoxCPM2")
+        self.assertIn("openbmb/VoxCPM2", public_stage["models"])
+        self.assertEqual(public_stage["native_sample_rate_hz"], 48000)
+
+        internal_stage = voice_spec["stages"]["text_to_speech_internal_benchmark_track"]
+        self.assertEqual(internal_stage["status"], "internal_benchmark_only")
+        self.assertEqual(internal_stage["role"], "alex-tts-drama3")
+        self.assertEqual(internal_stage["native_sample_rate_hz"], 44100)
+        self.assertFalse(internal_stage["public_tts_resale_allowed"])
+        self.assertEqual(internal_stage["attribution_required"], "Built with Fish Audio")
+
+        # FishAudio Drama 3 MUST remain quarantined to internal benchmark / NC evaluation and blocked from public TTS resale!
         fish_entry = by_hf["fishaudio/drama-3"]
-        self.assertEqual(fish_entry["role_priority"], "primary_first_party_assistant_tts")
+        self.assertEqual(fish_entry["role_priority"], "internal_benchmark_only")
+        self.assertEqual(
+            fish_entry["catalog_alignment"]["voice_pipeline_spec_stage"],
+            "text_to_speech_internal_benchmark_track",
+        )
+        self.assertFalse(fish_entry["catalog_alignment"]["first_party_assistant_pipeline_enabled"])
         self.assertFalse(fish_entry["public_commercial_eligible"])
         self.assertFalse(fish_entry["hosted_service_allowed"])
         self.assertTrue(fish_entry["product_assistant_allowed"])
@@ -380,7 +402,21 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
             "optional_apache2_fallback_public_tts_resale_only",
         )
 
+        # Live public Apache-2.0 primary: openbmb/VoxCPM2 (48,000 Hz, pinned SHA, commercial-ready)
+        self.assertEqual(tts_spec["wire_contract"]["request_fields"]["primary_native_sample_rate_hz"], 48000)
+        self.assertIn(48000, tts_spec["wire_contract"]["request_fields"]["supported_output_sample_rates_hz"])
+        vox_entry = by_hf["openbmb/VoxCPM2"]
+        self.assertEqual(vox_entry["alex_model_id"], "alex-tts")
+        self.assertEqual(vox_entry["role_priority"], "primary_public_apache2_tts")
+        self.assertEqual(vox_entry["hf_revision"], "7936080b41163874f38610f46f438e2c0757f9fd")
+        self.assertEqual(vox_entry["license"], "apache-2.0")
+        self.assertTrue(vox_entry["public_commercial_eligible"])
+        self.assertTrue(vox_entry["hosted_service_allowed"])
+        self.assertEqual(vox_entry["architecture"]["sample_rate_hz"], 48000)
+        self.assertEqual(vox_entry["attribution_header"], "openbmb/VoxCPM2 (Apache-2.0)")
+
         public_catalog_repos = {m.get("weights", {}).get("repo") for m in catalog["public_roster"]}
+        self.assertIn("openbmb/VoxCPM2", public_catalog_repos)
         self.assertNotIn("fishaudio/drama-3", public_catalog_repos)
         self.assertNotIn("fishaudio/drama-3-int4", public_catalog_repos)
 
@@ -398,6 +434,20 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
                     self.assertEqual(prof["cloned_ptbr_en_radix_cached_44100hz"]["c1"]["ttfa_p50_ms"], 52.1)
                     self.assertEqual(prof["barge_in_cancel_ms"]["p95"], 0.19)
                     self.assertTrue(prof["receipt_url"].startswith("https://"))
+                elif model["hf_repo"] == "openbmb/VoxCPM2" and gpu == "rtx_3090_24gb":
+                    self.assertEqual(prof["status"], "live_verified")
+                    self.assertEqual(prof["vram_gib"], 5.31)
+                    self.assertEqual(prof["vram_mib"], 5437)
+                    self.assertEqual(round(prof["vram_mib"] / 1024.0, 2), prof["vram_gib"])
+                    self.assertEqual(prof["local_rtf_c1_min"], 0.472)
+                    self.assertEqual(prof["local_rtf_c1_max"], 0.48)
+                    self.assertEqual(prof["sample_rate_hz"], 48000)
+                    self.assertTrue(prof["receipt_url"].startswith("https://"))
+                elif model["hf_repo"] == "openbmb/VoxCPM2" and gpu == "rtx_pro_6000_96gb":
+                    self.assertEqual(prof["status"], "live_verified")
+                    self.assertEqual(prof["vram_gb"], 6.18)
+                    self.assertEqual(prof["local_rtf_c1"], 0.294)
+                    self.assertTrue(prof["receipt_url"].startswith("https://"))
                 else:
                     self.assertIn(
                         prof["status"],
@@ -405,11 +455,38 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
                         f"Unmeasured GPU profile {model['alex_model_id']}/{gpu} missing honesty tag",
                     )
             recipe_dir = REPO_ROOT / model["serving_stack"]["recipe_dir"]
-            self.assertTrue((recipe_dir / "Dockerfile").is_file())
-            self.assertTrue((recipe_dir / "docker-compose.yml").is_file())
-            self.assertTrue((REPO_ROOT / model["serving_stack"]["env_profile"]).is_file())
+            if "env_profile" in model["serving_stack"]:
+                self.assertTrue((recipe_dir / "Dockerfile").is_file())
+                self.assertTrue((recipe_dir / "docker-compose.yml").is_file())
+                self.assertTrue((REPO_ROOT / model["serving_stack"]["env_profile"]).is_file())
+            else:
+                self.assertTrue((REPO_ROOT / model["serving_stack"]["recipe_card"]).is_file())
 
     def test_pipecat_pluggable_tts_wiring_and_fail_closed_fishaudio_guard(self) -> None:
+        # Primary default: Apache-2.0 openbmb/VoxCPM2 (`alex-tts` & alias `alex-tts-voxcpm2`, 48000 Hz native)
+        default_cfg = pipecat_voice.build_alex_tts_config(env={})
+        self.assertEqual(default_cfg["model"], "alex-tts")
+        self.assertEqual(default_cfg["license"], "apache-2.0")
+        self.assertEqual(default_cfg["native_sample_rate"], 48000)
+        self.assertEqual(default_cfg["sample_rate"], 48000)
+        self.assertEqual(default_cfg["base_url"], "https://llm.automagik.si/v1")
+        self.assertEqual(default_cfg["attribution"], "openbmb/VoxCPM2 (Apache-2.0)")
+        self.assertTrue(default_cfg["public_commercial_eligible"])
+        self.assertTrue(default_cfg["public_tts_resale_allowed"])
+        self.assertTrue(default_cfg["product_assistant_allowed"])
+
+        vox_alias_cfg = pipecat_voice.build_alex_tts_config(
+            model="alex-tts-voxcpm2",
+            sample_rate=24000,
+            env={},
+        )
+        self.assertEqual(vox_alias_cfg["model"], "alex-tts-voxcpm2")
+        self.assertEqual(vox_alias_cfg["license"], "apache-2.0")
+        self.assertEqual(vox_alias_cfg["native_sample_rate"], 48000)
+        self.assertEqual(vox_alias_cfg["sample_rate"], 24000)
+        self.assertTrue(vox_alias_cfg["public_commercial_eligible"])
+        self.assertTrue(vox_alias_cfg["product_assistant_allowed"])
+
         qwen_cfg = pipecat_voice.build_alex_tts_config(
             model="alex-tts-qwen3",
             base_url="http://127.0.0.1:8100/v1",
@@ -429,7 +506,7 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
         self.assertEqual(spero_cfg["voice"], "spero-f1")
         self.assertTrue(spero_cfg["public_commercial_eligible"])
 
-        # Primary assistant default: alex-tts-drama3 (FACL v1.0 product-assistant-voice, 44100 Hz native -> 24000 Hz Pipecat)
+        # Internal benchmark / FACL v1.0 gated model: alex-tts-drama3 requires explicit opt-in & blocks public resale
         with self.assertRaises(PermissionError):
             pipecat_voice.build_alex_tts_config(model="alex-tts-drama3", env={})
         with self.assertRaises(PermissionError):
@@ -442,10 +519,11 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
                 },
             )
         drama_cfg = pipecat_voice.build_alex_tts_config(
+            model="alex-tts-drama3",
             env={
                 "ALEX_FISH_LICENSE_SCOPE": "product-assistant-voice",
                 "ALEX_FISH_ANNUAL_REV_UNDER_500K": "1",
-            }
+            },
         )
         self.assertEqual(drama_cfg["model"], "alex-tts-drama3")
         self.assertEqual(drama_cfg["native_sample_rate"], 44100)

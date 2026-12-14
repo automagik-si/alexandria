@@ -267,7 +267,7 @@ def compute_roster_pricing(
             cache_pico = int(round(in_pico * cache_ratio))
             out_pico = in_pico if entry["modality"] in ("document_ocr",) else 0
         else:
-            # Per-audio-second STT (e.g. GigaAM-Multilingual-v2)
+            # Per-audio-second STT/TTS (e.g. GigaAM-Multilingual-v2, VoxCPM2)
             dph = float(eref["est_gpu_usd_per_hr"])
             audio_hrs = float(eref["est_audio_hours_per_gpu_hr"])
             watts = float(eref["est_watts"])
@@ -433,7 +433,7 @@ def format_table(pricing: list[TokenPricing], tax_rate: float, grid_region: str)
             lines.append(
                 f"{p.model_id:20s} | {p.stage:17s} | {p.wh_per_1m_out:7.2f} | {p.gco2e_per_1m_out:8.2f} | ${p.carbon_usd_per_1m_out:7.5f} | ${p.input_usd_per_1m:8.4f} | ${p.cache_read_usd_per_1m:8.4f} | ${p.output_usd_per_1m:8.4f} | {ded:10s}"
             )
-    lines.append("* alex-stt row shows Wh / gCO2e / carbon USD / gross USD per audio-hour.")
+    lines.append("* per_audio_second_estimated rows (alex-stt, alex-tts) show Wh / gCO2e / carbon USD / gross USD per audio-hour.")
     return "\n".join(lines)
 
 

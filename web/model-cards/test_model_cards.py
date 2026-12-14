@@ -32,6 +32,7 @@ class OpenIntelligenceModelCardsTests(unittest.TestCase):
         self.assertEqual(card_ids, catalog_public_ids)
         self.assertGreaterEqual(len(card_ids), 25)
         self.assertIn("alex-finops", card_ids)
+        self.assertIn("alex-tts", card_ids)
 
         for forbidden in ("alex-tts-pt", "alex-tts-en", "alex-q8", "alex-dflash2", "alex-pii"):
             self.assertNotIn(forbidden, card_ids)

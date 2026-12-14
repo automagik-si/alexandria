@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-14",
   "name": "alexandria-sub-500ms-voice-pipeline",
-  "languages": ["pt-BR", "en"],
+  "languages": ["pt-BR", "en", "es"],
   "transport": {
     "preferred": "WebRTC / persistent HTTP/2+3 keep-alive via nearest regional GPU PoP (runtime/global-pops.json)",
     "priority_lane": "realtime_voice",
@@ -34,25 +34,56 @@
       "first_clause_tokens_target": 12
     },
     "text_to_speech_primary_assistant_track": {
-      "status": "primary_first_party_assistant_tts",
+      "status": "primary_public_and_first_party_apache2_tts",
+      "role": "alex-tts",
+      "aliases": ["alex-tts-voxcpm2", "openbmb/VoxCPM2", "voxcpm2"],
+      "models": ["openbmb/VoxCPM2"],
+      "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+      "license": "apache-2.0",
+      "license_scope": "public-commercial-apache-2.0",
+      "attribution_header": "openbmb/VoxCPM2 (Apache-2.0)",
+      "public_tts_resale_allowed": true,
+      "product_assistant_allowed": true,
+      "native_sample_rate_hz": 48000,
+      "supported_output_sample_rates_hz": [48000, 24000, 16000],
+      "target_first_audio_ms": 95,
+      "live_endpoints": [
+        "https://llm.automagik.si/v1/audio/speech",
+        "https://automagik.si/api/alexandria/speech",
+        "https://voice.automagik.si/v1/audio/speech"
+      ],
+      "note": "Promoted primary commercial and first-party Alexandria TTS on Apache-2.0 openbmb/VoxCPM2 (native 48 kHz; live HTTP 200 on https://llm.automagik.si/v1/audio/speech for alex-tts and alex-tts-voxcpm2, and https://automagik.si/api/alexandria/speech returning X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0)). FishAudio Drama 3 is quarantined strictly to internal/NC benchmark evaluation."
+    },
+    "text_to_speech_public_track": {
+      "status": "primary_public_apache2_tts",
+      "role": "alex-tts",
+      "aliases": ["alex-tts-voxcpm2", "openbmb/VoxCPM2", "voxcpm2"],
+      "primary_model": "openbmb/VoxCPM2",
+      "models": ["openbmb/VoxCPM2", "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "cloud0day3/spero-1"],
+      "optional_fallback_models": ["Qwen/Qwen3-TTS-12Hz-1.7B-Base", "cloud0day3/spero-1"],
+      "license": "apache-2.0",
+      "license_scope": "public-commercial-apache-2.0",
+      "attribution_header": "openbmb/VoxCPM2 (Apache-2.0)",
+      "public_tts_resale_allowed": true,
+      "product_assistant_allowed": true,
+      "native_sample_rate_hz": 48000,
+      "supported_output_sample_rates_hz": [48000, 24000, 16000],
+      "target_first_audio_ms": 95,
+      "note": "Promoted Apache-2.0 primary openbmb/VoxCPM2 (alex-tts / alex-tts-voxcpm2, native 48 kHz) serves both public commercial API and first-party Alexandria assistants; Qwen/Qwen3-TTS-12Hz-1.7B-Base and cloud0day3/spero-1 remain optional Apache-2.0 fallbacks."
+    },
+    "text_to_speech_internal_benchmark_track": {
+      "status": "internal_benchmark_only",
       "role": "alex-tts-drama3",
       "models": ["fishaudio/drama-3", "fishaudio/drama-3-int4"],
       "license": "fish-audio-community-license-v1.0",
-      "license_scope": "product-assistant-voice",
-      "license_exemption_clause": "FACL v1.0 Section III(c)(1): first-party assistant spoken replies delivered in our own products/services are explicitly NOT a Hosted Service; free under Section III(a)-(b) while aggregate Annual Gross Revenue < USD 500,000 (30d notice + 90d transition).",
+      "license_scope": "internal-demo-non-commercial",
+      "license_exemption_clause": "FACL v1.0 Section III(c) prohibits standalone Hosted Services; Section II allows internal research and non-commercial evaluation. Quarantined strictly to internal_only_roster after migration to Apache-2.0 openbmb/VoxCPM2.",
       "attribution_required": "Built with Fish Audio",
       "public_tts_resale_allowed": false,
       "native_sample_rate_hz": 44100,
       "supported_output_sample_rates_hz": [44100, 24000, 16000],
       "pre_encoded_vq_codes": true,
       "target_first_audio_ms": 95
-    },
-    "text_to_speech_public_track": {
-      "status": "optional_apache2_fallback_public_tts_resale_only",
-      "models": ["Qwen/Qwen3-TTS-12Hz-1.7B-Base", "cloud0day3/spero-1"],
-      "license": "apache-2.0",
-      "target_first_audio_ms": 95,
-      "note": "Retained strictly as optional Apache-2.0 fallback for standalone third-party public TTS-as-a-Service API resale; first-party Automagik/Alex/Jerry assistants use FishAudio Drama 3."
     }
   },
   "latency_targets_ms": {

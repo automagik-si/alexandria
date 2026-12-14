@@ -70,6 +70,9 @@ PUBLIC_PERMISSIVE_LICENSES: frozenset[str] = frozenset(
     {"apache-2.0", "mit", "bsd-2-clause", "bsd-3-clause"}
 )
 PUBLIC_TTS_MODELS: dict[str, str] = {
+    "openbmb/VoxCPM2": "apache-2.0",
+    "alex-tts": "apache-2.0",
+    "alex-tts-voxcpm2": "apache-2.0",
     "Qwen/Qwen3-TTS-12Hz-1.7B-Base": "apache-2.0",
     "cloud0day3/spero-1": "apache-2.0",
 }
@@ -93,7 +96,7 @@ DEFAULT_LLM_BASE_URL = "https://llm.automagik.si/v1"
 DEFAULT_TTS_BASE_URL = "http://127.0.0.1:8102/v1"
 DEFAULT_STT_BASE_URL = "http://127.0.0.1:8881/v1"
 DEFAULT_LLM_MODEL = "alex-voice"
-DEFAULT_TTS_MODEL = "fishaudio/drama-3-int4"
+DEFAULT_TTS_MODEL = "openbmb/VoxCPM2"
 DEFAULT_STT_MODEL = "alex-stt"
 
 # Cekura stt-bench exact backchannel drop list (keeps "uh-uh" as "no")
@@ -211,6 +214,7 @@ def classify_tts_track(model: str, requested_track: str | None = None) -> dict[s
 
     if track == "public_apache2":
         license_name = PUBLIC_TTS_MODELS[model]
+        is_voxcpm2 = model in {"openbmb/VoxCPM2", "alex-tts", "alex-tts-voxcpm2"}
         return {
             "track": "public_apache2",
             "license_scope": "public-commercial-apache-2.0",
@@ -223,13 +227,34 @@ def classify_tts_track(model: str, requested_track: str | None = None) -> dict[s
             "public_leaderboard_allowed": True,
             "attribution_required": None,
             "license_gate_note": (
-                "Optional Apache-2.0 fallback eligible for standalone public TTS-as-a-Service resale "
+                "Promoted primary commercial & first-party Apache-2.0 TTS (openbmb/VoxCPM2, native 48 kHz) "
+                "eligible for public TTS API, first-party assistants, and public Cekura leaderboard."
+                if is_voxcpm2
+                else "Optional Apache-2.0 fallback eligible for standalone public TTS-as-a-Service resale "
                 "and public Cekura leaderboard."
             ),
         }
 
     if track == "product_assistant_voice":
         license_name = PRODUCT_ASSISTANT_TTS_MODELS.get(model) or PUBLIC_TTS_MODELS[model]
+        if is_public_allowlisted:
+            return {
+                "track": "product_assistant_voice",
+                "license_scope": "public-commercial-apache-2.0",
+                "model": model,
+                "license": license_name,
+                "public_track": True,
+                "public_billing_allowed": True,
+                "public_tts_resale_allowed": True,
+                "product_assistant_allowed": True,
+                "public_leaderboard_allowed": True,
+                "attribution_required": None,
+                "annual_revenue_threshold_usd": None,
+                "license_gate_note": (
+                    "Allowlisted Apache-2.0 TTS model eligible for both first-party assistant voice "
+                    "and standalone public TTS API (zero revenue cap, zero FACL v1.0 restriction)."
+                ),
+            }
         return {
             "track": "product_assistant_voice",
             "license_scope": "product-assistant-voice",
@@ -243,9 +268,10 @@ def classify_tts_track(model: str, requested_track: str | None = None) -> dict[s
             "attribution_required": "Built with Fish Audio" if is_drama3_assistant else None,
             "annual_revenue_threshold_usd": 500000 if is_drama3_assistant else None,
             "license_gate_note": (
-                "Primary self-hosted first-party assistant TTS under FACL v1.0 Section III(c)(1) & "
-                "Section III(a)-(b) (< USD 500,000 gross rev, 'Built with Fish Audio' attribution, "
-                "no distillation); hard-blocked from standalone third-party public TTS resale API."
+                "Legacy FishAudio Drama 3 FACL v1.0 Section III(c)(1) & Section III(a)-(b) guard "
+                "(< USD 500,000 gross rev, 'Built with Fish Audio' attribution, no distillation); "
+                "quarantined to internal benchmark reference after migration to Apache-2.0 openbmb/VoxCPM2 "
+                "and hard-blocked from standalone third-party public TTS resale API."
             ),
         }
 

@@ -53,6 +53,7 @@ class AlexRosterInvariantTests(unittest.TestCase):
             "alex-rerank",
             "alex-ocr",
             "alex-stt",
+            "alex-tts",
             "alex-guard",
         ):
             self.assertIn(required, ids)
@@ -216,6 +217,43 @@ class AlexRosterInvariantTests(unittest.TestCase):
             self.assertIn("Hardware attestation", src, str(ui_path))
             self.assertIn("local_gpu_attestation", src, str(ui_path))
             self.assertIn("local GPU TTFT", src, str(ui_path))
+
+    def test_alex_tts_voxcpm2_apache2_public_promotion_and_drama3_quarantine(self) -> None:
+        from generate_model_cards import build_model_cards_document
+
+        public_by_id = {m["model_id"]: m for m in self.catalog["public_roster"]}
+        self.assertIn("alex-tts", public_by_id)
+        tts = public_by_id["alex-tts"]
+        self.assertEqual(tts["stage"], "live_deployed")
+        self.assertTrue(tts["sellable"])
+        self.assertEqual(tts["weights"]["repo"], "openbmb/VoxCPM2")
+        self.assertEqual(tts["weights"]["revision"], "7936080b41163874f38610f46f438e2c0757f9fd")
+        self.assertEqual(tts["weights"]["license"], "apache-2.0")
+        self.assertEqual(tts["weights"]["native_sample_rate_hz"], 48000)
+        self.assertEqual(tts["weights"]["attribution"], "openbmb/VoxCPM2 (Apache-2.0)")
+        self.assertEqual(tts["speed_sla"]["max_rtf"], 0.5)
+
+        pricing = {p.model_id: p for p in compute_roster_pricing(self.catalog, self.econ)}
+        tts_p = pricing["alex-tts"]
+        self.assertEqual(tts_p.billing_mode, "per_audio_second_estimated")
+        self.assertEqual(tts_p.license, "apache-2.0")
+        self.assertGreater(tts_p.output_usd_per_1m, 0.0)
+        self.assertGreater(tts_p.wh_per_1m_out, 0.0)
+
+        doc = build_model_cards_document(catalog=self.catalog, econ=self.econ)
+        tts_card = next(c for c in doc["cards"] if c["model_id"] == "alex-tts")
+        self.assertEqual(tts_card["current_open_choice"]["repo"], "openbmb/VoxCPM2")
+        self.assertEqual(tts_card["current_open_choice"]["license"], "apache-2.0")
+        # live_deployed must keep live_receipt=None rather than fabricating unmeasured quality/WAN p95
+        self.assertIsNone(tts_card["live_receipt"])
+
+        internal_by_id = {m["model_id"]: m for m in self.catalog["internal_only_roster"]}
+        for fish_id in ("alex-tts-pt", "alex-tts-en"):
+            self.assertIn(fish_id, internal_by_id)
+            self.assertEqual(internal_by_id[fish_id]["stage"], "internal_benchmark_only")
+            self.assertFalse(internal_by_id[fish_id]["sellable"])
+            self.assertFalse(internal_by_id[fish_id]["public_api_enabled"])
+            self.assertNotIn(fish_id, public_by_id)
 
 
 if __name__ == "__main__":

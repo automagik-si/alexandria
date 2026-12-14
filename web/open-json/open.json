@@ -11,7 +11,7 @@
     "draft": "0.19",
     "sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15"
   },
-  "price_version": "alex-price-2026-12-12-54b7880ce3",
+  "price_version": "alex-price-2026-12-12-f6bc6945f4",
   "effective_tax_rate": 0.0,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "fair_economics": {
@@ -154,7 +154,7 @@
       ]
     }
   },
-  "total_public_models": 26,
+  "total_public_models": 27,
   "models": [
     {
       "model_id": "alex",
@@ -529,6 +529,21 @@
       "input_usd_per_1m": 0.0,
       "cache_read_usd_per_1m": 0.0,
       "output_usd_per_1m": 0.0006,
+      "dedicated_usd_per_gpu_hr": null
+    },
+    {
+      "model_id": "alex-tts",
+      "stage": "live_deployed",
+      "billing_mode": "per_audio_second_estimated",
+      "pricing_basis": "estimated_until_measured_receipt",
+      "base_model": "openbmb/VoxCPM2",
+      "license": "apache-2.0",
+      "wh_per_1m_out": 105.77,
+      "gco2e_per_1m_out": 48.65,
+      "carbon_usd_per_1m_out": 0.014596,
+      "input_usd_per_1m": 0.0,
+      "cache_read_usd_per_1m": 0.0,
+      "output_usd_per_1m": 0.107885,
       "dedicated_usd_per_gpu_hr": null
     },
     {

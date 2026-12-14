@@ -23,6 +23,16 @@ class VoicePipelineTests(unittest.TestCase):
         self.assertEqual(spec["stages"]["turn_detection"]["license"], "bsd-2-clause")
         self.assertEqual(spec["stages"]["speech_to_text"]["license"], "mit")
         self.assertEqual(spec["stages"]["text_to_speech_public_track"]["license"], "apache-2.0")
+        self.assertEqual(spec["stages"]["text_to_speech_public_track"]["primary_model"], "openbmb/VoxCPM2")
+        self.assertIn("openbmb/VoxCPM2", spec["stages"]["text_to_speech_public_track"]["models"])
+        self.assertEqual(spec["stages"]["text_to_speech_primary_assistant_track"]["role"], "alex-tts")
+        self.assertEqual(spec["stages"]["text_to_speech_primary_assistant_track"]["license"], "apache-2.0")
+        self.assertEqual(spec["stages"]["text_to_speech_primary_assistant_track"]["native_sample_rate_hz"], 48000)
+        self.assertEqual(
+            spec["stages"]["text_to_speech_internal_benchmark_track"]["status"],
+            "internal_benchmark_only",
+        )
+        self.assertFalse(spec["stages"]["text_to_speech_internal_benchmark_track"]["public_tts_resale_allowed"])
 
     def test_streaming_chunker_splits_cleanly_without_breaking_abbreviations_decimals_or_urls(self) -> None:
         chunker = SentenceStreamChunker(min_chunk_chars=18, max_clause_chars=120)
