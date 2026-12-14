@@ -1559,7 +1559,7 @@
         ],
         "public_proxy_endpoint": "https://automagik.si/api/alexandria/speech",
         "hardware": "1x NVIDIA GeForce RTX 3090 24GB (Ampere SM86, $0.2244/h)",
-        "vram_gb": 5.31,
+        "vram_gib": 5.31,
         "vram_mib": 5437,
         "local_rtf_c1_min": 0.472,
         "local_rtf_c1_max": 0.48,

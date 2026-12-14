@@ -1652,7 +1652,7 @@
     },
     {
       "id": "openbmb-voxcpm2/rtx-3090-24gb/voxcpm-ultimate-clone-48khz",
-      "badge": "VoxCPM · openbmb/VoxCPM2 (Apache-2.0) · 48 kHz · 5.31 GB VRAM · RTF 0.472–0.480 (>2.0× RT)",
+      "badge": "VoxCPM · openbmb/VoxCPM2 (Apache-2.0) · 48 kHz · 5.31 GiB VRAM · RTF 0.472–0.480 (>2.0× RT)",
       "status": "winner-public-apache2-tts",
       "model": "openbmb/VoxCPM2",
       "weights_repo": "openbmb/VoxCPM2",
@@ -1678,7 +1678,7 @@
       },
       "verified_metrics": {
         "vram_used_mib": 5437,
-        "vram_used_gb": 5.31,
+        "vram_used_gib": 5.31,
         "c1_local_rtf_min": 0.472,
         "c1_local_rtf_max": 0.48,
         "c1_local_x_realtime_min": 2.08,

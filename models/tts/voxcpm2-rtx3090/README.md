@@ -81,7 +81,7 @@ sf.write("out_48khz.wav", wav, 48000, subtype="PCM_16")
 | Metric | Measured Value | Notes |
 |---|---:|---|
 | **GPU Hardware & Cloud Rent** | `1× RTX 3090 24GB` (`$0.2244/h`) | `Ampere SM86` — **`92.7%`** fleet GPU cost cut vs prior `$3.09/h` dual-pool stack |
-| **VRAM Footprint** | **`5.31 GB`** (`5,437 MiB`) | Fits comfortably inside `24 GiB` with `>18 GiB` headroom |
+| **VRAM Footprint** | **`5.31 GiB`** (`5,437 MiB`, `~5.70 GB`) | Fits comfortably inside `24 GiB` with `>18 GiB` headroom |
 | **Local RTF (`c=1`)** | **`0.472–0.480`** | `>2.0×` real-time (`~1.5–1.8 s` local wall time across `alex-ptbr`, `alex-en`, `alex-es`) |
 | **Native Audio Format** | **`48,000 Hz` `PCM_16` WAV** | Verified RIFF header across all 3 live locales |
 

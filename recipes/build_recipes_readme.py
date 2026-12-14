@@ -277,12 +277,18 @@ def specialist_summary(row: dict[str, Any]) -> str:
             )
         rtf_min = vm.get("c1_local_rtf_min")
         rtf_max = vm.get("c1_local_rtf_max")
+        vram_gib = vm.get("vram_used_gib")
         vram_gb = vm.get("vram_used_gb")
         if rtf_min is not None and rtf_max is not None:
             rtf_part = f"RTF **{rtf_min:.3f}–{rtf_max:.3f}** (`>2.0×` RT)"
         else:
             rtf_part = row["badge"]
-        vram_part = f" · **{vram_gb} GB** VRAM" if vram_gb is not None else ""
+        if vram_gib is not None:
+            vram_part = f" · **{vram_gib} GiB** VRAM"
+        elif vram_gb is not None:
+            vram_part = f" · **{vram_gb} GB** VRAM"
+        else:
+            vram_part = ""
         lic_map = {
             "apache-2.0": "Apache-2.0",
             "mit": "MIT",

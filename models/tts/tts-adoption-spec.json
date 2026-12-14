@@ -170,7 +170,7 @@
           "recipe_id": "openbmb-voxcpm2/rtx-3090-24gb/voxcpm-ultimate-clone-48khz",
           "receipt_url": "https://github.com/automagik-si/alexandria/blob/dev/models/tts/voxcpm2-rtx3090/README.md",
           "hardware": "1x NVIDIA GeForce RTX 3090 24GB (Ampere SM86)",
-          "vram_gb": 5.31,
+          "vram_gib": 5.31,
           "vram_mib": 5437,
           "local_rtf_c1_min": 0.472,
           "local_rtf_c1_max": 0.48,

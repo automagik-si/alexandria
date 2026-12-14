@@ -436,8 +436,9 @@ class SpecConsistencyAndPipecatTests(unittest.TestCase):
                     self.assertTrue(prof["receipt_url"].startswith("https://"))
                 elif model["hf_repo"] == "openbmb/VoxCPM2" and gpu == "rtx_3090_24gb":
                     self.assertEqual(prof["status"], "live_verified")
-                    self.assertEqual(prof["vram_gb"], 5.31)
+                    self.assertEqual(prof["vram_gib"], 5.31)
                     self.assertEqual(prof["vram_mib"], 5437)
+                    self.assertEqual(round(prof["vram_mib"] / 1024.0, 2), prof["vram_gib"])
                     self.assertEqual(prof["local_rtf_c1_min"], 0.472)
                     self.assertEqual(prof["local_rtf_c1_max"], 0.48)
                     self.assertEqual(prof["sample_rate_hz"], 48000)
