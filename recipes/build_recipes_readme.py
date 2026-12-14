@@ -189,6 +189,10 @@ def fmt_rent_buy(rent: float | None, buy: float | None) -> str:
     return f"{r_str} / {b_str}"
 
 
+def is_provisional(recipe: dict[str, Any]) -> bool:
+    return recipe.get("verified") is False or str(recipe.get("status") or "").startswith("provisional")
+
+
 def enrich_recipes(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> list[dict[str, Any]]:
     econ_by_id = {e["recipe_id"]: e for e in econ_doc.get("entries", [])}
     gpus = econ_doc.get("gpus", {})
@@ -213,6 +217,7 @@ def enrich_recipes(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> lis
             {
                 "id": rid,
                 "category": cat,
+                "provisional": is_provisional(rec),
                 "gpu_slug": gpu_slug,
                 "gpu_name": short_gpu(str(hw.get("gpus") or gpu_info.get("name") or gpu_slug)),
                 "vram_gib": vram,
@@ -222,6 +227,7 @@ def enrich_recipes(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> lis
                 "kv": fmt_kv(rec.get("kv_quant")),
                 "kv_raw": str(rec.get("kv_quant") or ""),
                 "ctx_slots": fmt_ctx(rec.get("context_window"), rec.get("parallel_slots")),
+                "total_vram_kv_tokens": rec.get("total_vram_kv_tokens"),
                 "vision": bool(rec.get("vision")),
                 "solo_tps": solo,
                 "sat_tps": sat,
@@ -232,6 +238,7 @@ def enrich_recipes(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> lis
                 "badge": str(rec.get("badge") or ""),
                 "license": str(rec.get("license") or ""),
                 "vm": vm,
+                "realism_mark_v2_ab": rec.get("realism_mark_v2_ab"),
                 "card_link": to_rel_from_recipes(rec.get("recipe_card_url")),
                 "bench_link": to_rel_from_recipes(rec.get("benchmarks_url")),
                 "deploy_cmd": rec.get("deploy_cmd"),
@@ -305,12 +312,51 @@ def specialist_summary(row: dict[str, Any]) -> str:
     return row["badge"]
 
 
+def provisional_ab_summary(row: dict[str, Any]) -> str:
+    ab = row.get("realism_mark_v2_ab") or {}
+    if not isinstance(ab, dict) or not ab:
+        return "—"
+    parts: list[str] = []
+    xh = ab.get("xhigh")
+    if isinstance(xh, dict):
+        judge = xh.get("visual_judge_score_100")
+        judge_str = f"judge `{judge}`" if judge is not None else f"judge `{xh.get('visual_judge_status', 'pending')}`"
+        parts.append(
+            f"`xhigh` `{xh.get('conformance_pass', '—')}` (`{xh.get('coding_wall_s')}s`, "
+            f"`{xh.get('gpu_energy_wh')} Wh`, `{xh.get('avg_fps')} FPS`, {judge_str})"
+        )
+    hi = ab.get("high")
+    if isinstance(hi, dict):
+        judge = hi.get("visual_judge_score_100")
+        judge_str = f"`{judge}`" if judge is not None else f"`{hi.get('visual_judge_status', 'pending')}`"
+        parts.append(f"`high` `{hi.get('conformance_pass', '—')}` (judge {judge_str})")
+    return " · ".join(parts) if parts else "—"
+
+
+def provisional_sweep_and_kv(row: dict[str, Any]) -> str:
+    vm = row["vm"]
+    adm = vm.get("full_context_admission") or {}
+    sweep_tok = adm.get("live_prompt_sweep_tokens") or vm.get("long_prefill_prompt_tokens")
+    prefill_tps = _num(vm.get("long_prefill_tps"))
+    kv_tok = adm.get("startup_kv_cache_size_tokens") or row.get("total_vram_kv_tokens")
+    parts: list[str] = []
+    if sweep_tok is not None:
+        p_str = f" (`{prefill_tps:,.1f} tok/s`)" if prefill_tps is not None else ""
+        parts.append(f"`{int(sweep_tok):,}` tok sweep{p_str}")
+    if kv_tok is not None:
+        parts.append(f"`{int(kv_tok):,}` startup KV tok")
+    return " · ".join(parts) if parts else "—"
+
+
 def render_readme(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> str:
     rows = enrich_recipes(recipes_doc, econ_doc)
-    total_recipes = len(rows)
+    verified_rows = [r for r in rows if not r["provisional"]]
+    provisional_rows = [r for r in rows if r["provisional"]]
+    verified_count = len(verified_rows)
+    provisional_count = len(provisional_rows)
     gpu_count = len(econ_doc.get("gpus", {}))
 
-    llm_rows = [r for r in rows if r["category"] == "llm"]
+    llm_rows = [r for r in verified_rows if r["category"] == "llm"]
     solo_ranked = sorted(
         [r for r in llm_rows if r["solo_tps"] is not None],
         key=lambda r: (-r["solo_tps"], -(r["sat_tps"] or 0.0), r["id"]),
@@ -319,9 +365,20 @@ def render_readme(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> str:
         [r for r in llm_rows if r["sat_tps"] is not None],
         key=lambda r: (-r["sat_tps"], r["wh_per_1m"] if r["wh_per_1m"] is not None else 1e9, r["id"]),
     )
-    specialist_rows = [r for r in rows if r["category"] != "llm"]
-    # Also note any LLM recipes without solo_tps (e.g., contributor profile) so 100% of 33 recipes appear
+    specialist_rows = [r for r in verified_rows if r["category"] != "llm"]
+    # Also note any verified LLM recipes without solo_tps (e.g., contributor profile) so 100% of verified recipes appear
     extra_llm_rows = [r for r in llm_rows if r["solo_tps"] is None]
+
+    provisional_nav = (
+        " · [Provisional Profiles](#provisional-profiles-pending-single-request-262k-admission-receipt)"
+        if provisional_rows
+        else ""
+    )
+    count_summary = (
+        f"{verified_count} verified + {provisional_count} provisional"
+        if provisional_count
+        else f"all {verified_count} verified"
+    )
 
     lines: list[str] = [
         "<!-- AUTO-GENERATED by `recipes/build_recipes_readme.py` from `recipes.json` + `gpu-economics.json`. Do not hand-edit. -->",
@@ -332,14 +389,14 @@ def render_readme(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> str:
         "",
         "### Real-silicon, copy-paste GPU serving recipes — ranked by hardware, speed, and energy.",
         "",
-        f"[![Verified Recipes](https://img.shields.io/badge/verified%20recipes-{total_recipes}-2E6B4B.svg)](../recipes.json)",
+        f"[![Verified Recipes](https://img.shields.io/badge/verified%20recipes-{verified_count}-2E6B4B.svg)](../recipes.json)",
         f"[![GPU Configs](https://img.shields.io/badge/hardware%20configs-{gpu_count}%20(32GB%E2%80%93180GB)-4F8A64.svg)](../gpu-economics.json)",
         "[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-15261D.svg)](../LICENSE)",
         "[![Interactive Finder + Inference Alex](https://img.shields.io/badge/live%20finder%20%2B%20Inference%20Alex-automagik.si%2Falexandria%2Frecipes-2E6B4B.svg)](https://automagik.si/alexandria/recipes/)",
         "",
         "**Formerly `namastex888/inference-recipes` — now consolidated into [`automagik-si/alexandria`](../README.md).**",
         "",
-        "[Find by Your Hardware](#find-the-best-recipe-for-your-hardware) · [Solo Speed Ranking](#1-solo-decode-ranking-single-stream-toks) · [Swarm & Energy Ranking](#2-swarm-throughput--energy-ranking) · [Specialists (Power-Trio · Voice · Routers · STT)](#3-compound-voice-router--stt-recipes) · [1-Command Quickstarts](#1-command-quickstarts) · [Integrity Rules](#benchmark-integrity-rules)",
+        f"[Find by Your Hardware](#find-the-best-recipe-for-your-hardware) · [Solo Speed Ranking](#1-solo-decode-ranking-single-stream-toks) · [Swarm & Energy Ranking](#2-swarm-throughput--energy-ranking) · [Specialists (Power-Trio · Voice · Routers · STT)](#3-compound-voice-router--stt-recipes){provisional_nav} · [1-Command Quickstarts](#1-command-quickstarts) · [Integrity Rules](#benchmark-integrity-rules)",
         "",
         "</div>",
         "",
@@ -436,6 +493,31 @@ def render_readme(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> str:
             f"| **{role}** | `{r['id']}` | {r['gpu_name']} | `{r['engine']}` · {r['quant']} | {specialist_summary(r)} | {recipe_links(r)} |"
         )
 
+    if provisional_rows:
+        lines.extend(
+            [
+                "",
+                "## Provisional Profiles (Pending Single-Request 262K Admission Receipt)",
+                "",
+                "Excluded from the verified recipe count and verified rankings above until a dedicated single-request `262,144`-token full-context admission receipt (per [`CONTRIBUTING.md`](../CONTRIBUTING.md)) is captured. Startup `vllm:cache_config_info`, `57,037`-token prefill sweeps, decode throughput, and Realism Mark v2.0 4-suite A/B metrics are measured directly on real silicon:",
+                "",
+                "| Recipe ID | Hardware | Engine & Weights | Live Sweep & Startup KV | Decode (`c=1` / `c=4`) | Realism Mark v2.0 A/B | Admission Status | Links |",
+                "|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        for r in provisional_rows:
+            solo_s = f"**{r['solo_tps']:.1f}** tok/s" if r["solo_tps"] is not None else "—"
+            sat_s = (
+                f"**{r['sat_tps']:.1f}** tok/s (`c={r['sat_slot']}`)"
+                if r["sat_tps"] is not None and r["sat_slot"]
+                else (f"**{r['sat_tps']:.1f}** tok/s" if r["sat_tps"] is not None else "—")
+            )
+            lines.append(
+                f"| `{r['id']}` | **{r['gpu_name']}** | `{r['engine']}` · {r['quant']} ({r['kv']} KV) | "
+                f"{provisional_sweep_and_kv(r)} | {solo_s} / {sat_s} | {provisional_ab_summary(r)} | "
+                f"Pending 262K single-request admission receipt | {recipe_links(r)} |"
+            )
+
     lines.extend(
         [
             "",
@@ -458,7 +540,7 @@ def render_readme(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> str:
             "# 3) Dual consumer 16GB GPUs: SGLang NVFP4 Pure BF16 KV 131K×32 (588.6 tok/s)",
             "./deploy.sh --model qwen4 --profile sglang-131k-nvfp4-s32 --model-dir /data/Qwen4-35B-A3B-NVFP4 --venv /path/to/sglang/.venv --sglang-src /path/to/sglang-qwen4-src --dry-run",
             "",
-            "# 4) Inspect any of the 33 recipes (JSON + agent_prompt for automated setup)",
+            f"# 4) Inspect any of the {count_summary} recipes (JSON + agent_prompt for automated setup)",
             "python3 -c \"import json; [print(r['id']) for r in json.load(open('recipes.json'))['recipes']]\"",
             "```",
             "",
@@ -482,7 +564,7 @@ def render_readme(recipes_doc: dict[str, Any], econ_doc: dict[str, Any]) -> str:
             "",
             "| Path | What lives here |",
             "|---|---|",
-            "| [`recipes.json`](../recipes.json) | Canonical machine-readable catalog of all 33 verified recipes (`deploy_cmd`, `agent_prompt`, `verified_metrics`) |",
+            f"| [`recipes.json`](../recipes.json) | Canonical machine-readable catalog of {count_summary} recipes (`deploy_cmd`, `agent_prompt`, `verified_metrics`) |",
             "| [`gpu-economics.json`](../gpu-economics.json) | Measured GPU throughput, wall watts, cloud rental $/hr, CapEx payback, and TTS economics |",
             "| [`models/qwen4/`](../models/qwen4/README.md) | `Qwen/Qwen4-35B-A3B` GPU recipes, Strata/SGLang patches, Pipecat voice profiles, & [Multi-GPU Ranking](../models/qwen4/MULTI-GPU-RANKING.md) |",
             "| [`models/inkling2-mini/`](../models/inkling2-mini/README.md) | Consumer 16–32 GB Pure BF16 KV recipes for `Inkling-2-Mini` (up to `350.8 tok/s` W64) |",

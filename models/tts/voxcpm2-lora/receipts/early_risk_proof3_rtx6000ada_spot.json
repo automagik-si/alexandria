@@ -1,0 +1,336 @@
+{
+  "schema": "voxcpm2.lora.early_risk_proof3.v1",
+  "timestamp_utc": "2026-12-13T17:47:43Z",
+  "model": {
+    "repo": "openbmb/VoxCPM2",
+    "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+    "license": "apache-2.0",
+    "openbmb_voxcpm_git_sha": "300e4260b509066151d623dc9c0aa922cf82232b"
+  },
+  "provider": {
+    "name": "Verda Cloud",
+    "instance_type": "1RTX6000ADA.10V",
+    "contract": "SPOT",
+    "location": "FIN-01",
+    "hourly_usd": 0.878,
+    "os_image": "24.04.cuda12.9",
+    "os_volume_gb": 80
+  },
+  "hardware": {
+    "gpu_name": "NVIDIA RTX 6000 Ada Generation",
+    "vram_total_mib": 49140,
+    "driver_version": "580.196.07",
+    "pcie_gen": "1",
+    "pcie_width": "16"
+  },
+  "dataset": {
+    "dataset": "ylacombe/cml-tts",
+    "config": "portuguese",
+    "license": "CC-BY-4.0",
+    "speaker_id": "2961",
+    "rows_scanned": 503,
+    "train_clips": 60,
+    "val_clips": 10,
+    "total_audio_s": 755.34,
+    "total_audio_min": 12.59,
+    "input_sample_rate_hz": 16000,
+    "median_snr_db": 40.57,
+    "max_clipping_pct": 0.0087,
+    "prep_wall_s": 15.15,
+    "ref_text_for_eval": "Vê somente a caveira abandonada De uma raça esmagada pela Europa! Era a hora em que arrastados pelos ventos,"
+  },
+  "training_config": {
+    "upstream_template": "OpenBMB/VoxCPM conf/voxcpm_v2/voxcpm_finetune_lora.yaml",
+    "sample_rate": 16000,
+    "out_sample_rate": 48000,
+    "batch_size": 2,
+    "grad_accum_steps": 8,
+    "effective_batch_size": 16,
+    "learning_rate": 0.0001,
+    "warmup_steps": 50,
+    "max_steps": 500,
+    "lora": {
+      "enable_lm": true,
+      "enable_dit": true,
+      "enable_proj": false,
+      "r": 32,
+      "alpha": 32,
+      "dropout": 0.0
+    }
+  },
+  "timing": {
+    "setup_wall_s": 25.14,
+    "dataset_prep_wall_s": 15.15,
+    "step_100_wall_s": 276.21,
+    "step_250_wall_s": 584.55,
+    "train_500_steps_wall_s": 1159.21,
+    "total_job_wall_s": 1421.64,
+    "total_vm_lifetime_wall_s": 1513
+  },
+  "validation_curve_500step": {
+    "step_0": {
+      "loss_total": 0.976486,
+      "loss_diff": 0.850898,
+      "loss_stop": 0.125589
+    },
+    "step_250": {
+      "loss_total": 0.879447,
+      "loss_diff": 0.837931,
+      "loss_stop": 0.041516
+    },
+    "step_499": {
+      "loss_total": 0.871469,
+      "loss_diff": 0.827931,
+      "loss_stop": 0.043539
+    }
+  },
+  "comparison_1000step_schedule": {
+    "warmup_steps": 100,
+    "max_steps": 1000,
+    "step_0_val_loss_total": 0.976486,
+    "step_500_val_loss_total": 0.92269,
+    "step_999_val_loss_total": 0.936028,
+    "total_vm_lifetime_wall_s": 2398,
+    "actual_billed_usd": 0.88882,
+    "failure_mode_tested": "optimize=True triggered missing Python.h during post-train eval on 24.04.cuda12.9; mandatory auto-teardown deleted VM and detached OS volume cleanly (0 remaining VMs, 0 remaining volumes).",
+    "takeaway": "500-step cosine schedule (warmup=50) outperformed 1000-step (warmup=100) on held-out val loss (0.8715 vs 0.9360) on 60 single-speaker clips (12.59 min) at half the wall time and one-third the cost."
+  },
+  "gpu_telemetry_150ms": {
+    "sample_count": 7723,
+    "sample_interval_ms": 150,
+    "mean_power_w": 176.13,
+    "max_power_w": 204.24,
+    "min_power_w": 7.61,
+    "peak_vram_used_mib": 18417.0,
+    "min_vram_free_mib": 30095.0,
+    "mean_sm_clock_mhz": 2646.2,
+    "mean_gpu_util_pct": 47.4
+  },
+  "eval_48khz": {
+    "base_zero_lora": {
+      "load_s": 13.22,
+      "peak_infer_vram_mib": 5863.9,
+      "mean_rtf": 0.765,
+      "clips": [
+        {
+          "clip": "val_1.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.16,
+          "gen_s": 9.762,
+          "rtf": 0.803,
+          "rms_dbfs": -20.27,
+          "peak_dbfs": -0.05,
+          "clipping_pct": 0.0,
+          "sha256": "8e759ded55ddcd1556da98c44a60fc4f8cee0fae962f2c3a315003176ccde794"
+        },
+        {
+          "clip": "val_2.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.0,
+          "gen_s": 9.011,
+          "rtf": 0.751,
+          "rms_dbfs": -20.53,
+          "peak_dbfs": -0.06,
+          "clipping_pct": 0.0,
+          "sha256": "5ce4f6b365037cdd3a05e93dfd2ea778a86fd22165e7a6e3630111819c8035c4"
+        },
+        {
+          "clip": "val_3.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.48,
+          "gen_s": 9.433,
+          "rtf": 0.756,
+          "rms_dbfs": -19.8,
+          "peak_dbfs": -0.11,
+          "clipping_pct": 0.0,
+          "sha256": "b03124ee96bd410ea0bd1ce5f435a464ea6c7c6d82aedab594c7e34df810c8d4"
+        },
+        {
+          "clip": "val_4.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.16,
+          "gen_s": 9.218,
+          "rtf": 0.758,
+          "rms_dbfs": -21.91,
+          "peak_dbfs": -0.06,
+          "clipping_pct": 0.0,
+          "sha256": "8e33c3c9e42959d424ddd4b3463cc4e967b8169a91546f4dcda666ae7b9d205b"
+        },
+        {
+          "clip": "val_5.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 8.0,
+          "gen_s": 6.067,
+          "rtf": 0.758,
+          "rms_dbfs": -17.94,
+          "peak_dbfs": -0.05,
+          "clipping_pct": 0.0,
+          "sha256": "1ee7df31bf707bc48e6179a2c268f6bcfac94dd0ec5389d02d89e9d266e8014c"
+        }
+      ],
+      "pure_adapter_noref_probe": null,
+      "adapter_digest": null
+    },
+    "lora_step_250": {
+      "load_s": 12.37,
+      "peak_infer_vram_mib": 5898.4,
+      "mean_rtf": 1.004,
+      "clips": [
+        {
+          "clip": "val_1.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.8,
+          "gen_s": 12.748,
+          "rtf": 0.996,
+          "rms_dbfs": -21.56,
+          "peak_dbfs": -0.06,
+          "clipping_pct": 0.0,
+          "sha256": "79afa342b6f6b5b179045ff9ccdcefa1c274abc65761d76b83da06191d335078"
+        },
+        {
+          "clip": "val_2.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.0,
+          "gen_s": 11.964,
+          "rtf": 0.997,
+          "rms_dbfs": -22.88,
+          "peak_dbfs": -0.18,
+          "clipping_pct": 0.0,
+          "sha256": "0905cf91010b34acfd6bd3af2f6a2caf58301b465be820073f18231840816100"
+        },
+        {
+          "clip": "val_3.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 11.68,
+          "gen_s": 11.86,
+          "rtf": 1.015,
+          "rms_dbfs": -20.41,
+          "peak_dbfs": -0.07,
+          "clipping_pct": 0.0,
+          "sha256": "31f768cf221b8bd2ee0e240418595dc25ad6597f42fd7f61a1ad3a2023c9e088"
+        },
+        {
+          "clip": "val_4.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.32,
+          "gen_s": 12.452,
+          "rtf": 1.011,
+          "rms_dbfs": -25.65,
+          "peak_dbfs": -0.07,
+          "clipping_pct": 0.0,
+          "sha256": "031bce11279f813e6f4518fc6f577de90feb85684e6929ec72be18ccb4954766"
+        },
+        {
+          "clip": "val_5.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 7.68,
+          "gen_s": 7.694,
+          "rtf": 1.002,
+          "rms_dbfs": -19.68,
+          "peak_dbfs": -0.06,
+          "clipping_pct": 0.0,
+          "sha256": "7f01f5b8e32262782d5e68ece347ea9b613f89bbbdfcee49537315329cdd87cf"
+        }
+      ],
+      "pure_adapter_noref_probe": {
+        "clip": "val_1_pure_adapter_noref.wav",
+        "sample_rate_hz": 48000,
+        "dur_s": 10.08,
+        "gen_s": 10.267,
+        "rtf": 1.019,
+        "sha256": "2424c22e3685ee01834e87999a23244a4e05ebd5db62f329458d4968429e5b19"
+      },
+      "adapter_digest": {
+        "path": "step_0000250",
+        "weights_file": "lora_weights.safetensors",
+        "weights_bytes": 72397184,
+        "adapter_sha256": "1a1aae1781fa1adae700b355c68bae3a1d118066c9b0d7859fe21ea09b182c32",
+        "lora_config_sha256": "73990b654d06fc0781cb3c0964f52a4870bf3729b308ff23ef1a6bc948d92199"
+      }
+    },
+    "lora_step_500": {
+      "load_s": 11.05,
+      "peak_infer_vram_mib": 5899.0,
+      "mean_rtf": 1.027,
+      "clips": [
+        {
+          "clip": "val_1.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 13.6,
+          "gen_s": 14.135,
+          "rtf": 1.039,
+          "rms_dbfs": -22.09,
+          "peak_dbfs": -0.04,
+          "clipping_pct": 0.0,
+          "sha256": "17143ca54462d915d8b3f376fa77a99d5f372fb2c04ad5a91b22edd8628be752"
+        },
+        {
+          "clip": "val_2.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 11.68,
+          "gen_s": 11.958,
+          "rtf": 1.024,
+          "rms_dbfs": -24.49,
+          "peak_dbfs": -0.39,
+          "clipping_pct": 0.0,
+          "sha256": "88305e9a5e46f47ccd804161bbedd893bad6b48259944c57f8d6a53d8162b8ee"
+        },
+        {
+          "clip": "val_3.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 12.96,
+          "gen_s": 13.201,
+          "rtf": 1.019,
+          "rms_dbfs": -23.12,
+          "peak_dbfs": -0.06,
+          "clipping_pct": 0.0,
+          "sha256": "e0ec51401c26a37ad1de926d52ab60325699a96dce377c2b6812b278a0f662e0"
+        },
+        {
+          "clip": "val_4.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 11.84,
+          "gen_s": 12.124,
+          "rtf": 1.024,
+          "rms_dbfs": -27.88,
+          "peak_dbfs": -1.93,
+          "clipping_pct": 0.0,
+          "sha256": "b8b1cc1f972be5ea708f5eb06a5ddb19f4686cb6254162537954f6fcbf4ae065"
+        },
+        {
+          "clip": "val_5.wav",
+          "sample_rate_hz": 48000,
+          "dur_s": 8.64,
+          "gen_s": 8.87,
+          "rtf": 1.027,
+          "rms_dbfs": -21.38,
+          "peak_dbfs": -0.03,
+          "clipping_pct": 0.0,
+          "sha256": "e06bf3c659d7a0329f9c5e0f81cdf22a67a2e1f46e6cf0c6096e69bca0948098"
+        }
+      ],
+      "pure_adapter_noref_probe": {
+        "clip": "val_1_pure_adapter_noref.wav",
+        "sample_rate_hz": 48000,
+        "dur_s": 11.04,
+        "gen_s": 11.257,
+        "rtf": 1.02,
+        "sha256": "af809a8a1fb7ff4ff820b8dbd299918843b67f238f26c8c5edf31588f67200e8"
+      },
+      "adapter_digest": {
+        "path": "step_0000500",
+        "weights_file": "lora_weights.safetensors",
+        "weights_bytes": 72397184,
+        "adapter_sha256": "27b0c692aa5be150cde8e84a37aa7c3f9e0ca943e6839fefdecc1acfc9da854d",
+        "lora_config_sha256": "73990b654d06fc0781cb3c0964f52a4870bf3729b308ff23ef1a6bc948d92199"
+      }
+    }
+  },
+  "economics_and_teardown": {
+    "actual_billed_usd": 0.28433,
+    "estimated_prorated_usd": 0.369,
+    "teardown_verified_zero_vms": true,
+    "teardown_verified_zero_volumes": true,
+    "teardown_note": "Verified post-teardown via non-interactive Verda CLI (--agent) and volume absence check after async OS volume deletion settled (0 VMs, 0 volumes, $0.00/hr idle)."
+  }
+}
