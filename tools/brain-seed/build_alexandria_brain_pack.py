@@ -74,8 +74,10 @@ def _build_recipe_docs(repo_root: Path) -> list[dict[str, Any]]:
         decode_pts = (econ_row.get("measured") or {}).get("decode_tps") or {}
         watts = (econ_row.get("measured") or {}).get("wall_watts") or {}
 
+        is_provisional = r.get("verified") is False or str(r.get("status") or "").startswith("provisional")
+        heading_prefix = "Provisional Local Inference Recipe" if is_provisional else "Verified Local Inference Recipe"
         lines = [
-            f"# Verified Local Inference Recipe: {rid}",
+            f"# {heading_prefix}: {rid}",
             "",
             f"- **Recipe ID:** `{rid}`",
             f"- **GPU:** {hw.get('gpus') or gpu_info.get('name') or slug}",
@@ -97,9 +99,11 @@ def _build_recipe_docs(repo_root: Path) -> list[dict[str, Any]]:
             pts = ", ".join(f"c={k}: {v} tok/s" for k, v in sorted(decode_pts.items(), key=lambda kv: int(kv[0])))
             lines.append(f"- **Measured Decode Curve:** {pts}")
         if watts:
+            idle_w = f"{watts['idle']}W" if watts.get("idle") is not None else "unmeasured"
+            solo_w = f"{watts['solo']}W" if watts.get("solo") is not None else "—"
+            sat_w = f"{watts['saturated']}W" if watts.get("saturated") is not None else "—"
             lines.append(
-                f"- **Measured Wall Power:** idle={watts.get('idle', '—')}W, "
-                f"solo={watts.get('solo', '—')}W, saturated={watts.get('saturated', '—')}W"
+                f"- **Measured Wall Power:** idle={idle_w}, solo={solo_w}, saturated={sat_w}"
             )
         if vm:
             lines.append("")
