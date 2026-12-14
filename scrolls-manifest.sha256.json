@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 51,
-  "bundle_sha256": "702c7b6d51082a1e621ee20d951f1d2ea6a0b9a6d59239808e2f591b72bb3714",
+  "bundle_sha256": "e6bacf7f7a48589f0f8c400145df6c80b385d6091cf60074ed19d41bb8c874c7",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "7915c50740c54d230a20d372dd7abcbd2eedce120abd188022a0e4a9d3ff37f8",
-      "bytes": 68019
+      "sha256": "c5c0e0ec8a59fbe58b56164333d1278eba9a24eda2fbd6e55f856f9a0b69ddb1",
+      "bytes": 68280
     },
     {
       "path": "canaries.json",
@@ -64,8 +64,8 @@
     },
     {
       "path": "cognition/voice/voice-pipeline-spec.json",
-      "sha256": "005c9ce7149cb61b214ef48c5656c64086f0be7d95c60b7cf8b37066ea63ebd0",
-      "bytes": 2486
+      "sha256": "a997397514df3ae57208592eb2f22a18871ef0ddafe43841f584ea7dd8277d49",
+      "bytes": 4326
     },
     {
       "path": "commons/consent/README.md",
@@ -254,12 +254,12 @@
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "5911b723ea25f6476015a5ed89f1faa035ba4a2d1bd668fcc733579550042c73",
+      "sha256": "495e19a442450d947edd4ec8c6f3743a8fd6a330c525cfe1018a438244d5da2a",
       "bytes": 115555
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "5e27a1ae3b4450ee134d7095b08b3e1383d188a08f5a0c4fc3c8f95d538a59d2",
+      "sha256": "b51e6ed98f091e268c62b8302d0e4c6ad7bbff5c6f3dcdb68fe07e92a6949c5d",
       "bytes": 20458
     }
   ]

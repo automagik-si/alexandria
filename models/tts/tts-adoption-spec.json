@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
-  "updated_at": "2026-12-12",
+  "updated_at": "2026-12-14",
   "name": "alexandria-tts-adoption-spec",
-  "audit_date": "2026-12-12",
+  "audit_date": "2026-12-14",
   "audit_source": "Live HuggingFace Hub API (/api/models, /tree/main, config.json, raw/main/LICENSE, README.md)",
   "honesty_policy": {
     "unmeasured_tag": "projected_unmeasured",
@@ -104,13 +104,14 @@
   "models": [
     {
       "alex_model_id": "alex-tts",
-      "aliases": ["openbmb/VoxCPM2", "voxcpm2"],
+      "aliases": ["alex-tts-voxcpm2", "openbmb/VoxCPM2", "voxcpm2"],
       "role_priority": "primary_public_apache2_tts",
       "track": "public_commercial_apache2_primary",
-      "migration_note": "Live production primary on voice.automagik.si and https://automagik.si/api/alexandria/speech (migrated off Fish Drama-3 on 2026-12-12 for 100% Apache-2.0 commercial cleanliness and a 92.7% fleet GPU cost reduction).",
+      "migration_note": "Live production primary on https://llm.automagik.si/v1/audio/speech (alex-tts & alex-tts-voxcpm2), https://automagik.si/api/alexandria/speech, and https://voice.automagik.si/v1/audio/speech (migrated off Fish Drama-3 on 2026-12-12 for 100% Apache-2.0 commercial cleanliness and a 92.7% fleet GPU cost reduction).",
       "catalog_alignment": {
         "public_roster_id": "alex-tts",
         "voice_pipeline_spec_stage": "text_to_speech_public_track",
+        "voice_pipeline_spec_stages": ["text_to_speech_primary_assistant_track", "text_to_speech_public_track"],
         "catalog_status": "live_deployed",
         "emit_to_public_litellm_tts_resale": true,
         "first_party_assistant_pipeline_enabled": true
@@ -123,8 +124,9 @@
       "license_scope": "public-commercial-apache-2.0",
       "attribution_header": "openbmb/VoxCPM2 (Apache-2.0)",
       "attribution_header_status": {
-        "upstream_voice_automagik_si": "live_emitted_2026_12_12",
-        "edge_proxy_automagik_si_api_alexandria_speech": "Audio payload is live 48,000 Hz openbmb/VoxCPM2 WAV; X-Alex-Attribution pass-through header transitions from legacy Fish Audio string to 'openbmb/VoxCPM2 (Apache-2.0)' upon automagik-si/automagik#2606 deployment."
+        "upstream_voice_automagik_si": "live_http_200_emitting_openbmb_voxcpm2_apache2",
+        "edge_proxy_automagik_si_api_alexandria_speech": "live_http_200_emitting_openbmb_voxcpm2_apache2 (automagik-si/automagik#2606 merged)",
+        "gateway_llm_automagik_si_v1_audio_speech": "live_http_200_for_alex_tts_and_alex_tts_voxcpm2"
       },
       "public_commercial_eligible": true,
       "hosted_service_allowed": true,
@@ -179,8 +181,9 @@
           "fleet_gpu_cost_reduction_pct": 92.7,
           "wan_3locale_smoke_2026_12_12": {
             "endpoint": "https://automagik.si/api/alexandria/speech",
+            "gateway_endpoint": "https://llm.automagik.si/v1/audio/speech",
             "upstream_endpoint": "https://voice.automagik.si/v1/audio/speech",
-            "attribution_note": "Upstream voice.automagik.si emits X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0) live; edge proxy /api/alexandria/speech passes live 48,000 Hz openbmb/VoxCPM2 WAV and transitions its pass-through header upon automagik-si/automagik#2606 deployment.",
+            "attribution_note": "Live HTTP 200 across https://automagik.si/api/alexandria/speech (returning X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0) after automagik-si/automagik#2606), https://llm.automagik.si/v1/audio/speech (for alex-tts and alex-tts-voxcpm2), and https://voice.automagik.si/v1/audio/speech.",
             "en-US": {"voice": "alex-en", "http_status": 200, "wall_s": 2.45, "audio_s": 4.64, "wav_bytes": 445484},
             "pt-BR": {"voice": "alex-ptbr", "http_status": 200, "wall_s": 2.89, "audio_s": 4.48, "wav_bytes": 430124},
             "es-ES": {"voice": "alex-es", "http_status": 200, "wall_s": 2.96, "audio_s": 5.12, "wav_bytes": 491564}
@@ -202,14 +205,14 @@
     {
       "alex_model_id": "alex-tts-drama3",
       "aliases": ["alex-tts-assistant", "alex-tts-pt", "alex-tts-en", "alex-tts-fish-demo"],
-      "role_priority": "primary_first_party_assistant_tts",
+      "role_priority": "internal_benchmark_only",
       "migration_note": "Live voice.automagik.si migrated off Fish Drama-3 to Apache-2.0 openbmb/VoxCPM2 (alex-tts) on 2026-12-12; Fish Drama-3 remains strictly quarantined in internal_only_roster (stage: internal_benchmark_only) with its three-state guard and synthetic training prohibition intact for internal benchmark reference.",
       "track": "product_assistant_voice_facl_v1",
       "catalog_alignment": {
-        "voice_pipeline_spec_stage": "text_to_speech_primary_assistant_track",
+        "voice_pipeline_spec_stage": "text_to_speech_internal_benchmark_track",
         "internal_only_roster_ids": ["alex-tts-pt", "alex-tts-en"],
         "emit_to_public_litellm_tts_resale": false,
-        "first_party_assistant_pipeline_enabled": true,
+        "first_party_assistant_pipeline_enabled": false,
         "fail_closed_env_guard": {
           "allowed_scopes": ["product-assistant-voice", "internal-demo-non-commercial"],
           "blocked_scopes": ["public-tts-resale-api"],

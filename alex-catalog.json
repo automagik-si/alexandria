@@ -1506,6 +1506,7 @@
       "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-tts",
       "legacy_aliases": [
+        "alex-tts-voxcpm2",
         "openbmb/VoxCPM2",
         "voxcpm2"
       ],
@@ -1536,6 +1537,11 @@
       },
       "live_receipt_2026_12_12": {
         "endpoint": "https://voice.automagik.si/v1/audio/speech",
+        "gateway_endpoint": "https://llm.automagik.si/v1/audio/speech",
+        "gateway_live_models": [
+          "alex-tts",
+          "alex-tts-voxcpm2"
+        ],
         "public_proxy_endpoint": "https://automagik.si/api/alexandria/speech",
         "hardware": "1x NVIDIA GeForce RTX 3090 24GB (Ampere SM86, $0.2244/h)",
         "vram_gb": 5.31,
@@ -1546,7 +1552,8 @@
         "local_wall_s_range": "1.5-1.8",
         "sample_rate_hz": 48000,
         "upstream_attribution_header_live": "openbmb/VoxCPM2 (Apache-2.0)",
-        "edge_proxy_attribution_header_status": "Edge proxy https://automagik.si/api/alexandria/speech serves live 48,000 Hz openbmb/VoxCPM2 WAV audio; its X-Alex-Attribution pass-through header transitions from the legacy Fish Audio string to 'openbmb/VoxCPM2 (Apache-2.0)' upon automagik-si/automagik#2606 deployment.",
+        "edge_proxy_attribution_header_live": "openbmb/VoxCPM2 (Apache-2.0)",
+        "edge_proxy_attribution_header_status": "Live HTTP 200 on https://automagik.si/api/alexandria/speech returning X-Alex-Attribution: openbmb/VoxCPM2 (Apache-2.0) (automagik-si/automagik#2606 merged), and live HTTP 200 on https://llm.automagik.si/v1/audio/speech for both alex-tts and alex-tts-voxcpm2.",
         "fleet_gpu_cost_reduction_pct": 92.7,
         "wan_3locale_smoke_2026_12_12": {
           "en-US": {

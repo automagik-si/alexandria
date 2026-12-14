@@ -6,13 +6,14 @@ Features:
   - Persistent HTTP/2 connection pooling (eliminates per-turn TLS handshake jitter)
   - Strictly bounded 8K voice context with 3-layer rolling memory & compact delegation tools
   - Pluggable OpenAI-compatible `/v1/audio/speech` TTS selection:
-      * `alex-tts-drama3`    — PRIMARY self-hosted first-party assistant TTS (`fishaudio/drama-3-int4`,
-                               FACL v1.0 Section III(c)(1) `product-assistant-voice`, native 44.1 kHz
-                               with streaming 24 kHz / 16 kHz resample + pre-encoded `vq_codes`;
-                               hard-blocked from standalone third-party public TTS resale API!)
-      * `alex-tts-fish-demo` — Internal non-commercial demo alias (`fishaudio/drama-3-int4`, Section II)
-      * `alex-tts-qwen3`     — Optional Apache-2.0 fallback strictly for public raw TTS-as-a-Service resale
-      * `alex-tts-spero1`    — Optional Apache-2.0 EN fallback strictly for public raw TTS-as-a-Service resale
+      * `alex-tts` / `alex-tts-voxcpm2` — PRIMARY public & first-party Apache-2.0 TTS (`openbmb/VoxCPM2`,
+                                          native 48 kHz WAV with optional 24 kHz / 16 kHz output; live on
+                                          `https://llm.automagik.si/v1/audio/speech` and `https://automagik.si/api/alexandria/speech`)
+      * `alex-tts-qwen3`                — Optional Apache-2.0 fallback (`Qwen/Qwen3-TTS-12Hz-1.7B-Base`)
+      * `alex-tts-spero1`               — Optional Apache-2.0 EN fallback (`cloud0day3/spero-1`)
+      * `alex-tts-drama3`               — Internal benchmark / FACL v1.0 gated TTS (`fishaudio/drama-3-int4`,
+                                          hard-blocked from standalone third-party public TTS resale API!)
+      * `alex-tts-fish-demo`            — Internal non-commercial demo alias (`fishaudio/drama-3-int4`, Section II)
 """
 from __future__ import annotations
 
@@ -35,9 +36,47 @@ except ImportError:  # pragma: no cover - optional when inspecting config withou
     OpenAITTSService = Any  # type: ignore
 
 TTS_MODEL_PROFILES: dict[str, dict[str, Any]] = {
+    "alex-tts": {
+        "hf_repo": "openbmb/VoxCPM2",
+        "hf_revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+        "role_priority": "primary_public_apache2_tts",
+        "license": "apache-2.0",
+        "license_scope": "public-commercial-apache-2.0",
+        "attribution": "openbmb/VoxCPM2 (Apache-2.0)",
+        "public_commercial_eligible": True,
+        "public_tts_resale_allowed": True,
+        "product_assistant_allowed": True,
+        "internal_demo_only": False,
+        "default_base_url": "https://llm.automagik.si/v1",
+        "default_voice": "alex-ptbr",
+        "native_sample_rate_hz": 48000,
+        "sample_rate_hz": 48000,
+        "supported_output_sample_rates_hz": [48000, 24000, 16000],
+        "response_format": "wav",
+        "languages": ["pt-BR", "en-US", "es-ES"],
+    },
+    "alex-tts-voxcpm2": {
+        "hf_repo": "openbmb/VoxCPM2",
+        "hf_revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+        "role_priority": "primary_public_apache2_tts",
+        "license": "apache-2.0",
+        "license_scope": "public-commercial-apache-2.0",
+        "attribution": "openbmb/VoxCPM2 (Apache-2.0)",
+        "public_commercial_eligible": True,
+        "public_tts_resale_allowed": True,
+        "product_assistant_allowed": True,
+        "internal_demo_only": False,
+        "default_base_url": "https://llm.automagik.si/v1",
+        "default_voice": "alex-ptbr",
+        "native_sample_rate_hz": 48000,
+        "sample_rate_hz": 48000,
+        "supported_output_sample_rates_hz": [48000, 24000, 16000],
+        "response_format": "wav",
+        "languages": ["pt-BR", "en-US", "es-ES"],
+    },
     "alex-tts-drama3": {
         "hf_repo": "fishaudio/drama-3-int4",
-        "role_priority": "primary_first_party_assistant_tts",
+        "role_priority": "internal_benchmark_only",
         "license": "fish-audio-community-license-v1.0",
         "license_scope": "product-assistant-voice",
         "attribution": "Built with Fish Audio",
@@ -209,14 +248,16 @@ def build_alex_tts_config(
 ) -> dict[str, Any]:
     """Resolve and validate OpenAI-compatible `/v1/audio/speech` TTS configuration for Pipecat.
 
-    Defaults to primary first-party assistant TTS (`alex-tts-drama3` on `fishaudio/drama-3-int4`)
-    enforcing the 3-state FACL v1.0 license guard:
+    Defaults to primary commercial & first-party Apache-2.0 TTS (`alex-tts` on `openbmb/VoxCPM2`,
+    native 48 kHz; alias `alex-tts-voxcpm2`), while still enforcing the fail-closed 3-state FACL v1.0
+    license guard whenever legacy/internal FishAudio models (`alex-tts-drama3`, `alex-tts-fish-demo`)
+    are explicitly selected:
       - `public-tts-resale-api` / `ALEX_PUBLIC_BILLING=1` / `ALEX_PUBLIC_TTS_RESALE=1` -> HARD BLOCKED
       - `product-assistant-voice` (Section III(c)(1), <$500K/yr gross rev or commercial license ID) -> ALLOWED
       - `internal-demo-non-commercial` (`ALEX_INTERNAL_DEMO_ONLY=1`, Section II) -> ALLOWED
     """
     source = os.environ if env is None else env
-    selected_model = (model or source.get("ALEX_TTS_MODEL") or "alex-tts-drama3").strip()
+    selected_model = (model or source.get("ALEX_TTS_MODEL") or "alex-tts").strip()
     if selected_model not in TTS_MODEL_PROFILES:
         raise ValueError(
             f"Unsupported TTS model {selected_model!r}; choose from {sorted(TTS_MODEL_PROFILES)}"
@@ -233,7 +274,7 @@ def build_alex_tts_config(
             raise PermissionError(
                 f"HARD BLOCK (public-tts-resale-api): {selected_model} cannot run in public third-party "
                 "TTS resale / public billing mode under FACL v1.0 Section III(c). "
-                "Use alex-tts-qwen3 or alex-tts-spero1 (Apache-2.0) for public TTS API resale."
+                "Use alex-tts (openbmb/VoxCPM2), alex-tts-qwen3, or alex-tts-spero1 (Apache-2.0) for public TTS API resale."
             )
 
         if profile["internal_demo_only"]:
@@ -319,9 +360,10 @@ def create_alex_tts_service(
 ) -> OpenAITTSService:
     """Create a Pipecat OpenAITTSService connected to any Alexandria `/v1/audio/speech` server.
 
-    Defaults to primary first-party assistant TTS (`alex-tts-drama3` on FishAudio Drama 3),
-    while allowing instant drop-in switching to optional Apache-2.0 fallbacks (`alex-tts-qwen3`,
-    `alex-tts-spero1`) with zero protocol changes.
+    Defaults to primary public & first-party Apache-2.0 TTS (`alex-tts` / `alex-tts-voxcpm2` on
+    `openbmb/VoxCPM2`, native 48 kHz), while allowing instant drop-in switching to optional
+    Apache-2.0 fallbacks (`alex-tts-qwen3`, `alex-tts-spero1`) or fail-closed internal benchmark
+    targets (`alex-tts-drama3`, `alex-tts-fish-demo`) with zero protocol changes.
     """
     cfg = build_alex_tts_config(
         model=model,
