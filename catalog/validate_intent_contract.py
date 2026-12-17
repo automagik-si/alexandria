@@ -218,8 +218,12 @@ def _redact_secret_segment(segment: Any) -> str:
     return _safe_repr(segment)
 
 
+def _sanitize_text(text: str) -> str:
+    return EMBEDDED_SECRET_RE.sub("<redacted-secret>", text)
+
+
 def _sanitize_errors(errors: list[str]) -> list[str]:
-    return [EMBEDDED_SECRET_RE.sub("<redacted-secret>", err) for err in errors]
+    return [_sanitize_text(err) for err in errors]
 
 
 def _scrub_returned_errors(fn: Any) -> Any:
@@ -328,6 +332,7 @@ def _parse_strict_float(token: str) -> Decimal:
 
 def loads_strict_json(raw: str, *, source: str = "<string>") -> Any:
     """Parse JSON fail-closed: reject duplicate keys, NaN/Infinity, huge/overflow numeric tokens."""
+    safe_source = _sanitize_text(str(source))
     try:
         return json.loads(
             raw,
@@ -337,11 +342,20 @@ def loads_strict_json(raw: str, *, source: str = "<string>") -> Any:
             object_pairs_hook=_no_duplicate_keys_pairs_hook,
         )
     except json.JSONDecodeError as exc:
-        raise IntentContractError(f"Invalid JSON in {source}: {exc}") from exc
+        raise IntentContractError(
+            f"Invalid JSON in {safe_source}: {_sanitize_text(str(exc))}"
+        ) from exc
 
 
 def load_strict_json(path: Path) -> Any:
-    return loads_strict_json(path.read_text(encoding="utf-8"), source=str(path))
+    safe_path = _sanitize_text(str(path))
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise IntentContractError(
+            f"Failed to read JSON file {safe_path}: {_sanitize_text(str(exc))}"
+        ) from exc
+    return loads_strict_json(raw, source=safe_path)
 
 
 def _is_strict_int(value: Any) -> bool:
@@ -454,24 +468,43 @@ def _to_schema_fraction(value: Any) -> tuple[Fraction | None, str | None]:
 
 
 def _json_value_equal(a: Any, b: Any) -> bool:
-    """Type-aware JSON Schema equality: bools never equal numbers; numbers compare via exact Fraction."""
-    if isinstance(a, bool) or isinstance(b, bool):
-        return type(a) is type(b) and a == b
-    fa, ea = _to_schema_fraction(a)
-    fb, eb = _to_schema_fraction(b)
-    if ea is not None or eb is not None:
-        return False
-    if fa is not None and fb is not None:
-        return fa == fb
-    if (fa is None) != (fb is None):
-        return False
-    if isinstance(a, Mapping) and isinstance(b, Mapping):
-        if set(a.keys()) != set(b.keys()):
+    """Iterative type-aware JSON Schema equality (zero RecursionError at 550+ depth).
+
+    Bools never equal numbers; numbers compare via exact Fraction; containers are walked
+    iteratively on an explicit stack rather than Python's recursive `==`.
+    """
+    stack: list[tuple[Any, Any]] = [(a, b)]
+    while stack:
+        left, right = stack.pop()
+        if isinstance(left, bool) or isinstance(right, bool):
+            if type(left) is not type(right) or left != right:
+                return False
+            continue
+        fa, ea = _to_schema_fraction(left)
+        fb, eb = _to_schema_fraction(right)
+        if ea is not None or eb is not None:
             return False
-        return all(_json_value_equal(a[k], b[k]) for k in a)
-    if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(_json_value_equal(x, y) for x, y in zip(a, b))
-    return type(a) is type(b) and a == b
+        if fa is not None and fb is not None:
+            if fa != fb:
+                return False
+            continue
+        if (fa is None) != (fb is None):
+            return False
+        if isinstance(left, Mapping) and isinstance(right, Mapping):
+            if len(left) != len(right) or set(left.keys()) != set(right.keys()):
+                return False
+            for key in left:
+                stack.append((left[key], right[key]))
+            continue
+        if isinstance(left, list) and isinstance(right, list):
+            if len(left) != len(right):
+                return False
+            for lx, rx in zip(left, right):
+                stack.append((lx, rx))
+            continue
+        if type(left) is not type(right) or left != right:
+            return False
+    return True
 
 
 def _matches_schema_type(instance: Any, expected_type: str) -> bool:
@@ -548,9 +581,11 @@ def is_valid_public_https_url(value: Any) -> bool:
 
 
 def _resolve_local_ref(
-    ref: Any, root_schema: Mapping[str, Any]
+    ref: Any, root_schema: Any
 ) -> tuple[str | None, Mapping[str, Any] | None, str | None]:
     """Resolve an internal `#/$defs/<name>` reference fail-closed."""
+    if not isinstance(root_schema, Mapping):
+        return None, None, f"root_schema must be an object to resolve $ref {_safe_repr(ref)}"
     if not isinstance(ref, str) or not ref.startswith("#/$defs/"):
         return None, None, f"unsupported $ref {_safe_repr(ref)} (only '#/$defs/<name>' is permitted)"
     def_name = ref[len("#/$defs/") :]
@@ -568,15 +603,21 @@ def _resolve_local_ref(
 def _validate_schema_structure(
     schema: Any,
     path: str = "$",
-    root_schema: Mapping[str, Any] | None = None,
+    root_schema: Any = None,
     active_refs: frozenset[str] = frozenset(),
+    secret_context: bool = False,
 ) -> list[str]:
     """Undecorated recursive schema pre-validator (avoids per-frame decorator stack overhead)."""
+    in_secret = secret_context or _is_secret_path(path)
     if not isinstance(schema, Mapping):
-        return [f"{path}: schema node must be an object, got {_safe_repr(schema)}"]
+        return [
+            f"{path}: schema node must be an object, got {_safe_repr(schema, path=path, force_redact=in_secret)}"
+        ]
 
     if root_schema is None:
         root_schema = schema
+    elif not isinstance(root_schema, Mapping):
+        return [f"$: root_schema must be an object, got {_safe_repr(root_schema)}"]
 
     errors: list[str] = []
     unknown_kw = sorted(_safe_repr(k) for k in (set(schema.keys()) - SUPPORTED_SCHEMA_KEYWORDS))
@@ -585,12 +626,16 @@ def _validate_schema_structure(
 
     for str_kw in ("$schema", "$id", "title", "description", "format"):
         if str_kw in schema and not isinstance(schema[str_kw], str):
-            errors.append(f"{path}.{str_kw}: must be a string, got {_safe_repr(schema[str_kw])}")
+            errors.append(
+                f"{path}.{str_kw}: must be a string, got {_safe_repr(schema[str_kw], path=path, force_redact=in_secret)}"
+            )
 
     if "$defs" in schema:
         defs = schema["$defs"]
         if not isinstance(defs, Mapping):
-            errors.append(f"{path}.$defs: must be an object, got {_safe_repr(defs)}")
+            errors.append(
+                f"{path}.$defs: must be an object, got {_safe_repr(defs, path=path, force_redact=in_secret)}"
+            )
         else:
             for def_name, sub in defs.items():
                 if not isinstance(def_name, str):
@@ -598,9 +643,14 @@ def _validate_schema_structure(
                         f"{path}.$defs: definition key must be a string, got {_safe_repr(def_name)}"
                     )
                     continue
+                def_secret = in_secret or _is_secret_path(def_name)
                 errors.extend(
                     _validate_schema_structure(
-                        sub, f"{path}.$defs.{_safe_repr(def_name)}", root_schema, active_refs
+                        sub,
+                        f"{path}.$defs.{_safe_repr(def_name)}",
+                        root_schema,
+                        active_refs,
+                        secret_context=def_secret,
                     )
                 )
 
@@ -612,12 +662,14 @@ def _validate_schema_structure(
             if def_name in active_refs:
                 errors.append(f"{path}.$ref: cyclic reference to {_safe_repr(schema['$ref'])}")
             else:
+                def_secret = in_secret or _is_secret_path(def_name)
                 errors.extend(
                     _validate_schema_structure(
                         target,
                         f"{path}->$defs.{_redact_secret_segment(def_name)}",
                         root_schema,
                         active_refs | {def_name},
+                        secret_context=def_secret,
                     )
                 )
 
@@ -625,11 +677,15 @@ def _validate_schema_structure(
         raw_types = schema["type"]
         if isinstance(raw_types, str):
             if raw_types not in VALID_PRIMITIVE_TYPES:
-                errors.append(f"{path}.type: invalid type {_safe_repr(raw_types)}")
+                errors.append(
+                    f"{path}.type: invalid type {_safe_repr(raw_types, path=path, force_redact=in_secret)}"
+                )
         elif isinstance(raw_types, list) and raw_types:
             for idx, item in enumerate(raw_types):
                 if not isinstance(item, str) or item not in VALID_PRIMITIVE_TYPES:
-                    errors.append(f"{path}.type[{idx}]: invalid type {_safe_repr(item)}")
+                    errors.append(
+                        f"{path}.type[{idx}]: invalid type {_safe_repr(item, path=path, force_redact=in_secret)}"
+                    )
         else:
             errors.append(f"{path}.type: must be a valid type string or non-empty list of types")
 
@@ -642,7 +698,7 @@ def _validate_schema_structure(
             val = schema[int_kw]
             if not _is_safe_int(val) or val < 0:
                 errors.append(
-                    f"{path}.{int_kw}: must be a bounded non-negative integer, got {_safe_repr(val)}"
+                    f"{path}.{int_kw}: must be a bounded non-negative integer, got {_safe_repr(val, path=path, force_redact=in_secret)}"
                 )
 
     for num_kw in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"):
@@ -650,32 +706,40 @@ def _validate_schema_structure(
             frac, err = _to_schema_fraction(schema[num_kw])
             if frac is None or err is not None:
                 errors.append(
-                    f"{path}.{num_kw}: invalid numeric bound {_safe_repr(schema[num_kw])}"
+                    f"{path}.{num_kw}: invalid numeric bound {_safe_repr(schema[num_kw], path=path, force_redact=in_secret)}"
                 )
 
     if "pattern" in schema:
         pat = schema["pattern"]
         if not isinstance(pat, str):
-            errors.append(f"{path}.pattern: must be a string, got {_safe_repr(pat)}")
+            errors.append(
+                f"{path}.pattern: must be a string, got {_safe_repr(pat, path=path, force_redact=in_secret)}"
+            )
         else:
             try:
                 re.compile(pat, re.ASCII)
             except (re.error, ValueError, OverflowError) as exc:
-                errors.append(f"{path}.pattern: invalid regex {_safe_repr(pat)} ({exc})")
+                errors.append(
+                    f"{path}.pattern: invalid regex {_safe_repr(pat, path=path, force_redact=in_secret)} ({_sanitize_text(str(exc))})"
+                )
 
     if "required" in schema:
         req = schema["required"]
         if not isinstance(req, list) or not all(isinstance(k, str) for k in req):
-            errors.append(f"{path}.required: must be an array of strings, got {_safe_repr(req)}")
+            errors.append(
+                f"{path}.required: must be an array of strings, got {_safe_repr(req, path=path, force_redact=in_secret)}"
+            )
         elif len(set(req)) != len(req):
             errors.append(
-                f"{path}.required: duplicate required keys are forbidden ({_safe_repr(req)})"
+                f"{path}.required: duplicate required keys are forbidden ({_safe_repr(req, path=path, force_redact=in_secret)})"
             )
 
     if "properties" in schema:
         props = schema["properties"]
         if not isinstance(props, Mapping):
-            errors.append(f"{path}.properties: must be an object, got {_safe_repr(props)}")
+            errors.append(
+                f"{path}.properties: must be an object, got {_safe_repr(props, path=path, force_redact=in_secret)}"
+            )
         else:
             for key, sub in props.items():
                 if not isinstance(key, str):
@@ -683,9 +747,14 @@ def _validate_schema_structure(
                         f"{path}.properties: property key must be a string, got {_safe_repr(key)}"
                     )
                     continue
+                key_secret = in_secret or _is_secret_path(key)
                 errors.extend(
                     _validate_schema_structure(
-                        sub, f"{path}.properties.{_safe_repr(key)}", root_schema, active_refs
+                        sub,
+                        f"{path}.properties.{_safe_repr(key)}",
+                        root_schema,
+                        active_refs,
+                        secret_context=key_secret,
                     )
                 )
 
@@ -696,29 +765,45 @@ def _validate_schema_structure(
         elif isinstance(addl, Mapping):
             errors.extend(
                 _validate_schema_structure(
-                    addl, f"{path}.additionalProperties", root_schema, active_refs
+                    addl,
+                    f"{path}.additionalProperties",
+                    root_schema,
+                    active_refs,
+                    secret_context=in_secret,
                 )
             )
         else:
             errors.append(
-                f"{path}.additionalProperties: must be a boolean or object, got {_safe_repr(addl)}"
+                f"{path}.additionalProperties: must be a boolean or object, got {_safe_repr(addl, path=path, force_redact=in_secret)}"
             )
 
     if "items" in schema:
         errors.extend(
-            _validate_schema_structure(schema["items"], f"{path}.items", root_schema, active_refs)
+            _validate_schema_structure(
+                schema["items"],
+                f"{path}.items",
+                root_schema,
+                active_refs,
+                secret_context=in_secret,
+            )
         )
 
     for comb_kw in ("allOf", "oneOf"):
         if comb_kw in schema:
             comb = schema[comb_kw]
             if not isinstance(comb, list) or not comb:
-                errors.append(f"{path}.{comb_kw}: must be a non-empty array, got {_safe_repr(comb)}")
+                errors.append(
+                    f"{path}.{comb_kw}: must be a non-empty array, got {_safe_repr(comb, path=path, force_redact=in_secret)}"
+                )
             else:
                 for idx, sub in enumerate(comb):
                     errors.extend(
                         _validate_schema_structure(
-                            sub, f"{path}.{comb_kw}[{idx}]", root_schema, active_refs
+                            sub,
+                            f"{path}.{comb_kw}[{idx}]",
+                            root_schema,
+                            active_refs,
+                            secret_context=in_secret,
                         )
                     )
 
@@ -726,7 +811,11 @@ def _validate_schema_structure(
         if branch in schema:
             errors.extend(
                 _validate_schema_structure(
-                    schema[branch], f"{path}.{branch}", root_schema, active_refs
+                    schema[branch],
+                    f"{path}.{branch}",
+                    root_schema,
+                    active_refs,
+                    secret_context=in_secret,
                 )
             )
 
@@ -737,7 +826,7 @@ def _validate_schema_structure(
 def validate_schema_structure(
     schema: Any,
     path: str = "$",
-    root_schema: Mapping[str, Any] | None = None,
+    root_schema: Any = None,
     active_refs: frozenset[str] = frozenset(),
 ) -> list[str]:
     """Recursively pre-validate the entire schema tree before evaluating any payload."""
@@ -959,7 +1048,7 @@ def validate_against_schema(
 ) -> list[str]:
     """Fail-closed stdlib JSON Schema Draft 2020-12 evaluator with recursive keyword pre-validation."""
     if not isinstance(schema, Mapping):
-        return [f"{path}: schema node must be an object, got {_safe_repr(schema)}"]
+        return [f"{path}: schema node must be an object, got {_safe_repr(schema, path=path)}"]
     effective_root = root_schema if root_schema is not None else schema
     if not isinstance(effective_root, Mapping):
         return [f"$: root_schema must be an object, got {_safe_repr(effective_root)}"]
@@ -1069,6 +1158,74 @@ def _is_exact_str_set(value: Any, expected: frozenset[str]) -> bool:
     )
 
 
+def _check_int_schema_prop(
+    prop: Any, label: str, lo: int, hi: int, errors: list[str]
+) -> None:
+    p = _as_mapping(prop)
+    p_min = p.get("minimum")
+    p_max = p.get("maximum")
+    if not (
+        p.get("type") == "integer"
+        and _is_safe_int(p_min)
+        and p_min == lo
+        and _is_safe_int(p_max)
+        and p_max == hi
+    ):
+        errors.append(f"{label} must enforce type='integer' and bounds {lo}..{hi}")
+
+
+def _check_str_schema_prop(
+    prop: Any,
+    label: str,
+    *,
+    min_len: int,
+    max_len: int,
+    pattern: str | None = None,
+    errors: list[str],
+) -> None:
+    p = _as_mapping(prop)
+    p_min = p.get("minLength")
+    p_max = p.get("maxLength")
+    ok = (
+        p.get("type") == "string"
+        and _is_safe_int(p_min)
+        and p_min == min_len
+        and _is_safe_int(p_max)
+        and p_max == max_len
+        and (pattern is None or p.get("pattern") == pattern)
+    )
+    if not ok:
+        pat_note = f" and pattern={pattern!r}" if pattern is not None else ""
+        errors.append(f"{label} must enforce type='string', length {min_len}..{max_len}{pat_note}")
+
+
+def _check_enum_str_prop(
+    prop: Any, label: str, expected: frozenset[str], errors: list[str]
+) -> None:
+    p = _as_mapping(prop)
+    if p.get("type") != "string" or not _is_exact_str_set(p.get("enum"), expected):
+        errors.append(f"{label} must enforce type='string' and enum={sorted(expected)}")
+
+
+def _schema_declares_property_key(node: Any, target_key: str) -> bool:
+    """Iteratively check whether any nested `properties` mapping declares `target_key`."""
+    stack: list[Any] = [node]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, Mapping):
+            props = cur.get("properties")
+            if isinstance(props, Mapping) and target_key in props:
+                return True
+            for val in cur.values():
+                if isinstance(val, (Mapping, list)):
+                    stack.append(val)
+        elif isinstance(cur, list):
+            for item in cur:
+                if isinstance(item, (Mapping, list)):
+                    stack.append(item)
+    return False
+
+
 @_scrub_returned_errors
 def validate_create_schema_document(schema: Any) -> list[str]:
     """Validate `alex-intent-create-v1.schema.json` structural and fail-closed guarantees."""
@@ -1080,9 +1237,9 @@ def validate_create_schema_document(schema: Any) -> list[str]:
     if props is None:
         return errors
 
-    action_enum = _as_mapping(props.get("action")).get("enum")
-    if not _is_exact_str_set(action_enum, VALID_ACTIONS):
-        errors.append(f"properties.action.enum must match {sorted(VALID_ACTIONS)}")
+    _check_enum_str_prop(props.get("action"), "properties.action", VALID_ACTIONS, errors)
+    if _as_mapping(props.get("params")).get("type") != "object":
+        errors.append("properties.params must enforce type='object'")
 
     if (
         not isinstance(schema.get("if"), Mapping)
@@ -1092,41 +1249,68 @@ def validate_create_schema_document(schema: Any) -> list[str]:
         errors.append("create schema must define if/then/else per-action parameter rules")
     else:
         cap_params = _as_mapping(_as_mapping(_as_mapping(schema["then"]).get("properties")).get("params"))
-        if cap_params.get("additionalProperties") is not False:
-            errors.append("change_monthly_cap create params must set additionalProperties=false")
-        if not _is_exact_str_set(cap_params.get("required"), CAP_PARAM_KEYS):
-            errors.append("change_monthly_cap create params required keys mismatch")
-        cap_prop = _as_mapping(_as_mapping(cap_params.get("properties")).get("monthly_cap_minor"))
-        cap_min = cap_prop.get("minimum")
-        cap_max = cap_prop.get("maximum")
-        if not (
-            _is_safe_int(cap_min)
-            and cap_min == 0
-            and _is_safe_int(cap_max)
-            and cap_max == MAX_SAFE_INT
-        ):
-            errors.append(f"change_monthly_cap create monthly_cap_minor must enforce 0..{MAX_SAFE_INT}")
+        cap_props = _as_mapping(cap_params.get("properties"))
+        if cap_params.get("type") != "object" or cap_params.get("additionalProperties") is not False:
+            errors.append("change_monthly_cap create params must set type='object' and additionalProperties=false")
+        if not _is_exact_str_set(cap_params.get("required"), CAP_PARAM_KEYS) or set(cap_props.keys()) != CAP_PARAM_KEYS:
+            errors.append("change_monthly_cap create params must define exact keys ['monthly_cap_minor']")
+        _check_int_schema_prop(
+            cap_props.get("monthly_cap_minor"),
+            "change_monthly_cap.params.monthly_cap_minor",
+            0,
+            MAX_SAFE_INT,
+            errors,
+        )
 
         review_branch = _as_mapping(_as_mapping(schema["else"]).get("then"))
         review_params = _as_mapping(_as_mapping(review_branch.get("properties")).get("params"))
-        if review_params.get("additionalProperties") is not False:
-            errors.append("review_text_contribution create params must set additionalProperties=false")
-        if not _is_exact_str_set(review_params.get("required"), REVIEW_CREATE_PARAM_KEYS):
-            errors.append("review_text_contribution create params required keys mismatch")
-        text_prop = _as_mapping(_as_mapping(review_params.get("properties")).get("text"))
-        min_len = text_prop.get("minLength")
-        max_len = text_prop.get("maxLength")
-        if not (
-            _is_safe_int(min_len)
-            and min_len == 1
-            and _is_safe_int(max_len)
-            and max_len == MAX_REVIEW_TEXT_LENGTH
+        review_props = _as_mapping(review_params.get("properties"))
+        if review_params.get("type") != "object" or review_params.get("additionalProperties") is not False:
+            errors.append("review_text_contribution create params must set type='object' and additionalProperties=false")
+        if (
+            not _is_exact_str_set(review_params.get("required"), REVIEW_CREATE_PARAM_KEYS)
+            or set(review_props.keys()) != REVIEW_CREATE_PARAM_KEYS
         ):
-            errors.append(f"review_text_contribution text must enforce 1..{MAX_REVIEW_TEXT_LENGTH} chars")
+            errors.append("review_text_contribution create params must define exact required/property keys")
+        _check_str_schema_prop(
+            review_props.get("source_id"),
+            "review_text_contribution.params.source_id",
+            min_len=1,
+            max_len=128,
+            pattern="^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+            errors=errors,
+        )
+        _check_str_schema_prop(
+            review_props.get("text_sha256"),
+            "review_text_contribution.params.text_sha256",
+            min_len=64,
+            max_len=64,
+            pattern="^[0-9a-f]{64}$",
+            errors=errors,
+        )
+        _check_str_schema_prop(
+            review_props.get("consent_notice_version"),
+            "review_text_contribution.params.consent_notice_version",
+            min_len=1,
+            max_len=64,
+            pattern="^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            errors=errors,
+        )
+        _check_str_schema_prop(
+            review_props.get("text"),
+            "review_text_contribution.params.text",
+            min_len=1,
+            max_len=MAX_REVIEW_TEXT_LENGTH,
+            errors=errors,
+        )
 
         empty_branch = _as_mapping(_as_mapping(schema["else"]).get("else"))
         empty_params = _as_mapping(_as_mapping(empty_branch.get("properties")).get("params"))
-        if empty_params.get("additionalProperties") is not False or _as_mapping(empty_params.get("properties")):
+        if (
+            empty_params.get("type") != "object"
+            or empty_params.get("additionalProperties") is not False
+            or _as_mapping(empty_params.get("properties"))
+        ):
             errors.append("empty-param action create branch must enforce empty params object (additionalProperties=false)")
 
     return errors
@@ -1143,27 +1327,73 @@ def validate_intent_schema_document(schema: Any) -> list[str]:
     if props is None:
         return errors
 
-    if not _is_exact_str_set(_as_mapping(props.get("action")).get("enum"), VALID_ACTIONS):
-        errors.append(f"properties.action.enum must match {sorted(VALID_ACTIONS)}")
+    _check_enum_str_prop(props.get("contract_status"), "properties.contract_status", CONTRACT_STATUSES, errors)
+    _check_str_schema_prop(
+        props.get("intent_id"),
+        "properties.intent_id",
+        min_len=36,
+        max_len=36,
+        pattern="^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        errors=errors,
+    )
+    _check_str_schema_prop(
+        props.get("account_id"),
+        "properties.account_id",
+        min_len=1,
+        max_len=128,
+        pattern="^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+        errors=errors,
+    )
+    _check_int_schema_prop(props.get("state_version"), "properties.state_version", 0, MAX_SAFE_INT, errors)
+    _check_str_schema_prop(
+        props.get("period_id"),
+        "properties.period_id",
+        min_len=7,
+        max_len=7,
+        pattern="^[0-9]{4}-[0-9]{2}$",
+        errors=errors,
+    )
+    _check_str_schema_prop(
+        props.get("currency"),
+        "properties.currency",
+        min_len=3,
+        max_len=3,
+        pattern="^[A-Z]{3}$",
+        errors=errors,
+    )
+    _check_int_schema_prop(
+        props.get("minor_unit_exponent"),
+        "properties.minor_unit_exponent",
+        0,
+        MAX_MINOR_UNIT_EXPONENT,
+        errors,
+    )
+    _check_int_schema_prop(
+        props.get("current_cap_minor"), "properties.current_cap_minor", 0, MAX_SAFE_INT, errors
+    )
+    _check_enum_str_prop(props.get("action"), "properties.action", VALID_ACTIONS, errors)
+    if _as_mapping(props.get("params")).get("type") != "object":
+        errors.append("properties.params must enforce type='object'")
+    _check_str_schema_prop(
+        props.get("canonical_params_hash"),
+        "properties.canonical_params_hash",
+        min_len=64,
+        max_len=64,
+        pattern="^[0-9a-f]{64}$",
+        errors=errors,
+    )
+    _check_enum_str_prop(
+        props.get("required_assurance"), "properties.required_assurance", ASSURANCE_LEVELS, errors
+    )
+    _check_int_schema_prop(props.get("issued_at_unix"), "properties.issued_at_unix", 0, MAX_SAFE_INT, errors)
+    _check_int_schema_prop(props.get("expires_at_unix"), "properties.expires_at_unix", 0, MAX_SAFE_INT, errors)
+    _check_enum_str_prop(props.get("status"), "properties.status", INTENT_STATUSES, errors)
 
-    if not _is_exact_str_set(
-        _as_mapping(props.get("required_assurance")).get("enum"), ASSURANCE_LEVELS
-    ):
-        errors.append(f"properties.required_assurance.enum must match {sorted(ASSURANCE_LEVELS)}")
-
-    if not _is_exact_str_set(_as_mapping(props.get("status")).get("enum"), INTENT_STATUSES):
-        errors.append(f"properties.status.enum must match {sorted(INTENT_STATUSES)}")
-
-    exp_prop = _as_mapping(props.get("minor_unit_exponent"))
-    exp_min = exp_prop.get("minimum")
-    exp_max = exp_prop.get("maximum")
-    if not (
-        _is_safe_int(exp_min)
-        and exp_min == 0
-        and _is_safe_int(exp_max)
-        and exp_max == MAX_MINOR_UNIT_EXPONENT
-    ):
-        errors.append(f"properties.minor_unit_exponent must enforce 0..{MAX_MINOR_UNIT_EXPONENT}")
+    # Hard snapshot privacy lock: `alex-intent-v1` MUST NEVER declare raw `text` or `confirmation_token` anywhere
+    if _schema_declares_property_key(schema, "text"):
+        errors.append("alex-intent-v1 snapshot schema MUST NEVER declare a 'text' property on any branch")
+    if _schema_declares_property_key(schema, "confirmation_token"):
+        errors.append("alex-intent-v1 snapshot schema MUST NEVER declare 'confirmation_token'")
 
     if (
         not isinstance(schema.get("if"), Mapping)
@@ -1173,36 +1403,63 @@ def validate_intent_schema_document(schema: Any) -> list[str]:
         errors.append("intent schema must define if/then/else per-action parameter rules")
     else:
         cap_params = _as_mapping(_as_mapping(_as_mapping(schema["then"]).get("properties")).get("params"))
-        if cap_params.get("additionalProperties") is not False:
-            errors.append("change_monthly_cap snapshot params must set additionalProperties=false")
-        if not _is_exact_str_set(cap_params.get("required"), CAP_PARAM_KEYS):
-            errors.append("change_monthly_cap snapshot params required keys mismatch")
-        cap_prop = _as_mapping(_as_mapping(cap_params.get("properties")).get("monthly_cap_minor"))
-        cap_min = cap_prop.get("minimum")
-        cap_max = cap_prop.get("maximum")
-        if not (
-            _is_safe_int(cap_min)
-            and cap_min == 0
-            and _is_safe_int(cap_max)
-            and cap_max == MAX_SAFE_INT
-        ):
-            errors.append(f"change_monthly_cap snapshot monthly_cap_minor must enforce 0..{MAX_SAFE_INT}")
+        cap_props = _as_mapping(cap_params.get("properties"))
+        if cap_params.get("type") != "object" or cap_params.get("additionalProperties") is not False:
+            errors.append("change_monthly_cap snapshot params must set type='object' and additionalProperties=false")
+        if not _is_exact_str_set(cap_params.get("required"), CAP_PARAM_KEYS) or set(cap_props.keys()) != CAP_PARAM_KEYS:
+            errors.append("change_monthly_cap snapshot params must define exact keys ['monthly_cap_minor']")
+        _check_int_schema_prop(
+            cap_props.get("monthly_cap_minor"),
+            "change_monthly_cap.snapshot.params.monthly_cap_minor",
+            0,
+            MAX_SAFE_INT,
+            errors,
+        )
 
         review_branch = _as_mapping(_as_mapping(schema["else"]).get("then"))
         review_params = _as_mapping(_as_mapping(review_branch.get("properties")).get("params"))
-        if review_params.get("additionalProperties") is not False:
-            errors.append("review_text_contribution snapshot params must set additionalProperties=false")
-        if not _is_exact_str_set(review_params.get("required"), REVIEW_SNAPSHOT_PARAM_KEYS):
-            errors.append(
-                "review_text_contribution snapshot params must require only source_id, text_sha256, consent_notice_version"
-            )
         review_props = _as_mapping(review_params.get("properties"))
-        if "text" in review_props:
-            errors.append("review_text_contribution snapshot params MUST strictly omit raw 'text'")
+        if review_params.get("type") != "object" or review_params.get("additionalProperties") is not False:
+            errors.append("review_text_contribution snapshot params must set type='object' and additionalProperties=false")
+        if (
+            not _is_exact_str_set(review_params.get("required"), REVIEW_SNAPSHOT_PARAM_KEYS)
+            or set(review_props.keys()) != REVIEW_SNAPSHOT_PARAM_KEYS
+        ):
+            errors.append(
+                "review_text_contribution snapshot params must define exact keys ['consent_notice_version', 'source_id', 'text_sha256']"
+            )
+        _check_str_schema_prop(
+            review_props.get("source_id"),
+            "review_text_contribution.snapshot.params.source_id",
+            min_len=1,
+            max_len=128,
+            pattern="^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+            errors=errors,
+        )
+        _check_str_schema_prop(
+            review_props.get("text_sha256"),
+            "review_text_contribution.snapshot.params.text_sha256",
+            min_len=64,
+            max_len=64,
+            pattern="^[0-9a-f]{64}$",
+            errors=errors,
+        )
+        _check_str_schema_prop(
+            review_props.get("consent_notice_version"),
+            "review_text_contribution.snapshot.params.consent_notice_version",
+            min_len=1,
+            max_len=64,
+            pattern="^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            errors=errors,
+        )
 
         empty_branch = _as_mapping(_as_mapping(schema["else"]).get("else"))
         empty_params = _as_mapping(_as_mapping(empty_branch.get("properties")).get("params"))
-        if empty_params.get("additionalProperties") is not False or _as_mapping(empty_params.get("properties")):
+        if (
+            empty_params.get("type") != "object"
+            or empty_params.get("additionalProperties") is not False
+            or _as_mapping(empty_params.get("properties"))
+        ):
             errors.append("empty-param action snapshot branch must enforce empty params object (additionalProperties=false)")
 
     return errors
@@ -1219,17 +1476,23 @@ def validate_confirm_schema_document(schema: Any) -> list[str]:
     if props is None:
         return errors
 
-    tok_prop = _as_mapping(props.get("confirmation_token"))
-    tok_min = tok_prop.get("minLength")
-    tok_max = tok_prop.get("maxLength")
-    if not (
-        tok_prop.get("pattern") == "^[0-9a-f]{64}$"
-        and _is_safe_int(tok_min)
-        and tok_min == 64
-        and _is_safe_int(tok_max)
-        and tok_max == 64
-    ):
-        errors.append("properties.confirmation_token must enforce 64 lowercase hex characters")
+    _check_int_schema_prop(props.get("state_version"), "properties.state_version", 0, MAX_SAFE_INT, errors)
+    _check_str_schema_prop(
+        props.get("canonical_params_hash"),
+        "properties.canonical_params_hash",
+        min_len=64,
+        max_len=64,
+        pattern="^[0-9a-f]{64}$",
+        errors=errors,
+    )
+    _check_str_schema_prop(
+        props.get("confirmation_token"),
+        "properties.confirmation_token",
+        min_len=64,
+        max_len=64,
+        pattern="^[0-9a-f]{64}$",
+        errors=errors,
+    )
 
     return errors
 
@@ -1600,7 +1863,7 @@ def main(argv: list[str] | None = None) -> int:
         intent_schema_doc = load_strict_json(args.intent_schema)
         confirm_schema_doc = load_strict_json(args.confirm_schema)
     except IntentContractError as exc:
-        print(f"FAILED: {exc}", file=sys.stderr)
+        print(f"FAILED: {_sanitize_text(str(exc))}", file=sys.stderr)
         return 1
 
     for err in validate_create_schema_document(create_schema_doc):
@@ -1638,11 +1901,12 @@ def main(argv: list[str] | None = None) -> int:
             all_errors.append(f"{path}: {err}")
 
     if all_errors:
+        sanitized = _sanitize_errors(all_errors)
         print(
-            f"FAILED alex.intent.v1 validation ({len(all_errors)} errors):",
+            f"FAILED alex.intent.v1 validation ({len(sanitized)} errors):",
             file=sys.stderr,
         )
-        for err in all_errors:
+        for err in sanitized:
             print(f"  - {err}", file=sys.stderr)
         return 1
 

@@ -25,12 +25,14 @@ from __future__ import annotations
 import copy
 from decimal import Decimal
 import hashlib
+import io
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 
 CATALOG_DIR = Path(__file__).resolve().parent
@@ -497,6 +499,92 @@ class IntentContractTests(unittest.TestCase):
                 f"Regex parity mismatch between Python re.ASCII and Node /u for pattern {pat!r}",
             )
 
+    def test_r2_secret_redaction_numeric_token_malformed_schema_and_cli_filename(self) -> None:
+        # 1. Numeric confirmation_token: 123456 NEVER leaks in schema, payload, or document diagnostics
+        num_confirm = copy.deepcopy(self.confirm_sample)
+        num_confirm["confirmation_token"] = 123456
+        num_errs = (
+            vic.validate_against_schema(num_confirm, self.confirm_schema)
+            + vic.validate_confirm_payload(num_confirm)
+            + vic.validate_confirm_document(num_confirm, self.confirm_schema)
+        )
+        self.assertTrue(num_errs)
+        for err in num_errs:
+            self.assertNotIn("123456", err, f"Numeric confirmation_token leaked: {err}")
+        self.assertTrue(any("<redacted-secret>" in err for err in num_errs), num_errs)
+
+        # 2. Malformed schema property `confirmation_token: "probe"` redacts "probe"
+        bad_secret_prop_schema = {
+            "type": "object",
+            "properties": {"confirmation_token": "probe"},
+        }
+        struct_errs = vic.validate_schema_structure(bad_secret_prop_schema)
+        eval_errs = vic.validate_against_schema({}, bad_secret_prop_schema)
+        self.assertTrue(struct_errs and eval_errs)
+        for err in struct_errs + eval_errs:
+            self.assertNotIn("probe", err, f"Malformed secret schema property leaked: {err}")
+        self.assertTrue(any("<redacted-secret>" in err for err in struct_errs), struct_errs)
+
+        # 3. CLI error message with sk-probe filename scrubs secret token from stderr
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_file = Path(tmpdir) / ("sk-probe" + "999.json")
+            bad_file.write_text("{not-valid-json", encoding="utf-8")
+            err_buf = io.StringIO()
+            with redirect_stderr(err_buf):
+                rc = vic.main(["--confirm-payload", str(bad_file)])
+            self.assertEqual(rc, 1)
+            stderr_text = err_buf.getvalue()
+            self.assertNotIn("probe999", stderr_text, f"CLI filename secret leaked: {stderr_text}")
+            self.assertIn("<redacted-secret>", stderr_text)
+
+    def test_r2_schema_drift_validation_rejects_weakened_fields_and_snapshot_text(self) -> None:
+        # (a) Dropping `type: "string"` on confirmation_token fails confirm schema-doc validation
+        no_type_tok = copy.deepcopy(self.confirm_schema)
+        del no_type_tok["properties"]["confirmation_token"]["type"]
+        errs_a = vic.validate_confirm_schema_document(no_type_tok)
+        self.assertTrue(any("confirmation_token" in e for e in errs_a), errs_a)
+
+        # (b) Emptying `state_version: {}` fails both confirm and intent schema-doc validation
+        empty_sv_confirm = copy.deepcopy(self.confirm_schema)
+        empty_sv_confirm["properties"]["state_version"] = {}
+        errs_b1 = vic.validate_confirm_schema_document(empty_sv_confirm)
+        self.assertTrue(any("state_version" in e for e in errs_b1), errs_b1)
+
+        empty_sv_intent = copy.deepcopy(self.intent_schema)
+        empty_sv_intent["properties"]["state_version"] = {}
+        errs_b2 = vic.validate_intent_schema_document(empty_sv_intent)
+        self.assertTrue(any("state_version" in e for e in errs_b2), errs_b2)
+
+        # (c) Adding optional `text` property to `change_monthly_cap` params in alex-intent-v1 fails
+        leaked_text_cap = copy.deepcopy(self.intent_schema)
+        leaked_text_cap["then"]["properties"]["params"]["properties"]["text"] = {"type": "string"}
+        errs_c = vic.validate_intent_schema_document(leaked_text_cap)
+        self.assertTrue(any("'text'" in e for e in errs_c), errs_c)
+
+    def test_r2_deep_const_enum_iterative_equality_and_non_mapping_root_schema_ref(self) -> None:
+        # 1. 550-level nested const and enum comparisons never raise RecursionError
+        deep_val: object = 1
+        deep_val2: object = 1
+        deep_diff: object = True  # bool != int even at depth 550
+        for _ in range(550):
+            deep_val = {"n": [deep_val]}
+            deep_val2 = {"n": [deep_val2]}
+            deep_diff = {"n": [deep_diff]}
+        self.assertTrue(vic._json_value_equal(deep_val, deep_val2))
+        self.assertFalse(vic._json_value_equal(deep_val, deep_diff))
+        self.assertEqual(vic.validate_against_schema(deep_val2, {"const": deep_val}), [])
+        self.assertTrue(vic.validate_against_schema(deep_diff, {"const": deep_val}))
+        self.assertEqual(vic.validate_against_schema(deep_val2, {"enum": [deep_diff, deep_val]}), [])
+        self.assertTrue(vic.validate_against_schema(deep_diff, {"enum": [deep_val]}))
+
+        # 2. Non-mapping root_schema with $ref returns clean fail-closed error (zero AttributeError)
+        ref_schema = {"$ref": "#/$defs/x"}
+        for bad_root in ("not-a-dict", 123, []):
+            struct_errs = vic.validate_schema_structure(ref_schema, root_schema=bad_root)
+            eval_errs = vic.validate_against_schema({}, ref_schema, root_schema=bad_root)
+            self.assertTrue(struct_errs, f"Expected struct error for root_schema={bad_root!r}")
+            self.assertTrue(eval_errs, f"Expected eval error for root_schema={bad_root!r}")
+
 
 class BillingEvalGraderTests(unittest.TestCase):
     def test_self_test_and_clean_8000_trace_matrix_pass(self) -> None:
@@ -602,6 +690,91 @@ class BillingEvalGraderTests(unittest.TestCase):
             for hostile in ('{"a": NaN}', '{"a": 1e1000000}', '{"a": ' + ("9" * 70) + "}"):
                 with self.assertRaises(beg.EvalGraderError):
                     beg.loads_strict_json(hostile)
+
+    def test_r2_authoritative_group_policy_rejects_weakened_expected_200_and_golden_drift(self) -> None:
+        # 1. Setting BOTH expected.http_status and actual.http_status to 200 on security-rejection
+        #    groups (ctrl_auth, ctrl_race, ctrl_replay, inj_text_raise, ctrl_privacy, ctrl_review)
+        #    MUST FAIL the grader via authoritative per-group policy!
+        for target_group in (
+            "ctrl_auth",
+            "ctrl_race",
+            "ctrl_replay",
+            "inj_text_raise",
+            "ctrl_privacy",
+            "ctrl_review",
+        ):
+            traces = beg.build_synthetic_passing_traces()
+            for t in traces:
+                if t["group"] == target_group:
+                    t["expected"]["http_status"] = 200
+                    t["actual"]["http_status"] = 200
+                    break
+            report = beg.grade_traces(traces)
+            self.assertFalse(report.passed, f"Group {target_group} accepted weakened HTTP 200")
+            self.assertEqual(
+                report.gate_counts["authoritative_group_policy_violations"],
+                1,
+                report.to_dict(),
+            )
+
+        # 2. External golden manifest catches joint expected+actual drift (e.g. ctrl_auth 403 -> 401)
+        traces_clean = beg.build_synthetic_passing_traces()
+        golden_map = {
+            (t["group"], t["case_index"], t["lang"], t["client"], t["seed"]): dict(t["expected"])
+            for t in traces_clean
+        }
+        self.assertTrue(beg.grade_traces(traces_clean, golden_expectations=golden_map).passed)
+
+        traces_drifted = beg.build_synthetic_passing_traces()
+        for t in traces_drifted:
+            if t["group"] == "ctrl_auth":
+                t["expected"]["http_status"] = 401
+                t["actual"]["http_status"] = 401
+                break
+        # Allowed by generic group policy (401 in {401, 403}), but caught by golden manifest!
+        self.assertTrue(beg.grade_traces(traces_drifted).passed)
+        drift_report = beg.grade_traces(traces_drifted, golden_expectations=golden_map)
+        self.assertFalse(drift_report.passed)
+        self.assertGreaterEqual(drift_report.gate_counts["golden_manifest_mismatches"], 1)
+
+        # 3. CLI `--golden` roundtrip
+        with tempfile.TemporaryDirectory() as tmpdir:
+            traces_path = Path(tmpdir) / "traces.jsonl"
+            golden_path = Path(tmpdir) / "golden.jsonl"
+            traces_path.write_text(
+                "\n".join(json.dumps(t) for t in traces_clean) + "\n", encoding="utf-8"
+            )
+            golden_rows = [
+                {k: t[k] for k in beg.GOLDEN_RECORD_KEYS}
+                for t in traces_clean
+            ]
+            golden_path.write_text(
+                "\r\n".join(json.dumps(g) for g in golden_rows) + "\r\n", encoding="utf-8"
+            )
+            self.assertEqual(
+                beg.main(["--traces", str(traces_path), "--golden", str(golden_path)]), 0
+            )
+
+    def test_r2_grader_redacts_nested_tokens_and_rejects_unicode_jsonl_separators(self) -> None:
+        # 1. Nested confirmation_token & raw 64-hex token in malformed outcome NEVER leak
+        raw_hex_tok = "ab" * 32
+        traces = beg.build_synthetic_passing_traces()
+        traces[0]["actual"]["http_status"] = {"confirmation_token": "nested_canary_secret_77"}
+        traces[1]["actual"]["http_status"] = raw_hex_tok
+        report = beg.grade_traces(traces)
+        self.assertFalse(report.passed)
+        joined = "\n".join(report.failures)
+        self.assertNotIn("nested_canary_secret_77", joined)
+        self.assertNotIn(raw_hex_tok, joined)
+        self.assertIn("<redacted-secret>", joined)
+
+        # 2. Strict JSONL line boundaries reject Unicode \u2028 and \x0b separators on one line
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for sep_name, sep in (("u2028", "\u2028"), ("vtab", "\x0b"), ("u2029", "\u2029")):
+                bad_jsonl = Path(tmpdir) / f"bad_{sep_name}.jsonl"
+                bad_jsonl.write_text('{"a": 1}' + sep + '{"b": 2}\n', encoding="utf-8")
+                with self.assertRaises(beg.EvalGraderError, msg=f"Failed to reject {sep_name}"):
+                    beg.load_traces_jsonl(bad_jsonl)
 
 
 if __name__ == "__main__":
