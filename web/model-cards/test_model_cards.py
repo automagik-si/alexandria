@@ -77,6 +77,10 @@ class OpenIntelligenceModelCardsTests(unittest.TestCase):
             self.assertGreater(receipt["median_decode_tps"], 50.0)
 
         self.assertEqual(by_id["alex-guard"]["current_open_choice"]["repo"], "Qwen/Qwen3Guard-Gen-0.6B")
+        self.assertEqual(by_id["alex"]["modality"], "multimodal_auto")
+        self.assertEqual(by_id["alex-free"]["modality"], "multimodal_auto")
+        self.assertEqual(by_id["alex-free"]["access"], "public_spare_capacity")
+        self.assertEqual(by_id["alex-free"]["consent_default"], "private_or_opt_in_commons")
         self.assertEqual(by_id["alex"]["creator_model_card_reference"]["benchmarks"]["GPQA"]["score"], 86.9)
         self.assertIn("verifiable Open Intelligence", self.cards_doc["open_intelligence_pledge"])
 

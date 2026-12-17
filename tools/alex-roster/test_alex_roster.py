@@ -255,6 +255,48 @@ class AlexRosterInvariantTests(unittest.TestCase):
             self.assertFalse(internal_by_id[fish_id]["public_api_enabled"])
             self.assertNotIn(fish_id, public_by_id)
 
+    def test_alex_free_is_omnimodal_and_not_forced_to_commons(self) -> None:
+        public_by_id = {m["model_id"]: m for m in self.catalog["public_roster"]}
+        alex = public_by_id["alex"]
+        free = public_by_id["alex-free"]
+
+        self.assertEqual(alex["modality"], "multimodal_auto")
+        self.assertEqual(free["modality"], "multimodal_auto")
+        self.assertNotEqual(free["consent_default"], "commons")
+        self.assertEqual(free["consent_default"], "private_or_opt_in_commons")
+        self.assertEqual(free["access"], "public_spare_capacity")
+
+        isolation = self.catalog["consent_and_isolation"]
+        self.assertIn("opt-in", isolation["commons_lane"].lower())
+        self.assertIn("defaults to private", isolation["commons_lane"].lower())
+        self.assertIn("spare-capacity", isolation["private_lane"].lower())
+        self.assertNotIn("paid private no-train routing or free self-hosting", isolation["private_lane"].lower())
+
+        bad_modality = copy.deepcopy(self.catalog)
+        for entry in bad_modality["public_roster"]:
+            if entry["model_id"] == "alex-free":
+                entry["modality"] = "text"
+        with self.assertRaises(RosterInvariantError):
+            validate_catalog(bad_modality)
+
+        for bad_consent_val in ("commons", "arbitrary_lane", "", None):
+            bad_consent = copy.deepcopy(self.catalog)
+            for entry in bad_consent["public_roster"]:
+                if entry["model_id"] == "alex-free":
+                    if bad_consent_val is None:
+                        entry.pop("consent_default", None)
+                    else:
+                        entry["consent_default"] = bad_consent_val
+            with self.assertRaises(RosterInvariantError):
+                validate_catalog(bad_consent)
+
+        bad_access = copy.deepcopy(self.catalog)
+        for entry in bad_access["public_roster"]:
+            if entry["model_id"] == "alex-free":
+                entry["access"] = "open_commons"
+        with self.assertRaises(RosterInvariantError):
+            validate_catalog(bad_access)
+
 
 if __name__ == "__main__":
     unittest.main()

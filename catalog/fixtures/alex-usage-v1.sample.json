@@ -1,0 +1,84 @@
+{
+  "schema_version": "alex.usage.v1",
+  "contract_status": "proposal_contract",
+  "generated_at_utc": "2026-12-17T15:00:00Z",
+  "account": {
+    "account_id": "acct_sample_private_001",
+    "state_version": 12
+  },
+  "period": {
+    "period_id": "2026-12",
+    "start_utc": "2026-12-01T00:00:00Z",
+    "end_utc": "2027-01-01T00:00:00Z"
+  },
+  "plan": {
+    "billing_mode": "capped_metered",
+    "scheduling": "paid_priority",
+    "privacy_lane": "private",
+    "execution_boundary": "hosted_shared",
+    "cap_exhaustion_policy": "pause_paid_never_downgrade_privacy",
+    "modality_access": "multimodal_auto"
+  },
+  "spending": {
+    "currency": "BRL",
+    "minor_unit_exponent": 2,
+    "monthly_cap_minor": 10000,
+    "settlement_threshold_minor": 3901,
+    "used_minor": 2450,
+    "reserved_inflight_minor": 150,
+    "remaining_minor": 7400,
+    "used_pico_usd": "4250000000000",
+    "prepaid_balance_minor": 0,
+    "commons_credit_balance_minor": 0,
+    "disputed_hold_minor": 0,
+    "price_version": "alex-price-2026-12-12-0000000000"
+  },
+  "cost_breakdown_minor": {
+    "compute_minor": 2450,
+    "infrastructure_reserve_minor": 0,
+    "commons_slice_minor": 0,
+    "carbon_removal_minor": 0,
+    "payment_fees_minor": 0,
+    "taxes_minor": 0,
+    "total_minor": 2450
+  },
+  "tokens": {
+    "input_tokens": 8500000,
+    "cache_read_tokens": 22000000,
+    "output_tokens": 1800000,
+    "multimodal_requests": 42
+  },
+  "commons": {
+    "lane_enabled": false,
+    "text_reviewed_only": true,
+    "consent_version": null,
+    "dividend_status": "not_enrolled",
+    "verified_usefulness_units": 0,
+    "estimated_dividend_credit_minor": 0,
+    "tombstones_active": 0
+  },
+  "sustainability": {
+    "grid_region": "BR",
+    "pue_overhead": 1.15,
+    "energy_wh": {
+      "measured": 120.5,
+      "allocated": 18.25,
+      "estimated": 4.25,
+      "total": 143.0
+    },
+    "operating_emissions_gco2e": 14.8005,
+    "target_removal_multiplier": 2.0,
+    "target_removal_gco2e": 29.601,
+    "retirement_status": "target_only_no_retirement_receipt",
+    "retired_gco2e": 0.0,
+    "retirement_receipt_url": null
+  },
+  "assistant_capabilities": {
+    "read_usage_permitted": true,
+    "propose_actions_permitted": true,
+    "direct_mutation_permitted": false,
+    "confirmation_mechanism": "trusted_ui_single_use_hmac_token",
+    "conversational_yes_permitted": false,
+    "fail_closed_http_status": 503
+  }
+}

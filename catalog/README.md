@@ -20,6 +20,18 @@ The canonical machine-readable model catalog lives at [`../alex-catalog.json`](.
 - Strict separation of execution-ready pinned runtimes (digest-only OCI `<repo>@sha256:<64hex>` or in-repo `native_binary` file SHA-256) from unpinned logical contracts (`kind: "runner_spec"` with `sha256: null`, `runtime_image_digest: null`, and allowlisted `runner_spec_digest`)
 - Permissive commercial SPDX licenses, fail-closed `LocalPrivate` / `proprietary_weights` defaults, secret env-key and secret env-value denylists, SSRF/control-char-safe `smoke_probe` (with bounded `max_tokens` on completion probes), monotonic context profiles, and [`../recipes.json`](../recipes.json) recipe + weight-repo cross-references
 
+## Usage Contract (`alex.usage.v1` — RFC-0018 Proposal)
+
+[`schemas/alex-usage-v1.schema.json`](schemas/alex-usage-v1.schema.json) (JSON Schema Draft 2020-12) and [`fixtures/alex-usage-v1.sample.json`](fixtures/alex-usage-v1.sample.json) specify the proposed `GET /v1/alex/me/usage` contract from [RFC-0018](../docs/rfcs/0018-honest-plans-and-usage-contract.md).
+
+[`validate_usage_contract.py`](validate_usage_contract.py) enforces fail-closed schema-driven and semantic verification with zero external dependencies:
+- Real JSON Schema Draft 2020-12 evaluation against [`schemas/alex-usage-v1.schema.json`](schemas/alex-usage-v1.schema.json) (including `allOf` / `if`/`then` conditionals), plus strict duplicate-key & `NaN`/`Infinity` JSON rejection
+- Exact zero-overshoot integer minor-unit money reconciliation (`used_minor + reserved_inflight_minor <= monthly_cap_minor`, `remaining_minor == monthly_cap_minor - used_minor - reserved_inflight_minor`, and `sum(breakdown parts) == cost_breakdown_minor.total_minor == spending.used_minor`)
+- Non-negative canonical decimal integer string `spending.used_pico_usd`
+- Orthogonal privacy non-downgrade (`privacy_lane == "private"` forbids `commons.lane_enabled == true`, `arca_isolated_pod` requires `private`, `modality_access == "multimodal_auto"`) and zero unfunded Commons dividends (`lane_enabled == false`, `enrolled_zero_surplus`, or `verified_usefulness_units == 0` require `estimated_dividend_credit_minor == 0`)
+- Exact `Decimal` energy provenance sum (`energy_wh.total == measured + allocated + estimated` within `1e-6`), removal target consistency, and GHG Protocol honesty (`target_only_no_retirement_receipt` requires `retired_gco2e == 0`, `retirement_receipt_url == null`, and `carbon_removal_minor == 0`; verified receipts require a valid public dotted-hostname `https://` URL)
+- Zero-write LLM assistant invariant (`assistant_capabilities.direct_mutation_permitted == false`, `conversational_yes_permitted == false`, `confirmation_mechanism == "trusted_ui_single_use_hmac_token"`, `fail_closed_http_status == 503`)
+
 ## Commands
 
 ```bash
@@ -32,7 +44,10 @@ python3 tools/alex-roster/generate_litellm_pricing.py --format open-json
 # Validate compute manifests & canonical digests
 PYTHONDONTWRITEBYTECODE=1 python3 catalog/validate_compute_manifests.py --check
 
-# Run catalog compute-manifest & roster invariant tests
+# Validate RFC-0018 GET /v1/alex/me/usage contract (alex.usage.v1)
+PYTHONDONTWRITEBYTECODE=1 python3 catalog/validate_usage_contract.py --check
+
+# Run catalog compute-manifest, usage-contract & roster invariant tests
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s catalog -v
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/alex-roster -v
 ```

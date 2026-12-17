@@ -3,7 +3,7 @@
   "updated_at": "2026-12-12",
   "initiative": "Alexandria",
   "movement": "we unfold / Open Intelligence",
-  "price_version": "alex-price-2026-12-12-f6bc6945f4",
+  "price_version": "alex-price-2026-12-12-4e64eb4638",
   "effective_tax_rate": 0.0,
   "grid_region": "GLOBAL_CONSERVATIVE",
   "carbon_credits_status": "proposal_until_first_public_receipt",
@@ -38,6 +38,7 @@
       "stage": "live_verified",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-auto",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -213,10 +214,11 @@
       "lane": "auto_and_core",
       "lane_label": "Auto & Core Tiers",
       "class": "llm_tier",
-      "modality": "text",
+      "modality": "multimodal_auto",
       "stage": "live_verified",
       "immutable_version": false,
-      "access": "open_commons",
+      "access": "public_spare_capacity",
+      "consent_default": "private_or_opt_in_commons",
       "router_pool": "alex-eco-spare",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -396,6 +398,7 @@
       "stage": "live_tuning",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-eco",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -574,6 +577,7 @@
       "stage": "live_verified",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-fast",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -717,6 +721,7 @@
       "stage": "live_deployed",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-swarm",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -850,6 +855,7 @@
       "stage": "live_tuning",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-voice",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -993,6 +999,7 @@
       "stage": "live_deployed",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-vision",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -1126,6 +1133,7 @@
       "stage": "live_verified",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-swift",
       "current_open_choice": {
         "repo": "ukisai/Swift-Qwen4-35B-A3B-FP8",
@@ -1224,6 +1232,7 @@
       "stage": "live_verified",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-eco",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -1382,6 +1391,7 @@
       "stage": "catalog_seed",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-eco",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -1523,6 +1533,7 @@
       "stage": "catalog_seed",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-eco",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -1671,6 +1682,7 @@
       "stage": "catalog_seed",
       "immutable_version": false,
       "access": "verified_accounts_only",
+      "consent_default": "private_or_verified_opt_in",
       "router_pool": "alex-eco",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -1812,6 +1824,7 @@
       "stage": "catalog_seed",
       "immutable_version": false,
       "access": "verified_accounts_only",
+      "consent_default": "private_or_verified_opt_in",
       "router_pool": "alex-eco",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -1960,6 +1973,7 @@
       "stage": "catalog_seed",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_or_verified_opt_in",
       "router_pool": "alex-eco",
       "current_open_choice": {
         "repo": "Qwen/Qwen4-35B-A3B",
@@ -2101,6 +2115,7 @@
       "stage": "live_verified",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-decide",
       "current_open_choice": {
         "repo": "newsbang/adjudex-4b-v7",
@@ -2194,6 +2209,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-decide-pro",
       "current_open_choice": {
         "repo": "Cloudflare/clef-flash",
@@ -2285,6 +2301,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-date",
       "current_open_choice": {
         "repo": "hindsight-ai/hs-date-1",
@@ -2340,6 +2357,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-memory-guard",
       "current_open_choice": {
         "repo": "yuu1ch13/momonga-memory-guard-small",
@@ -2395,6 +2413,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-ocr-triage",
       "current_open_choice": {
         "repo": "davanstrien/ocr-decision-0.8b",
@@ -2450,6 +2469,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-turn",
       "current_open_choice": {
         "repo": "pipecat-ai/smart-turn-v3",
@@ -2513,6 +2533,7 @@
       "stage": "specialist_target",
       "immutable_version": true,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-embed-v1",
       "current_open_choice": {
         "repo": "Qwen/Qwen3-Embedding-0.6B",
@@ -2570,6 +2591,7 @@
       "stage": "specialist_target",
       "immutable_version": true,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-embed-omni-v1",
       "current_open_choice": {
         "repo": "google/embeddinggemma-2",
@@ -2627,6 +2649,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-rerank",
       "current_open_choice": {
         "repo": "hindsight-ai/hs-rerank-1",
@@ -2684,6 +2707,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-ocr",
       "current_open_choice": {
         "repo": "ibm-granite/granite-docling-v2-2b",
@@ -2757,6 +2781,7 @@
       "stage": "live_deployed",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-stt",
       "current_open_choice": {
         "repo": "ai-sage/GigaAM-Multilingual-v2",
@@ -2820,6 +2845,7 @@
       "stage": "live_deployed",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "commons_or_private_by_key",
       "router_pool": "alex-tts",
       "current_open_choice": {
         "repo": "openbmb/VoxCPM2",
@@ -2875,6 +2901,7 @@
       "stage": "specialist_target",
       "immutable_version": false,
       "access": "public",
+      "consent_default": "private_by_default",
       "router_pool": "alex-guard",
       "current_open_choice": {
         "repo": "Qwen/Qwen3Guard-Gen-0.6B",

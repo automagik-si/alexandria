@@ -255,6 +255,7 @@ def build_model_cards_document(
             "stage": entry["stage"],
             "immutable_version": bool(entry.get("immutable_version", False)),
             "access": entry.get("access", "public"),
+            "consent_default": entry.get("consent_default"),
             "router_pool": entry.get("router_pool"),
             "current_open_choice": {
                 "repo": repo,
