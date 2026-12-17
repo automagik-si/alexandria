@@ -1063,7 +1063,7 @@ def validate_against_schema(
         effective_root,
         root_path,
         effective_root,
-        secret_context=path_is_secret if schema is effective_root else False,
+        secret_context=path_is_secret,
     )
     if struct_errors:
         return struct_errors

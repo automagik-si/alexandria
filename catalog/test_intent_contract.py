@@ -602,12 +602,20 @@ class IntentContractTests(unittest.TestCase):
         direct_errs = vic.validate_against_schema(
             "x", {"$ref": "raw-canary"}, path="$.confirmation_token"
         )
-        self.assertTrue(struct_errs and eval_errs and direct_errs)
+        distinct_root = {"$defs": {"T": {"$ref": "raw-canary"}}}
+        distinct_root_errs = vic.validate_against_schema(
+            "x",
+            distinct_root["$defs"]["T"],
+            path="$.confirmation_token",
+            root_schema=distinct_root,
+        )
+        self.assertTrue(struct_errs and eval_errs and direct_errs and distinct_root_errs)
         for err in struct_errs + eval_errs:
             self.assertNotIn("raw-secret-ref-canary", err, f"Secret $ref leaked: {err}")
-        for err in direct_errs:
+        for err in direct_errs + distinct_root_errs:
             self.assertNotIn("raw-canary", err, f"Direct secret-path $ref leaked: {err}")
         self.assertTrue(any("<redacted-secret>" in err for err in direct_errs), direct_errs)
+        self.assertTrue(any("<redacted-secret>" in err for err in distinct_root_errs), distinct_root_errs)
         self.assertTrue(any("<redacted-secret>" in err for err in struct_errs), struct_errs)
 
         # 3. CLI stdout success message redacts sk-* schema filename
