@@ -32,6 +32,15 @@ The canonical machine-readable model catalog lives at [`../alex-catalog.json`](.
 - Exact `Decimal` energy provenance sum (`energy_wh.total == measured + allocated + estimated` within `1e-6`), removal target consistency, and GHG Protocol honesty (`target_only_no_retirement_receipt` requires `retired_gco2e == 0`, `retirement_receipt_url == null`, and `carbon_removal_minor == 0`; verified receipts require a valid public dotted-hostname `https://` URL)
 - Zero-write LLM assistant invariant (`assistant_capabilities.direct_mutation_permitted == false`, `conversational_yes_permitted == false`, `confirmation_mechanism == "trusted_ui_single_use_hmac_token"`, `fail_closed_http_status == 503`)
 
+## MicroVM Entitlement Contract (`alex.entitlement.v1` — RFC-0019 Proposal)
+
+[`schemas/alex-entitlement-create-v1.schema.json`](schemas/alex-entitlement-create-v1.schema.json), [`schemas/alex-entitlement-v1.schema.json`](schemas/alex-entitlement-v1.schema.json) (JSON Schema Draft 2020-12), and the three sample fixtures under [`fixtures/`](fixtures/) specify the proposed OIDC session → per-microVM scoped inference entitlement exchange from [RFC-0019](../docs/rfcs/0019-oidc-microvm-entitlements.md).
+
+[`validate_entitlement_contract.py`](validate_entitlement_contract.py) enforces fail-closed schema-driven and semantic verification with zero external dependencies:
+- Real JSON Schema Draft 2020-12 evaluation supporting `$defs`, internal `#/$defs/*` `$ref` (with dangling/external/cyclic rejection), `oneOf`, `allOf`, and `maxItems`, plus strict duplicate-key, `NaN`/`Infinity`, and hostile-number JSON rejection
+- Strict calendar UTC whole-second timestamp validation (`YYYY-MM-DDTHH:MM:SSZ`), enforcing `created_at <= lease_expires_at <= key_expires_at`, `<= 24h` (`86400s`) absolute key lifetime, `<= 60s` `pending` activation deadline, and `<= 300s` sliding lease window
+- Hard privacy and scope locks (`privacy_lane == "private"`, `scope == "inference:invoke"`, `api_key_delivery == "one_time_plaintext"`), plus live-only `GET /v1/alex/me/entitlements` enforcement (`pending`/`active` only, `maxItems: 10`, unique `entitlement_id`, unique `(device_id, vm_id)`)
+
 ## Commands
 
 ```bash
@@ -47,7 +56,10 @@ PYTHONDONTWRITEBYTECODE=1 python3 catalog/validate_compute_manifests.py --check
 # Validate RFC-0018 GET /v1/alex/me/usage contract (alex.usage.v1)
 PYTHONDONTWRITEBYTECODE=1 python3 catalog/validate_usage_contract.py --check
 
-# Run catalog compute-manifest, usage-contract & roster invariant tests
+# Validate RFC-0019 MicroVM entitlement contracts (alex.entitlement.v1)
+PYTHONDONTWRITEBYTECODE=1 python3 catalog/validate_entitlement_contract.py --check
+
+# Run catalog compute-manifest, usage-contract, entitlement-contract & roster invariant tests
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s catalog -v
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/alex-roster -v
 ```

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/catalog/schemas/alex-entitlement-create-v1.schema.json",
+  "title": "Alex MicroVM Entitlement Create Request (alex.entitlement.create.v1)",
+  "description": "Executable request contract for POST /v1/alex/me/entitlements proposed by RFC-0019. Requests a per-microVM scoped inference virtual key bound to an authenticated Automagik ID session, Arca device/VM pair, egress tunnel credential digest, and optional per-VM spend cap.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "device_id",
+    "vm_id",
+    "binding_sha256"
+  ],
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "format": "uuid",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "vm_id": {
+      "type": "string",
+      "format": "uuid",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "binding_sha256": {
+      "type": "string",
+      "minLength": 43,
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "vm_cap_minor": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  }
+}

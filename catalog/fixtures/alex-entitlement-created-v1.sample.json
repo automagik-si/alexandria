@@ -1,0 +1,20 @@
+{
+  "schema_version": "alex.entitlement.v1",
+  "contract_status": "proposal_contract",
+  "entitlement": {
+    "entitlement_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+    "device_id": "550e8400-e29b-41d4-a716-446655440001",
+    "vm_id": "6ba7b810-9dad-41d1-80b4-00c04fd430c8",
+    "status": "pending",
+    "privacy_lane": "private",
+    "scheduling": "spare_capacity",
+    "scope": "inference:invoke",
+    "binding_sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "vm_cap_minor": 2500,
+    "created_at": "2026-12-17T15:00:00Z",
+    "lease_expires_at": "2026-12-17T15:01:00Z",
+    "key_expires_at": "2026-12-18T15:00:00Z"
+  },
+  "api_key": "sk-alex-vm-test000000000000000000000000000000000000000",
+  "api_key_delivery": "one_time_plaintext"
+}

@@ -39,6 +39,7 @@ SKIP_EXTENSIONS = {
 
 ALLOWLIST_TEST_LITERALS = {
     "sk-testsecret1234567890",
+    "sk-alex-vm-test000000000000000000000000000000000000000",
     "pessoa@example.org",
 }
 

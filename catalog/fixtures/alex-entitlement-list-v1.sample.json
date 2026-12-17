@@ -1,0 +1,35 @@
+{
+  "schema_version": "alex.entitlement.v1",
+  "contract_status": "proposal_contract",
+  "generated_at_utc": "2026-12-17T15:05:00Z",
+  "entitlements": [
+    {
+      "entitlement_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "device_id": "550e8400-e29b-41d4-a716-446655440001",
+      "vm_id": "6ba7b810-9dad-41d1-80b4-00c04fd430c8",
+      "status": "active",
+      "privacy_lane": "private",
+      "scheduling": "spare_capacity",
+      "scope": "inference:invoke",
+      "binding_sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "vm_cap_minor": 2500,
+      "created_at": "2026-12-17T15:00:00Z",
+      "lease_expires_at": "2026-12-17T15:09:30Z",
+      "key_expires_at": "2026-12-18T15:00:00Z"
+    },
+    {
+      "entitlement_id": "9f8c2a10-4b3e-4c71-8d22-abcdef012345",
+      "device_id": "550e8400-e29b-41d4-a716-446655440001",
+      "vm_id": "11111111-2222-4333-8444-555555555555",
+      "status": "pending",
+      "privacy_lane": "private",
+      "scheduling": "paid_priority",
+      "scope": "inference:invoke",
+      "binding_sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+      "vm_cap_minor": null,
+      "created_at": "2026-12-17T15:04:40Z",
+      "lease_expires_at": "2026-12-17T15:05:40Z",
+      "key_expires_at": "2026-12-18T15:04:40Z"
+    }
+  ]
+}
