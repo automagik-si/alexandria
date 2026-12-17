@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/catalog/schemas/alex-entitlement-v1.schema.json",
+  "title": "Alex MicroVM Entitlement Contract (alex.entitlement.v1)",
+  "description": "Executable response contract for POST /v1/alex/me/entitlements (201 created one-time plaintext response) and GET /v1/alex/me/entitlements (live pending/active list response) proposed by RFC-0019. Alexandria's wire profile requires canonical JSON integer encoding on integer fields (rejecting fractional or scientific notation such as 1.0 or 1e2 as intentional fail-closed hardening beyond Draft 2020-12's mathematical-integer rule).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/created"
+    },
+    {
+      "$ref": "#/$defs/list"
+    }
+  ],
+  "$defs": {
+    "entitlement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entitlement_id",
+        "device_id",
+        "vm_id",
+        "status",
+        "privacy_lane",
+        "scheduling",
+        "scope",
+        "binding_sha256",
+        "vm_cap_minor",
+        "created_at",
+        "lease_expires_at",
+        "key_expires_at"
+      ],
+      "properties": {
+        "entitlement_id": {
+          "type": "string",
+          "format": "uuid",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "vm_id": {
+          "type": "string",
+          "format": "uuid",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "active",
+            "revoked",
+            "expired"
+          ]
+        },
+        "privacy_lane": {
+          "const": "private"
+        },
+        "scheduling": {
+          "type": "string",
+          "enum": [
+            "spare_capacity",
+            "paid_priority",
+            "paused"
+          ]
+        },
+        "scope": {
+          "const": "inference:invoke"
+        },
+        "binding_sha256": {
+          "type": "string",
+          "minLength": 43,
+          "maxLength": 43,
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        },
+        "vm_cap_minor": {
+          "description": "Optional per-microVM spending sub-cap in integer currency minor units (0..2^53-1), or null to inherit spending.monthly_cap_minor. Must use canonical JSON integer encoding (no 1.0 or 1e2).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 20,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "lease_expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 20,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "key_expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 20,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    },
+    "created": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_status",
+        "entitlement",
+        "api_key",
+        "api_key_delivery"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "alex.entitlement.v1"
+        },
+        "contract_status": {
+          "type": "string",
+          "enum": [
+            "proposal_contract",
+            "shadow_enforcement",
+            "live_enforcement"
+          ]
+        },
+        "entitlement": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/entitlement"
+            },
+            {
+              "properties": {
+                "status": {
+                  "const": "pending"
+                }
+              }
+            }
+          ]
+        },
+        "api_key": {
+          "type": "string",
+          "minLength": 54,
+          "maxLength": 54,
+          "pattern": "^sk-alex-vm-[A-Za-z0-9_-]{43}$"
+        },
+        "api_key_delivery": {
+          "const": "one_time_plaintext"
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_status",
+        "generated_at_utc",
+        "entitlements"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "alex.entitlement.v1"
+        },
+        "contract_status": {
+          "type": "string",
+          "enum": [
+            "proposal_contract",
+            "shadow_enforcement",
+            "live_enforcement"
+          ]
+        },
+        "generated_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 20,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "entitlements": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/entitlement"
+              },
+              {
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "active"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

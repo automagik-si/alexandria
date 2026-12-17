@@ -88,6 +88,19 @@ class TestPrivacyCheck(unittest.TestCase):
         )
         self.assertEqual(findings, [])
 
+    def test_synthetic_vm_entitlement_fixture_allowlisted_but_real_vm_key_caught(self) -> None:
+        synthetic_fixture_key = "sk-alex-vm-test000000000000000000000000000000000000000"
+        self.assertEqual(
+            self._scan_text(f'{{"api_key": "{synthetic_fixture_key}"}}\n', filename="fixture.json"),
+            [],
+        )
+        non_allowlisted_vm_key = "sk-alex-vm-" + ("AbCdEf0123456789" * 2) + "abcdefghijk"
+        findings = self._scan_text(
+            f'{{"api_key": "{non_allowlisted_vm_key}"}}\n', filename="leak.json"
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertIn("[sk_token]", findings[0])
+
 
 if __name__ == "__main__":
     unittest.main()

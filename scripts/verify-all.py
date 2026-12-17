@@ -28,6 +28,11 @@ CANONICAL_JSON_FILES = [
     "catalog/compute-manifests.json",
     "catalog/schemas/alex-usage-v1.schema.json",
     "catalog/fixtures/alex-usage-v1.sample.json",
+    "catalog/schemas/alex-entitlement-create-v1.schema.json",
+    "catalog/schemas/alex-entitlement-v1.schema.json",
+    "catalog/fixtures/alex-entitlement-create-v1.sample.json",
+    "catalog/fixtures/alex-entitlement-created-v1.sample.json",
+    "catalog/fixtures/alex-entitlement-list-v1.sample.json",
     "recipes.json",
     "gpu-economics.json",
     "jerry-pools.json",
@@ -229,6 +234,10 @@ def main() -> int:
     run_step(
         "Validate RFC-0018 usage contract (alex.usage.v1)",
         [sys.executable, "catalog/validate_usage_contract.py", "--check"],
+    )
+    run_step(
+        "Validate RFC-0019 MicroVM entitlement contracts (alex.entitlement.v1)",
+        [sys.executable, "catalog/validate_entitlement_contract.py", "--check"],
     )
     run_step(
         "Verify consolidated recipes/README.md freshness",
