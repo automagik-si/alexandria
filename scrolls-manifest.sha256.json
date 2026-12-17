@@ -5,7 +5,7 @@
   "license_scrolls": "CC-BY-4.0",
   "manifesto_sha256": "25583653ab507d892f096d87ebce6014f1ade65206a79aac76eb1cf0e61cba15",
   "file_count": 51,
-  "bundle_sha256": "1774b1c3a27384c337089340bd1d92d252087540e0db214c29a02b49aaa8fef6",
+  "bundle_sha256": "5705369d93f461a06f88f1b15af40496bea05ef8c6695bb89e71116629c58cd4",
   "files": [
     {
       "path": "LICENSE",
@@ -29,8 +29,8 @@
     },
     {
       "path": "alex-catalog.json",
-      "sha256": "76c90a048a8742be04a8df4a36980746e81a0ffb223d1e0bf0ccc4b88785af11",
-      "bytes": 68923
+      "sha256": "c8ef327fedf24581f539563ae43458e15e46fa48448ce37a569328cd0d10f792",
+      "bytes": 69083
     },
     {
       "path": "canaries.json",
@@ -249,17 +249,17 @@
     },
     {
       "path": "web/model-cards/AlexModelCards.tsx",
-      "sha256": "502815086aa96daf6e972196aadb40f0c08aa5c8084fc065678133ac799f9597",
-      "bytes": 13647
+      "sha256": "84ca7296b020331482d910ff7a884f0b49bdd689439ea96b68e3b9ff90f9553f",
+      "bytes": 13682
     },
     {
       "path": "web/model-cards/model-cards.json",
-      "sha256": "e8937a59a69747318406afeaf9ce8d6bc038563c9158b46358aa4b265eaa6373",
-      "bytes": 115566
+      "sha256": "febc2b6583d801e891d298ed180adc4832fdfb9e617b80c79d792ba8eb6936fa",
+      "bytes": 116959
     },
     {
       "path": "web/open-json/open.json",
-      "sha256": "3d409fd88dbac20c09a68c22a26b7c3ad3ed03991d0ac0ad90a366c37dab08b4",
+      "sha256": "ddfe5a6ab1a5c0baae42cb29bfa19ce47751f7e75be3ef73a962a975ff6fc064",
       "bytes": 20458
     }
   ]

@@ -23,7 +23,7 @@
     "currency": "BRL",
     "minor_unit_exponent": 2,
     "monthly_cap_minor": 10000,
-    "settlement_threshold_minor": 3862,
+    "settlement_threshold_minor": 3901,
     "used_minor": 2450,
     "reserved_inflight_minor": 150,
     "remaining_minor": 7400,

@@ -264,6 +264,13 @@ class AlexRosterInvariantTests(unittest.TestCase):
         self.assertEqual(free["modality"], "multimodal_auto")
         self.assertNotEqual(free["consent_default"], "commons")
         self.assertEqual(free["consent_default"], "private_or_opt_in_commons")
+        self.assertEqual(free["access"], "public_spare_capacity")
+
+        isolation = self.catalog["consent_and_isolation"]
+        self.assertIn("opt-in", isolation["commons_lane"].lower())
+        self.assertIn("defaults to private", isolation["commons_lane"].lower())
+        self.assertIn("spare-capacity", isolation["private_lane"].lower())
+        self.assertNotIn("paid private no-train routing or free self-hosting", isolation["private_lane"].lower())
 
         bad_modality = copy.deepcopy(self.catalog)
         for entry in bad_modality["public_roster"]:
@@ -272,12 +279,23 @@ class AlexRosterInvariantTests(unittest.TestCase):
         with self.assertRaises(RosterInvariantError):
             validate_catalog(bad_modality)
 
-        bad_consent = copy.deepcopy(self.catalog)
-        for entry in bad_consent["public_roster"]:
+        for bad_consent_val in ("commons", "arbitrary_lane", "", None):
+            bad_consent = copy.deepcopy(self.catalog)
+            for entry in bad_consent["public_roster"]:
+                if entry["model_id"] == "alex-free":
+                    if bad_consent_val is None:
+                        entry.pop("consent_default", None)
+                    else:
+                        entry["consent_default"] = bad_consent_val
+            with self.assertRaises(RosterInvariantError):
+                validate_catalog(bad_consent)
+
+        bad_access = copy.deepcopy(self.catalog)
+        for entry in bad_access["public_roster"]:
             if entry["model_id"] == "alex-free":
-                entry["consent_default"] = "commons"
+                entry["access"] = "open_commons"
         with self.assertRaises(RosterInvariantError):
-            validate_catalog(bad_consent)
+            validate_catalog(bad_access)
 
 
 if __name__ == "__main__":

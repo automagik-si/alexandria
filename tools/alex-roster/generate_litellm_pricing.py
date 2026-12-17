@@ -144,9 +144,13 @@ def validate_catalog(catalog: dict[str, Any]) -> None:
                 raise RosterInvariantError(
                     f"OMNI-MODAL INVARIANT VIOLATION: alex-free must have modality='multimodal_auto', got {entry.get('modality')!r}"
                 )
-            if str(entry.get("consent_default", "")).strip().lower() == "commons":
+            if entry.get("consent_default") != "private_or_opt_in_commons":
                 raise RosterInvariantError(
-                    "PRIVACY DECOUPLING VIOLATION: alex-free consent_default must not force 'commons'"
+                    f"PRIVACY DECOUPLING VIOLATION: alex-free must have consent_default='private_or_opt_in_commons', got {entry.get('consent_default')!r}"
+                )
+            if entry.get("access") != "public_spare_capacity":
+                raise RosterInvariantError(
+                    f"PRIVACY DECOUPLING VIOLATION: alex-free must have access='public_spare_capacity', got {entry.get('access')!r}"
                 )
 
     carbon_cfg = catalog["economics"]["carbon_credits"]

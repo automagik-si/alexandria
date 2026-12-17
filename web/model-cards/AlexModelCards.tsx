@@ -48,6 +48,7 @@ export interface AlexModelCard {
   stage: string;
   immutable_version: boolean;
   access: string;
+  consent_default?: string | null;
   router_pool: string | null;
   current_open_choice: {
     repo: string;

@@ -138,8 +138,8 @@
   },
   "consent_and_isolation": {
     "pod_boundary": "Arca containers, files, secrets, and local Brain/memory run strictly isolated and are never inspected or exported.",
-    "commons_lane": "Subsidized cost+margin+carbon+tax and alex-free API conversations are cleaned via alex-pii (Brazilian CPF/CNPJ/PIX/CEP + NER) and alex-guard with logged public PII manifests, human review, and withdrawal tombstones before dataset publication.",
-    "private_lane": "Paid private no-train routing or free self-hosting via open inference-recipes with zero obligation.",
+    "commons_lane": "Explicitly opt-in Commons API conversations only (alex-free defaults to private spare capacity unless explicitly opted in). Text-reviewed-only at launch; cleaned via alex-pii (Brazilian CPF/CNPJ/PIX/CEP + NER) and alex-guard with logged public PII manifests, human review, and withdrawal tombstones before dataset publication.",
+    "private_lane": "Default private no-train routing across both paid priority and alex-free spare-capacity lanes, plus free self-hosting via open inference-recipes with zero obligation.",
     "lgpd_default_excluded_domains": [
       "health",
       "legal"
@@ -328,7 +328,7 @@
       "stage": "live_verified",
       "sellable": true,
       "immutable_version": false,
-      "access": "open_commons",
+      "access": "public_spare_capacity",
       "consent_default": "private_or_opt_in_commons",
       "router_pool": "alex-eco-spare",
       "legacy_aliases": [],

@@ -300,7 +300,8 @@
             "string",
             "null"
           ],
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^\\S(?:.*\\S)?$"
         },
         "dividend_status": {
           "type": "string",
@@ -383,7 +384,7 @@
         },
         "target_removal_multiplier": {
           "type": "number",
-          "minimum": 0.0
+          "exclusiveMinimum": 0.0
         },
         "target_removal_gco2e": {
           "type": "number",
@@ -405,7 +406,7 @@
             "string",
             "null"
           ],
-          "pattern": "^https://[^\\s]+$"
+          "pattern": "^https://[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+(?:/[^\\s]*)?$"
         }
       }
     },
@@ -522,6 +523,147 @@
     {
       "if": {
         "properties": {
+          "commons": {
+            "properties": {
+              "lane_enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "lane_enabled"
+            ]
+          }
+        },
+        "required": [
+          "commons"
+        ]
+      },
+      "then": {
+        "properties": {
+          "plan": {
+            "properties": {
+              "privacy_lane": {
+                "const": "commons_opt_in"
+              }
+            }
+          },
+          "commons": {
+            "properties": {
+              "consent_version": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^\\S(?:.*\\S)?$"
+              },
+              "dividend_status": {
+                "enum": [
+                  "enrolled_zero_surplus",
+                  "enrolled_accruing"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "commons": {
+            "properties": {
+              "lane_enabled": {
+                "const": false
+              }
+            },
+            "required": [
+              "lane_enabled"
+            ]
+          }
+        },
+        "required": [
+          "commons"
+        ]
+      },
+      "then": {
+        "properties": {
+          "commons": {
+            "properties": {
+              "consent_version": {
+                "type": "null"
+              },
+              "dividend_status": {
+                "const": "not_enrolled"
+              },
+              "estimated_dividend_credit_minor": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "commons": {
+            "properties": {
+              "dividend_status": {
+                "const": "enrolled_zero_surplus"
+              }
+            },
+            "required": [
+              "dividend_status"
+            ]
+          }
+        },
+        "required": [
+          "commons"
+        ]
+      },
+      "then": {
+        "properties": {
+          "commons": {
+            "properties": {
+              "estimated_dividend_credit_minor": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "commons": {
+            "properties": {
+              "verified_usefulness_units": {
+                "const": 0
+              }
+            },
+            "required": [
+              "verified_usefulness_units"
+            ]
+          }
+        },
+        "required": [
+          "commons"
+        ]
+      },
+      "then": {
+        "properties": {
+          "commons": {
+            "properties": {
+              "estimated_dividend_credit_minor": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
           "sustainability": {
             "properties": {
               "retirement_status": {
@@ -586,7 +728,7 @@
               },
               "retirement_receipt_url": {
                 "type": "string",
-                "pattern": "^https://[^\\s]+$"
+                "pattern": "^https://[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+(?:/[^\\s]*)?$"
               }
             }
           }
