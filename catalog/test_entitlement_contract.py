@@ -284,6 +284,45 @@ class EntitlementContractTests(unittest.TestCase):
         for err in errs_req_doc:
             self.assertNotIn("canary", err, f"Schema doc required key secret leaked: {err}")
 
+        # 6. Underscore-prefixed secret ("auth_sk-alex-vm-..."), secret pattern, secret prop key, secret $defs/$ref
+        auth_prefixed = "auth_" + "sk-alex-vm-" + "canary777"
+        bad_auth = copy.deepcopy(self.create_sample)
+        bad_auth["device_id"] = auth_prefixed
+        errs_auth = (
+            vec.validate_against_schema(bad_auth, self.create_schema)
+            + vec.validate_create_payload(bad_auth)
+            + vec.validate_create_document(bad_auth, self.create_schema)
+        )
+        self.assertTrue(errs_auth)
+        for err in errs_auth:
+            self.assertNotIn("canary777", err, f"Underscore-prefixed secret leaked: {err}")
+
+        secret_pat_schema = {"type": "string", "pattern": "^" + "sk-pat-" + "canary888$"}
+        errs_pat = vec.validate_against_schema("mismatch", secret_pat_schema)
+        self.assertTrue(errs_pat)
+        for err in errs_pat:
+            self.assertNotIn("canary888", err, f"Secret pattern leaked: {err}")
+
+        secret_prop_name = "sk-prop-" + "canary999"
+        secret_prop_schema = {"type": "object", "properties": {secret_prop_name: {"type": "integer"}}}
+        errs_prop = vec.validate_against_schema({secret_prop_name: "bad"}, secret_prop_schema)
+        self.assertTrue(errs_prop)
+        for err in errs_prop:
+            self.assertNotIn("canary999", err, f"Secret property name leaked: {err}")
+
+        secret_def_name = "sk-def-" + "canary555"
+        secret_def_schema = {
+            "$defs": {secret_def_name: {"type": "invalid_type"}},
+            "$ref": f"#/$defs/{secret_def_name}",
+        }
+        errs_def = (
+            vec.validate_schema_structure(secret_def_schema)
+            + vec.validate_against_schema({}, secret_def_schema)
+        )
+        self.assertTrue(errs_def)
+        for err in errs_def:
+            self.assertNotIn("canary555", err, f"Secret $defs/$ref name leaked: {err}")
+
     def test_schema_structure_and_doc_validators_reject_malformed_shapes_cleanly(self) -> None:
         malformed_schemas = (
             {"type": "object", "properties": None},

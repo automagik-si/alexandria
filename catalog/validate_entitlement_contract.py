@@ -179,9 +179,7 @@ class EntitlementContractError(ValueError):
     """Raised when an RFC-0019 schema or payload violates any hard invariant."""
 
 
-EMBEDDED_SECRET_RE = re.compile(
-    r"(?:^|[^A-Za-z0-9_])sk-[A-Za-z0-9_-]+", re.IGNORECASE | re.ASCII
-)
+EMBEDDED_SECRET_RE = re.compile(r"sk-[A-Za-z0-9_-]{3,}", re.IGNORECASE | re.ASCII)
 
 
 def _is_secret_path(path: str) -> bool:
@@ -196,6 +194,16 @@ def _is_secret_path(path: str) -> bool:
 
 def _is_secret_string(value: str) -> bool:
     return EMBEDDED_SECRET_RE.search(value) is not None
+
+
+def _redact_secret_segment(segment: Any) -> str:
+    if isinstance(segment, str):
+        return "<redacted-secret>" if _is_secret_string(segment) else segment
+    return _safe_repr(segment)
+
+
+def _sanitize_errors(errors: list[str]) -> list[str]:
+    return [EMBEDDED_SECRET_RE.sub("<redacted-secret>", err) for err in errors]
 
 
 def _contains_secret_value(value: Any, *, _depth: int = 0) -> bool:
@@ -482,7 +490,7 @@ def validate_schema_structure(
     `oneOf`, `allOf`, `if`/`then`/`else`, `properties`, `additionalProperties`, or `items`).
     """
     if not isinstance(schema, Mapping):
-        return [f"{path}: schema node must be an object, got {_safe_repr(schema)}"]
+        return _sanitize_errors([f"{path}: schema node must be an object, got {_safe_repr(schema)}"])
 
     if root_schema is None:
         root_schema = schema
@@ -524,7 +532,7 @@ def validate_schema_structure(
                 errors.extend(
                     validate_schema_structure(
                         target,
-                        f"{path}->$defs.{def_name}",
+                        f"{path}->$defs.{_redact_secret_segment(def_name)}",
                         root_schema,
                         active_refs | {def_name},
                     )
@@ -639,7 +647,7 @@ def validate_schema_structure(
                 )
             )
 
-    return errors
+    return _sanitize_errors(errors)
 
 
 def _eval_schema_node(
@@ -702,7 +710,7 @@ def _eval_schema_node(
             errors.append(f"{path}: length {len(instance)} > maxLength {schema['maxLength']}")
         if "pattern" in schema and not _match_schema_pattern(schema["pattern"], instance):
             errors.append(
-                f"{path}: string {_safe_repr(instance, path=path, force_redact=in_secret)} does not match pattern {schema['pattern']!r}"
+                f"{path}: string {_safe_repr(instance, path=path, force_redact=in_secret)} does not match pattern {_safe_repr(schema['pattern'])}"
             )
 
     num_frac, num_err = _to_schema_fraction(instance)
@@ -741,7 +749,7 @@ def _eval_schema_node(
                     _eval_schema_node(
                         instance[key],
                         prop_schema,
-                        f"{path}.{key}",
+                        f"{path}.{_redact_secret_segment(key)}",
                         root_schema,
                         active_refs,
                         secret_context=key_secret,
@@ -858,12 +866,12 @@ def validate_against_schema(
     effective_root = root_schema if root_schema is not None else schema
     struct_errors = validate_schema_structure(effective_root, "$", effective_root)
     if struct_errors:
-        return struct_errors
+        return _sanitize_errors(struct_errors)
     if schema is not effective_root:
         sub_struct_errors = validate_schema_structure(schema, path, effective_root)
         if sub_struct_errors:
-            return sub_struct_errors
-    return _eval_schema_node(instance, schema, path, effective_root)
+            return _sanitize_errors(sub_struct_errors)
+    return _sanitize_errors(_eval_schema_node(instance, schema, path, effective_root))
 
 
 def _check_exact_keys(
@@ -970,7 +978,7 @@ def validate_create_schema_document(schema: Any) -> list[str]:
         if vm_cap.get("minimum") != 0 or vm_cap.get("maximum") != MAX_SAFE_INT:
             errors.append(f"properties.vm_cap_minor must enforce 0..{MAX_SAFE_INT}")
 
-    return errors
+    return _sanitize_errors(errors)
 
 
 def validate_entitlement_schema_document(schema: Any) -> list[str]:
@@ -1040,14 +1048,16 @@ def validate_entitlement_schema_document(schema: Any) -> list[str]:
             f"$defs.list.properties.entitlements must enforce maxItems={MAX_LIVE_ENTITLEMENTS}"
         )
 
-    return errors
+    return _sanitize_errors(errors)
 
 
 def validate_create_payload(payload: Any) -> list[str]:
     """Validate `POST /v1/alex/me/entitlements` request payload (`alex.entitlement.create.v1`)."""
     errors: list[str] = []
     if not isinstance(payload, Mapping):
-        return [f"create: expected object, got {type(payload).__name__} ({_safe_repr(payload)})"]
+        return _sanitize_errors(
+            [f"create: expected object, got {type(payload).__name__} ({_safe_repr(payload)})"]
+        )
 
     actual = set(payload.keys())
     missing = sorted(CREATE_REQUIRED_KEYS - actual)
@@ -1066,7 +1076,7 @@ def validate_create_payload(payload: Any) -> list[str]:
     if "vm_cap_minor" in payload:
         _validate_optional_vm_cap_minor(payload["vm_cap_minor"], "create.vm_cap_minor", errors)
 
-    return errors
+    return _sanitize_errors(errors)
 
 
 def validate_entitlement_record(
@@ -1178,7 +1188,7 @@ def validate_entitlement_record(
                     f"exceeds {ACTIVE_LEASE_WINDOW_SECONDS}s sliding lease window"
                 )
 
-    return errors, (ent_id, dev_id, vm_id)
+    return _sanitize_errors(errors), (ent_id, dev_id, vm_id)
 
 
 def validate_created_payload(payload: Any) -> list[str]:
@@ -1186,7 +1196,7 @@ def validate_created_payload(payload: Any) -> list[str]:
     errors: list[str] = []
     root = _check_exact_keys(payload, CREATED_KEYS, "created", errors)
     if root is None:
-        return errors
+        return _sanitize_errors(errors)
 
     if root.get("schema_version") != SCHEMA_VERSION:
         errors.append(
@@ -1200,7 +1210,7 @@ def validate_created_payload(payload: Any) -> list[str]:
     api_key = root.get("api_key")
     if not isinstance(api_key, str) or API_KEY_RE.fullmatch(api_key) is None:
         errors.append(
-            f"created.api_key: must match ^sk-alex-vm-[A-Za-z0-9_-]{{43}}$, got {_safe_repr(api_key, path='created.api_key')}"
+            f"created.api_key: invalid Alex VM API key format, got {_safe_repr(api_key, path='created.api_key')}"
         )
 
     if root.get("api_key_delivery") != "one_time_plaintext":
@@ -1214,7 +1224,7 @@ def validate_created_payload(payload: Any) -> list[str]:
         allowed_statuses=frozenset({"pending"}),
     )
     errors.extend(ent_errors)
-    return errors
+    return _sanitize_errors(errors)
 
 
 def validate_list_payload(payload: Any) -> list[str]:
@@ -1275,20 +1285,24 @@ def validate_list_payload(payload: Any) -> list[str]:
             else:
                 seen_pairs.add(pair)
 
-    return errors
+    return _sanitize_errors(errors)
 
 
 def validate_create_document(payload: Any, create_schema: Any) -> list[str]:
     if not isinstance(create_schema, Mapping):
-        return [f"[schema] $: schema node must be an object, got {_safe_repr(create_schema)}"]
+        return _sanitize_errors(
+            [f"[schema] $: schema node must be an object, got {_safe_repr(create_schema)}"]
+        )
     errors = [f"[schema] {e}" for e in validate_against_schema(payload, create_schema)]
     errors.extend(validate_create_payload(payload))
-    return errors
+    return _sanitize_errors(errors)
 
 
 def validate_created_document(payload: Any, entitlement_schema: Any) -> list[str]:
     if not isinstance(entitlement_schema, Mapping):
-        return [f"[schema] $: schema node must be an object, got {_safe_repr(entitlement_schema)}"]
+        return _sanitize_errors(
+            [f"[schema] $: schema node must be an object, got {_safe_repr(entitlement_schema)}"]
+        )
     errors = [f"[schema] {e}" for e in validate_against_schema(payload, entitlement_schema)]
     defs = entitlement_schema.get("$defs")
     if isinstance(defs, Mapping) and isinstance(defs.get("created"), Mapping):
@@ -1299,12 +1313,14 @@ def validate_created_document(payload: Any, entitlement_schema: Any) -> list[str
             )
         )
     errors.extend(validate_created_payload(payload))
-    return errors
+    return _sanitize_errors(errors)
 
 
 def validate_list_document(payload: Any, entitlement_schema: Any) -> list[str]:
     if not isinstance(entitlement_schema, Mapping):
-        return [f"[schema] $: schema node must be an object, got {_safe_repr(entitlement_schema)}"]
+        return _sanitize_errors(
+            [f"[schema] $: schema node must be an object, got {_safe_repr(entitlement_schema)}"]
+        )
     errors = [f"[schema] {e}" for e in validate_against_schema(payload, entitlement_schema)]
     defs = entitlement_schema.get("$defs")
     if isinstance(defs, Mapping) and isinstance(defs.get("list"), Mapping):
@@ -1315,7 +1331,7 @@ def validate_list_document(payload: Any, entitlement_schema: Any) -> list[str]:
             )
         )
     errors.extend(validate_list_payload(payload))
-    return errors
+    return _sanitize_errors(errors)
 
 
 def main(argv: list[str] | None = None) -> int:
