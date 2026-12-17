@@ -26,8 +26,9 @@ AND all RFC-0018 semantic, financial, privacy, energy, GHG Protocol, and safe-as
   - GHG Protocol honesty & strict public HTTPS receipt URL:
     `target_only_no_retirement_receipt` requires `retired_gco2e == 0`, `retirement_receipt_url is None`,
     and `carbon_removal_minor == 0`; `verified_retirement_receipt_published` requires `retired_gco2e > 0`
-    and a valid public HTTPS URL with ASCII alphabetic TLD, valid IDNA punycode, host <= 253 chars,
-    no IP literals, no userinfo/ports, and no localhost/internal suffixes
+    and a canonical ASCII-only public HTTPS URL with ASCII alphabetic TLD, host <= 253 chars,
+    zero `xn--` punycode labels (avoiding IDNA2003/UTS#46 drift and homographs), no IP literals,
+    no userinfo/ports, and no localhost/internal suffixes
   - Zero-write LLM assistant: `direct_mutation_permitted == false`, `conversational_yes_permitted == false`,
     `confirmation_mechanism == "trusted_ui_single_use_hmac_token"`, `fail_closed_http_status == 503`
 
@@ -70,7 +71,7 @@ GRID_REGION_RE = re.compile(r"\A[A-Z0-9_]{2,32}\Z", re.ASCII)
 CONSENT_VERSION_RE = re.compile(r"\A[!-~](?:[ -~]*[!-~])?\Z", re.ASCII)
 ALPHA_TLD_RE = re.compile(r"\A[A-Za-z]{2,63}\Z", re.ASCII)
 HTTPS_URL_RE = re.compile(
-    r"\Ahttps://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+"
+    r"\Ahttps://(?:(?![Xx][Nn]--)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+"
     r"[A-Za-z]{2,63}(?:/[!-~]*)?\Z",
     re.ASCII,
 )
@@ -305,6 +306,8 @@ def _is_safe_int(value: Any) -> bool:
 def _safe_repr(value: Any) -> str:
     if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > 1024:
         return f"<int({value.bit_length()} bits)>"
+    if isinstance(value, Decimal) and (not value.is_finite() or (value != 0 and abs(value.adjusted()) > 100)):
+        return f"<Decimal(exp={value.as_tuple().exponent})>"
     try:
         rendered = repr(value)
     except Exception:
@@ -435,7 +438,7 @@ def _match_schema_pattern(pattern: str, value: str) -> bool:
 
 
 def is_valid_public_https_url(value: Any) -> bool:
-    """Validate a public HTTPS URL with strict ASCII alphabetic TLD, valid IDNA punycode, and no IP/local hosts."""
+    """Validate a canonical ASCII-only public HTTPS URL (forbids `xn--` punycode, IP literals, local hosts)."""
     if not isinstance(value, str):
         return False
     if any(ord(c) < 0x20 or ord(c) == 0x7F or c in "\u2028\u2029" or c.isspace() for c in value):
@@ -472,15 +475,7 @@ def is_valid_public_https_url(value: Any) -> bool:
         if not (1 <= len(label) <= 63):
             return False
         if label.startswith("xn--"):
-            try:
-                decoded = label.encode("ascii").decode("idna")
-                if decoded == label:
-                    return False
-                reencoded = decoded.encode("idna").decode("ascii")
-                if reencoded != label:
-                    return False
-            except UnicodeError:
-                return False
+            return False
     return True
 
 
@@ -589,12 +584,12 @@ def _eval_schema_node(instance: Any, schema: Mapping[str, Any], path: str) -> li
                 errors.extend(_eval_schema_node(instance[key], prop_schema, f"{path}.{key}"))
         addl = schema.get("additionalProperties", True)
         if addl is False:
-            extra = sorted(set(instance.keys()) - set(props.keys()))
+            extra = sorted(_safe_repr(k) for k in (set(instance.keys()) - set(props.keys())))
             if extra:
                 errors.append(f"{path}: unexpected additionalProperties {extra}")
         elif isinstance(addl, Mapping):
-            for key in sorted(set(instance.keys()) - set(props.keys())):
-                errors.extend(_eval_schema_node(instance[key], addl, f"{path}.{key}"))
+            for key in sorted(set(instance.keys()) - set(props.keys()), key=_safe_repr):
+                errors.extend(_eval_schema_node(instance[key], addl, f"{path}.{_safe_repr(key)}"))
 
     if isinstance(instance, list) and "items" in schema:
         item_schema = schema["items"]
@@ -634,7 +629,7 @@ def _check_exact_keys(
         return None
     actual = set(obj.keys())
     missing = sorted(expected - actual)
-    extra = sorted(actual - expected)
+    extra = sorted(_safe_repr(k) for k in (actual - expected))
     if missing:
         errors.append(f"{path}: missing required keys {missing}")
     if extra:
@@ -644,12 +639,12 @@ def _check_exact_keys(
 
 def _parse_rfc3339_utc(value: Any, path: str, errors: list[str]) -> datetime | None:
     if not isinstance(value, str) or RFC3339_UTC_RE.fullmatch(value) is None:
-        errors.append(f"{path}: must be RFC3339 UTC timestamp ending in 'Z', got {value!r}")
+        errors.append(f"{path}: must be RFC3339 UTC timestamp ending in 'Z', got {_safe_repr(value)}")
         return None
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
-        errors.append(f"{path}: invalid calendar timestamp {value!r} ({exc})")
+        errors.append(f"{path}: invalid calendar timestamp {_safe_repr(value)} ({exc})")
         return None
 
 
@@ -689,10 +684,10 @@ def validate_schema_document(schema: Any) -> list[str]:
 
     if schema.get("$schema") != EXPECTED_JSON_SCHEMA_DRAFT:
         errors.append(
-            f"$schema must be {EXPECTED_JSON_SCHEMA_DRAFT!r}, got {schema.get('$schema')!r}"
+            f"$schema must be {EXPECTED_JSON_SCHEMA_DRAFT!r}, got {_safe_repr(schema.get('$schema'))}"
         )
     if not is_valid_public_https_url(schema.get("$id")):
-        errors.append(f"$id must be a valid public https:// URI, got {schema.get('$id')!r}")
+        errors.append(f"$id must be a valid public https:// URI, got {_safe_repr(schema.get('$id'))}")
     if schema.get("type") != "object":
         errors.append("root schema type must be 'object'")
     if schema.get("additionalProperties") is not False:
@@ -759,11 +754,13 @@ def validate_usage_payload(payload: Any) -> list[str]:
         return errors
 
     if root.get("schema_version") != SCHEMA_VERSION:
-        errors.append(f"root.schema_version: must be {SCHEMA_VERSION!r}, got {root.get('schema_version')!r}")
+        errors.append(
+            f"root.schema_version: must be {SCHEMA_VERSION!r}, got {_safe_repr(root.get('schema_version'))}"
+        )
 
     if not _is_str_in(root.get("contract_status"), CONTRACT_STATUSES):
         errors.append(
-            f"root.contract_status: must be one of {sorted(CONTRACT_STATUSES)}, got {root.get('contract_status')!r}"
+            f"root.contract_status: must be one of {sorted(CONTRACT_STATUSES)}, got {_safe_repr(root.get('contract_status'))}"
         )
 
     _parse_rfc3339_utc(root.get("generated_at_utc"), "root.generated_at_utc", errors)
@@ -773,7 +770,7 @@ def validate_usage_payload(payload: Any) -> list[str]:
     if account is not None:
         acct_id = account.get("account_id")
         if not isinstance(acct_id, str) or ACCOUNT_ID_RE.fullmatch(acct_id) is None:
-            errors.append(f"account.account_id: invalid identifier {acct_id!r}")
+            errors.append(f"account.account_id: invalid identifier {_safe_repr(acct_id)}")
         _require_non_neg_int(account, "state_version", "account", errors)
 
     # 2. period
@@ -781,11 +778,11 @@ def validate_usage_payload(payload: Any) -> list[str]:
     if period is not None:
         pid = period.get("period_id")
         if not isinstance(pid, str) or PERIOD_ID_RE.fullmatch(pid) is None:
-            errors.append(f"period.period_id: must match YYYY-MM (ASCII), got {pid!r}")
+            errors.append(f"period.period_id: must match YYYY-MM (ASCII), got {_safe_repr(pid)}")
         else:
             month = int(pid.split("-", 1)[1])
             if not (1 <= month <= 12):
-                errors.append(f"period.period_id: invalid month in {pid!r}")
+                errors.append(f"period.period_id: invalid month in {_safe_repr(pid)}")
         start_dt = _parse_rfc3339_utc(period.get("start_utc"), "period.start_utc", errors)
         end_dt = _parse_rfc3339_utc(period.get("end_utc"), "period.end_utc", errors)
         if start_dt is not None and end_dt is not None and start_dt >= end_dt:
@@ -797,26 +794,26 @@ def validate_usage_payload(payload: Any) -> list[str]:
     execution_boundary: str | None = None
     if plan is not None:
         if not _is_str_in(plan.get("billing_mode"), BILLING_MODES):
-            errors.append(f"plan.billing_mode: invalid value {plan.get('billing_mode')!r}")
+            errors.append(f"plan.billing_mode: invalid value {_safe_repr(plan.get('billing_mode'))}")
         if not _is_str_in(plan.get("scheduling"), SCHEDULING_MODES):
-            errors.append(f"plan.scheduling: invalid value {plan.get('scheduling')!r}")
+            errors.append(f"plan.scheduling: invalid value {_safe_repr(plan.get('scheduling'))}")
         if not _is_str_in(plan.get("privacy_lane"), PRIVACY_LANES):
-            errors.append(f"plan.privacy_lane: invalid value {plan.get('privacy_lane')!r}")
+            errors.append(f"plan.privacy_lane: invalid value {_safe_repr(plan.get('privacy_lane'))}")
         else:
             privacy_lane = str(plan["privacy_lane"])
         if not _is_str_in(plan.get("execution_boundary"), EXECUTION_BOUNDARIES):
             errors.append(
-                f"plan.execution_boundary: invalid value {plan.get('execution_boundary')!r}"
+                f"plan.execution_boundary: invalid value {_safe_repr(plan.get('execution_boundary'))}"
             )
         else:
             execution_boundary = str(plan["execution_boundary"])
         if not _is_str_in(plan.get("cap_exhaustion_policy"), CAP_EXHAUSTION_POLICIES):
             errors.append(
-                f"plan.cap_exhaustion_policy: invalid value {plan.get('cap_exhaustion_policy')!r}"
+                f"plan.cap_exhaustion_policy: invalid value {_safe_repr(plan.get('cap_exhaustion_policy'))}"
             )
         if plan.get("modality_access") != "multimodal_auto":
             errors.append(
-                f"plan.modality_access: unified omni-modal invariant requires 'multimodal_auto', got {plan.get('modality_access')!r}"
+                f"plan.modality_access: unified omni-modal invariant requires 'multimodal_auto', got {_safe_repr(plan.get('modality_access'))}"
             )
 
     # 4. spending (strict integer money + pico-USD string + exact zero-overshoot cap reconciliation)
@@ -825,11 +822,11 @@ def validate_usage_payload(payload: Any) -> list[str]:
     if spending is not None:
         currency = spending.get("currency")
         if not isinstance(currency, str) or CURRENCY_RE.fullmatch(currency) is None:
-            errors.append(f"spending.currency: must be 3-letter uppercase ISO code, got {currency!r}")
+            errors.append(f"spending.currency: must be 3-letter uppercase ISO code, got {_safe_repr(currency)}")
 
         exp = spending.get("minor_unit_exponent")
         if not _is_strict_int(exp) or not (0 <= exp <= 6):
-            errors.append(f"spending.minor_unit_exponent: must be integer in 0..6, got {exp!r}")
+            errors.append(f"spending.minor_unit_exponent: must be integer in 0..6, got {_safe_repr(exp)}")
 
         monthly_cap = _require_non_neg_int(spending, "monthly_cap_minor", "spending", errors)
         _require_non_neg_int(spending, "settlement_threshold_minor", "spending", errors)
@@ -843,12 +840,12 @@ def validate_usage_payload(payload: Any) -> list[str]:
         pico = spending.get("used_pico_usd")
         if not isinstance(pico, str) or NON_NEG_INT_STR_RE.fullmatch(pico) is None:
             errors.append(
-                f"spending.used_pico_usd: must be non-negative canonical ASCII decimal integer string, got {pico!r}"
+                f"spending.used_pico_usd: must be non-negative canonical ASCII decimal integer string, got {_safe_repr(pico)}"
             )
 
         pv = spending.get("price_version")
         if not isinstance(pv, str) or PRICE_VERSION_RE.fullmatch(pv) is None:
-            errors.append(f"spending.price_version: invalid format {pv!r}")
+            errors.append(f"spending.price_version: invalid format {_safe_repr(pv)}")
 
         if (
             monthly_cap is not None
@@ -860,15 +857,15 @@ def validate_usage_payload(payload: Any) -> list[str]:
             if committed > monthly_cap:
                 errors.append(
                     "spending: cap overshoot forbidden: "
-                    f"used_minor ({used_minor}) + reserved_inflight_minor ({reserved_inflight}) = {committed} "
-                    f"> monthly_cap_minor ({monthly_cap})"
+                    f"used_minor ({_safe_repr(used_minor)}) + reserved_inflight_minor ({_safe_repr(reserved_inflight)}) = {_safe_repr(committed)} "
+                    f"> monthly_cap_minor ({_safe_repr(monthly_cap)})"
                 )
             else:
                 expected_remaining = monthly_cap - committed
                 if remaining_minor != expected_remaining:
                     errors.append(
                         "spending.remaining_minor: exact cap reconciliation mismatch: "
-                        f"got {remaining_minor}, expected {monthly_cap} - {used_minor} - {reserved_inflight} = {expected_remaining}"
+                        f"got {_safe_repr(remaining_minor)}, expected {_safe_repr(monthly_cap)} - {_safe_repr(used_minor)} - {_safe_repr(reserved_inflight)} = {_safe_repr(expected_remaining)}"
                     )
 
     # 5. cost_breakdown_minor (exact integer parts sum == total_minor == spending.used_minor)
@@ -890,11 +887,11 @@ def validate_usage_payload(payload: Any) -> list[str]:
             parts_sum = sum(parts)
             if parts_sum != total_minor:
                 errors.append(
-                    f"cost_breakdown_minor: sum of parts ({parts_sum}) != total_minor ({total_minor})"
+                    f"cost_breakdown_minor: sum of parts ({_safe_repr(parts_sum)}) != total_minor ({_safe_repr(total_minor)})"
                 )
         if total_minor is not None and used_minor is not None and total_minor != used_minor:
             errors.append(
-                f"cost_breakdown_minor.total_minor ({total_minor}) != spending.used_minor ({used_minor})"
+                f"cost_breakdown_minor.total_minor ({_safe_repr(total_minor)}) != spending.used_minor ({_safe_repr(used_minor)})"
             )
 
     # 6. tokens
@@ -908,12 +905,12 @@ def validate_usage_payload(payload: Any) -> list[str]:
     if commons is not None:
         lane_enabled = commons.get("lane_enabled")
         if not _is_strict_bool(lane_enabled):
-            errors.append(f"commons.lane_enabled: must be boolean, got {lane_enabled!r}")
+            errors.append(f"commons.lane_enabled: must be boolean, got {_safe_repr(lane_enabled)}")
             lane_enabled = None
 
         if commons.get("text_reviewed_only") is not True:
             errors.append(
-                f"commons.text_reviewed_only: Commons launch invariant requires true, got {commons.get('text_reviewed_only')!r}"
+                f"commons.text_reviewed_only: Commons launch invariant requires true, got {_safe_repr(commons.get('text_reviewed_only'))}"
             )
 
         consent_ver = commons.get("consent_version")
@@ -921,12 +918,12 @@ def validate_usage_payload(payload: Any) -> list[str]:
             not isinstance(consent_ver, str) or CONSENT_VERSION_RE.fullmatch(consent_ver) is None
         ):
             errors.append(
-                f"commons.consent_version: must be null or printable ASCII trimmed string, got {consent_ver!r}"
+                f"commons.consent_version: must be null or printable ASCII trimmed string, got {_safe_repr(consent_ver)}"
             )
 
         div_status = commons.get("dividend_status")
         if not _is_str_in(div_status, DIVIDEND_STATUSES):
-            errors.append(f"commons.dividend_status: invalid value {div_status!r}")
+            errors.append(f"commons.dividend_status: invalid value {_safe_repr(div_status)}")
             div_status = None
 
         usefulness = _require_non_neg_int(commons, "verified_usefulness_units", "commons", errors)
@@ -950,11 +947,11 @@ def validate_usage_payload(payload: Any) -> list[str]:
                 errors.append("plan.privacy_lane='private' requires commons.consent_version=null")
             if div_status is not None and div_status != "not_enrolled":
                 errors.append(
-                    f"plan.privacy_lane='private' requires commons.dividend_status='not_enrolled', got {div_status!r}"
+                    f"plan.privacy_lane='private' requires commons.dividend_status='not_enrolled', got {_safe_repr(div_status)}"
                 )
             if est_credit is not None and est_credit != 0:
                 errors.append(
-                    f"plan.privacy_lane='private' requires commons.estimated_dividend_credit_minor=0, got {est_credit}"
+                    f"plan.privacy_lane='private' requires commons.estimated_dividend_credit_minor=0, got {_safe_repr(est_credit)}"
                 )
         elif privacy_lane == "commons_opt_in" and lane_enabled is True:
             if not isinstance(consent_ver, str) or CONSENT_VERSION_RE.fullmatch(consent_ver) is None:
@@ -971,26 +968,26 @@ def validate_usage_payload(payload: Any) -> list[str]:
                 errors.append("commons.lane_enabled=false requires commons.consent_version=null")
             if div_status is not None and div_status != "not_enrolled":
                 errors.append(
-                    f"commons.lane_enabled=false requires commons.dividend_status='not_enrolled', got {div_status!r}"
+                    f"commons.lane_enabled=false requires commons.dividend_status='not_enrolled', got {_safe_repr(div_status)}"
                 )
             if est_credit is not None and est_credit != 0:
                 errors.append(
-                    f"commons.lane_enabled=false requires commons.estimated_dividend_credit_minor=0, got {est_credit}"
+                    f"commons.lane_enabled=false requires commons.estimated_dividend_credit_minor=0, got {_safe_repr(est_credit)}"
                 )
 
         if div_status == "enrolled_zero_surplus" and est_credit is not None and est_credit != 0:
             errors.append(
-                f"commons.dividend_status='enrolled_zero_surplus' requires estimated_dividend_credit_minor=0, got {est_credit}"
+                f"commons.dividend_status='enrolled_zero_surplus' requires estimated_dividend_credit_minor=0, got {_safe_repr(est_credit)}"
             )
 
         if usefulness == 0 and est_credit is not None and est_credit != 0:
             errors.append(
-                f"commons.verified_usefulness_units=0 requires estimated_dividend_credit_minor=0, got {est_credit}"
+                f"commons.verified_usefulness_units=0 requires estimated_dividend_credit_minor=0, got {_safe_repr(est_credit)}"
             )
 
         if est_credit is not None and used_minor is not None and est_credit > (used_minor // 2):
             errors.append(
-                f"commons.estimated_dividend_credit_minor ({est_credit}) exceeds 50% cap of spending.used_minor ({used_minor // 2})"
+                f"commons.estimated_dividend_credit_minor ({_safe_repr(est_credit)}) exceeds 50% cap of spending.used_minor ({_safe_repr(used_minor // 2)})"
             )
 
     # 8. sustainability (exact Fraction energy & removal target reconciliation + GHG Protocol discipline)
@@ -998,12 +995,12 @@ def validate_usage_payload(payload: Any) -> list[str]:
     if sust is not None:
         region = sust.get("grid_region")
         if not isinstance(region, str) or GRID_REGION_RE.fullmatch(region) is None:
-            errors.append(f"sustainability.grid_region: invalid region {region!r}")
+            errors.append(f"sustainability.grid_region: invalid region {_safe_repr(region)}")
 
         pue, pue_err = _to_metric_fraction(sust.get("pue_overhead"))
         if pue is None or pue_err is not None or pue < Fraction(1):
             errors.append(
-                f"sustainability.pue_overhead: must be finite number >= 1.0, got {sust.get('pue_overhead')!r}"
+                f"sustainability.pue_overhead: must be finite number >= 1.0, got {_safe_repr(sust.get('pue_overhead'))}"
             )
 
         energy = _check_exact_keys(sust.get("energy_wh"), ENERGY_WH_KEYS, "sustainability.energy_wh", errors)
@@ -1044,7 +1041,7 @@ def validate_usage_payload(payload: Any) -> list[str]:
         ret_status = sust.get("retirement_status")
         receipt_url = sust.get("retirement_receipt_url")
         if not _is_str_in(ret_status, RETIREMENT_STATUSES):
-            errors.append(f"sustainability.retirement_status: invalid value {ret_status!r}")
+            errors.append(f"sustainability.retirement_status: invalid value {_safe_repr(ret_status)}")
         elif ret_status == "target_only_no_retirement_receipt":
             if retired is not None and retired != 0:
                 errors.append(
@@ -1052,11 +1049,11 @@ def validate_usage_payload(payload: Any) -> list[str]:
                 )
             if receipt_url is not None:
                 errors.append(
-                    f"sustainability: retirement_status='target_only_no_retirement_receipt' requires retirement_receipt_url=null, got {receipt_url!r}"
+                    f"sustainability: retirement_status='target_only_no_retirement_receipt' requires retirement_receipt_url=null, got {_safe_repr(receipt_url)}"
                 )
             if carbon_removal_minor is not None and carbon_removal_minor != 0:
                 errors.append(
-                    f"cost_breakdown_minor.carbon_removal_minor must be 0 when retirement_status='target_only_no_retirement_receipt', got {carbon_removal_minor}"
+                    f"cost_breakdown_minor.carbon_removal_minor must be 0 when retirement_status='target_only_no_retirement_receipt', got {_safe_repr(carbon_removal_minor)}"
                 )
         elif ret_status == "verified_retirement_receipt_published":
             if retired is not None and retired <= 0:
@@ -1065,7 +1062,7 @@ def validate_usage_payload(payload: Any) -> list[str]:
                 )
             if not is_valid_public_https_url(receipt_url):
                 errors.append(
-                    f"sustainability: retirement_status='verified_retirement_receipt_published' requires valid public https:// retirement_receipt_url, got {receipt_url!r}"
+                    f"sustainability: retirement_status='verified_retirement_receipt_published' requires valid public https:// retirement_receipt_url, got {_safe_repr(receipt_url)}"
                 )
 
     # 9. assistant_capabilities (fail-closed zero LLM write authority)
@@ -1079,20 +1076,20 @@ def validate_usage_payload(payload: Any) -> list[str]:
             errors.append("assistant_capabilities.propose_actions_permitted: must be boolean")
         if assistant.get("direct_mutation_permitted") is not False:
             errors.append(
-                f"assistant_capabilities.direct_mutation_permitted: MUST be false (fail-closed zero LLM write authority), got {assistant.get('direct_mutation_permitted')!r}"
+                f"assistant_capabilities.direct_mutation_permitted: MUST be false (fail-closed zero LLM write authority), got {_safe_repr(assistant.get('direct_mutation_permitted'))}"
             )
         if assistant.get("conversational_yes_permitted") is not False:
             errors.append(
-                f"assistant_capabilities.conversational_yes_permitted: MUST be false, got {assistant.get('conversational_yes_permitted')!r}"
+                f"assistant_capabilities.conversational_yes_permitted: MUST be false, got {_safe_repr(assistant.get('conversational_yes_permitted'))}"
             )
         if assistant.get("confirmation_mechanism") != "trusted_ui_single_use_hmac_token":
             errors.append(
-                f"assistant_capabilities.confirmation_mechanism: must be 'trusted_ui_single_use_hmac_token', got {assistant.get('confirmation_mechanism')!r}"
+                f"assistant_capabilities.confirmation_mechanism: must be 'trusted_ui_single_use_hmac_token', got {_safe_repr(assistant.get('confirmation_mechanism'))}"
             )
         status_code = assistant.get("fail_closed_http_status")
         if not _is_strict_int(status_code) or status_code != 503:
             errors.append(
-                f"assistant_capabilities.fail_closed_http_status: must be integer 503, got {status_code!r}"
+                f"assistant_capabilities.fail_closed_http_status: must be integer 503, got {_safe_repr(status_code)}"
             )
 
     return errors

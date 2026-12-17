@@ -193,7 +193,11 @@ class UsageContractTests(unittest.TestCase):
             "https://0x7f.1/r",
             "https://example.123/r",
             overlong_host,
+            "https://xn--lsa.com/r",
+            "https://xn--bcher-kva.example.org/r",
+            "https://XN--bcher-kva.example.org/r",
             "https://xn--invalid---.com/r",
+            "https://sub.xn--foo.example.org/r",
             "https://localhost/r/1",
             "https://sub.localhost/r/1",
             "https://service.local/r/1",
@@ -210,7 +214,6 @@ class UsageContractTests(unittest.TestCase):
         )
         python_only_host_rejects = {
             overlong_host,
-            "https://xn--invalid---.com/r",
             "https://sub.localhost/r/1",
             "https://service.local/r/1",
         }
@@ -231,12 +234,14 @@ class UsageContractTests(unittest.TestCase):
                     f"Expected JSON Schema rejection for {bad_url!r}",
                 )
 
-        # Valid IDNA punycode label passes both schema and validator
-        valid_idna = copy.deepcopy(self.sample)
-        valid_idna["sustainability"]["retirement_status"] = "verified_retirement_receipt_published"
-        valid_idna["sustainability"]["retired_gco2e"] = Decimal("29.601")
-        valid_idna["sustainability"]["retirement_receipt_url"] = "https://xn--bcher-kva.example.org/r/1"
-        self.assertEqual(vuc.validate_usage_document(valid_idna, self.schema), [])
+        # Canonical ASCII public registry hostname passes both schema and validator
+        valid_ascii = copy.deepcopy(self.sample)
+        valid_ascii["sustainability"]["retirement_status"] = "verified_retirement_receipt_published"
+        valid_ascii["sustainability"]["retired_gco2e"] = Decimal("29.601")
+        valid_ascii["sustainability"]["retirement_receipt_url"] = (
+            "https://registry.example.org/retirements/alexandria-2026-12-001"
+        )
+        self.assertEqual(vuc.validate_usage_document(valid_ascii, self.schema), [])
 
     def test_rejects_trailing_newlines_and_unicode_regex_parity_bypasses(self) -> None:
         cases = (
@@ -316,6 +321,30 @@ class UsageContractTests(unittest.TestCase):
         bad_inmem_int = copy.deepcopy(self.sample)
         bad_inmem_int["spending"]["used_minor"] = 10**5000
         self.assertTrue(vuc.validate_usage_document(bad_inmem_int, self.schema))
+
+    def test_hostile_4500_digit_int_in_every_fixture_field_never_crashes(self) -> None:
+        def _collect_paths(node: object, prefix: tuple[str, ...] = ()) -> list[tuple[str, ...]]:
+            paths: list[tuple[str, ...]] = []
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    cur = (*prefix, k)
+                    paths.append(cur)
+                    paths.extend(_collect_paths(v, cur))
+            return paths
+
+        all_paths = _collect_paths(self.sample)
+        self.assertGreaterEqual(len(all_paths), 62)
+
+        hostile_values = (10**4499, Decimal("1e1000000"), [10**4499])
+        for path in all_paths:
+            for hostile_val in hostile_values:
+                cand = copy.deepcopy(self.sample)
+                target = cand
+                for k in path[:-1]:
+                    target = target[k]
+                target[path[-1]] = hostile_val
+                errs = vuc.validate_usage_document(cand, self.schema)
+                self.assertTrue(errs, f"Expected fail-closed rejection for {path} = {type(hostile_val).__name__}")
 
     def test_exact_fraction_energy_and_removal_target_prevent_precision_aliasing(self) -> None:
         # 2^53 + 1 aliases 2^53 in IEEE-754 float64 -> rejected via exact Fraction
