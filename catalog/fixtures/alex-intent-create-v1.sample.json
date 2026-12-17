@@ -1,0 +1,7 @@
+{
+  "schema_version": "alex.intent.v1",
+  "action": "change_monthly_cap",
+  "params": {
+    "monthly_cap_minor": 5000
+  }
+}

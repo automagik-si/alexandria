@@ -33,6 +33,12 @@ CANONICAL_JSON_FILES = [
     "catalog/fixtures/alex-entitlement-create-v1.sample.json",
     "catalog/fixtures/alex-entitlement-created-v1.sample.json",
     "catalog/fixtures/alex-entitlement-list-v1.sample.json",
+    "catalog/schemas/alex-intent-create-v1.schema.json",
+    "catalog/schemas/alex-intent-v1.schema.json",
+    "catalog/schemas/alex-intent-confirm-v1.schema.json",
+    "catalog/fixtures/alex-intent-create-v1.sample.json",
+    "catalog/fixtures/alex-intent-v1.sample.json",
+    "catalog/fixtures/alex-intent-confirm-v1.sample.json",
     "recipes.json",
     "gpu-economics.json",
     "jerry-pools.json",
@@ -238,6 +244,14 @@ def main() -> int:
     run_step(
         "Validate RFC-0019 MicroVM entitlement contracts (alex.entitlement.v1)",
         [sys.executable, "catalog/validate_entitlement_contract.py", "--check"],
+    )
+    run_step(
+        "Validate RFC-0020 Safe Billing & Consent Mutation contracts (alex.intent.v1)",
+        [sys.executable, "catalog/validate_intent_contract.py", "--check"],
+    )
+    run_step(
+        "Self-test RFC-0020 billing adversarial eval release grader (alex-eval-billing-v1)",
+        [sys.executable, "intelligence-score/billing_eval_grader.py", "--self-test"],
     )
     run_step(
         "Verify consolidated recipes/README.md freshness",

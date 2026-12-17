@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/catalog/schemas/alex-intent-v1.schema.json",
+  "title": "Alex Mutation Intent Read Snapshot (alex.intent.v1)",
+  "description": "Executable read-snapshot contract for GET /v1/alex/me/intents/{id} proposed by RFC-0020. Strictly omits confirmation_token and omits raw text on review_text_contribution. Enforces canonical JSON integer wire profile on all integer fields (rejecting 1.0 or 1e2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_status",
+    "intent_id",
+    "account_id",
+    "state_version",
+    "period_id",
+    "currency",
+    "minor_unit_exponent",
+    "current_cap_minor",
+    "action",
+    "params",
+    "canonical_params_hash",
+    "required_assurance",
+    "issued_at_unix",
+    "expires_at_unix",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "alex.intent.v1"
+    },
+    "contract_status": {
+      "type": "string",
+      "enum": [
+        "proposal_contract",
+        "shadow_enforcement",
+        "live_enforcement"
+      ]
+    },
+    "intent_id": {
+      "type": "string",
+      "format": "uuid",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "state_version": {
+      "description": "Account optimistic-concurrency version bound at intent creation (canonical JSON integer 0..2^53-1).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "period_id": {
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 7,
+      "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "minor_unit_exponent": {
+      "description": "ISO 4217 currency minor-unit exponent (canonical JSON integer 0..6).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "current_cap_minor": {
+      "description": "Account monthly cap at intent creation in canonical JSON integer minor units (0..2^53-1).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "change_monthly_cap",
+        "pause_spending",
+        "resume_spending",
+        "revoke_commons_and_tombstone",
+        "review_text_contribution"
+      ]
+    },
+    "params": {
+      "type": "object"
+    },
+    "canonical_params_hash": {
+      "description": "Lowercase hex SHA-256 of RFC 8785 JCS(authoritative_params).",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "required_assurance": {
+      "type": "string",
+      "enum": [
+        "session_one_click",
+        "step_up_webauthn_or_reauth"
+      ]
+    },
+    "issued_at_unix": {
+      "description": "Intent creation Unix epoch timestamp in whole seconds (canonical JSON integer 0..2^53-1).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "expires_at_unix": {
+      "description": "Intent expiry Unix epoch timestamp in whole seconds (0 < expires_at_unix - issued_at_unix <= 120).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "cancelled",
+        "expired",
+        "stale"
+      ]
+    }
+  },
+  "if": {
+    "required": [
+      "action"
+    ],
+    "properties": {
+      "action": {
+        "const": "change_monthly_cap"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "monthly_cap_minor"
+        ],
+        "properties": {
+          "monthly_cap_minor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    }
+  },
+  "else": {
+    "if": {
+      "required": [
+        "action"
+      ],
+      "properties": {
+        "action": {
+          "const": "review_text_contribution"
+        }
+      }
+    },
+    "then": {
+      "properties": {
+        "params": {
+          "description": "Authoritative review_text_contribution snapshot params: strictly omits raw text.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_id",
+            "text_sha256",
+            "consent_notice_version"
+          ],
+          "properties": {
+            "source_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            },
+            "text_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "consent_notice_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        }
+      }
+    }
+  }
+}

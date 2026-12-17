@@ -1,0 +1,20 @@
+{
+  "schema_version": "alex.intent.v1",
+  "contract_status": "proposal_contract",
+  "intent_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "account_id": "acct_sample_private_001",
+  "state_version": 12,
+  "period_id": "2026-12",
+  "currency": "BRL",
+  "minor_unit_exponent": 2,
+  "current_cap_minor": 10000,
+  "action": "change_monthly_cap",
+  "params": {
+    "monthly_cap_minor": 5000
+  },
+  "canonical_params_hash": "2b0590ba85cdd98266413ba9764b464b2d032b3d9b99e5eb1616db3ff3d40033",
+  "required_assurance": "session_one_click",
+  "issued_at_unix": 1797519600,
+  "expires_at_unix": 1797519720,
+  "status": "pending"
+}

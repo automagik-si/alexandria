@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/catalog/schemas/alex-intent-confirm-v1.schema.json",
+  "title": "Alex Mutation Intent Confirm Request (alex.intent.confirm.v1)",
+  "description": "Executable request contract for POST /v1/alex/me/intents/{id}/confirm proposed by RFC-0020. Binds optimistic-concurrency state_version, canonical_params_hash, and single-use 64-hex HMAC confirmation_token. Enforces canonical JSON integer wire profile on integer fields (rejecting 1.0 or 1e2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "state_version",
+    "canonical_params_hash",
+    "confirmation_token"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "alex.intent.v1"
+    },
+    "state_version": {
+      "description": "Optimistic-concurrency account state_version bound to the intent (canonical JSON integer 0..2^53-1).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "canonical_params_hash": {
+      "description": "Lowercase hex SHA-256 of RFC 8785 JCS(authoritative_params).",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "confirmation_token": {
+      "description": "Single-use 120s HMAC-SHA256 confirmation token (64 lowercase hex characters); redacted in all logs and diagnostics.",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
