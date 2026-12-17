@@ -255,6 +255,30 @@ class AlexRosterInvariantTests(unittest.TestCase):
             self.assertFalse(internal_by_id[fish_id]["public_api_enabled"])
             self.assertNotIn(fish_id, public_by_id)
 
+    def test_alex_free_is_omnimodal_and_not_forced_to_commons(self) -> None:
+        public_by_id = {m["model_id"]: m for m in self.catalog["public_roster"]}
+        alex = public_by_id["alex"]
+        free = public_by_id["alex-free"]
+
+        self.assertEqual(alex["modality"], "multimodal_auto")
+        self.assertEqual(free["modality"], "multimodal_auto")
+        self.assertNotEqual(free["consent_default"], "commons")
+        self.assertEqual(free["consent_default"], "private_or_opt_in_commons")
+
+        bad_modality = copy.deepcopy(self.catalog)
+        for entry in bad_modality["public_roster"]:
+            if entry["model_id"] == "alex-free":
+                entry["modality"] = "text"
+        with self.assertRaises(RosterInvariantError):
+            validate_catalog(bad_modality)
+
+        bad_consent = copy.deepcopy(self.catalog)
+        for entry in bad_consent["public_roster"]:
+            if entry["model_id"] == "alex-free":
+                entry["consent_default"] = "commons"
+        with self.assertRaises(RosterInvariantError):
+            validate_catalog(bad_consent)
+
 
 if __name__ == "__main__":
     unittest.main()

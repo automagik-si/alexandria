@@ -139,6 +139,16 @@ def validate_catalog(catalog: dict[str, Any]) -> None:
         if "speed_sla" not in entry or not entry["speed_sla"]:
             raise RosterInvariantError(f"SPEED GATE VIOLATION: {mid} missing speed_sla")
 
+        if mid == "alex-free":
+            if entry.get("modality") != "multimodal_auto":
+                raise RosterInvariantError(
+                    f"OMNI-MODAL INVARIANT VIOLATION: alex-free must have modality='multimodal_auto', got {entry.get('modality')!r}"
+                )
+            if str(entry.get("consent_default", "")).strip().lower() == "commons":
+                raise RosterInvariantError(
+                    "PRIVACY DECOUPLING VIOLATION: alex-free consent_default must not force 'commons'"
+                )
+
     carbon_cfg = catalog["economics"]["carbon_credits"]
     if not carbon_cfg.get("first_public_retirement_receipt_url"):
         if carbon_cfg.get("status") != "proposal_until_first_public_receipt":
