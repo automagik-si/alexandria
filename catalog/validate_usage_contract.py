@@ -3,13 +3,14 @@
 
 Evaluates payloads against BOTH the loaded JSON Schema Draft 2020-12 file
 (`catalog/schemas/alex-usage-v1.schema.json`, via a fail-closed stdlib recursive schema
-evaluator supporting `type`, `const`, `enum`, `required`, `properties`, `additionalProperties`,
-`minLength`, `maxLength`, `pattern`, `minimum`, `maximum`, `exclusiveMinimum`,
-`exclusiveMaximum`, `items`, `allOf`, and `if`/`then`/`else`) AND all RFC-0018 semantic,
-financial, privacy, energy, GHG Protocol, and safe-assistant invariants:
-  - Strict JSON parsing: rejects duplicate object keys and `NaN`/`Infinity`, parses floats as `Decimal`
+pre-validator + evaluator supporting `type`, `const`, `enum`, `required`, `properties`,
+`additionalProperties`, `minLength`, `maxLength`, `pattern` with `re.ASCII`, `minimum`,
+`maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `items`, `allOf`, and `if`/`then`/`else`)
+AND all RFC-0018 semantic, financial, privacy, energy, GHG Protocol, and safe-assistant invariants:
+  - Strict JSON parsing: rejects duplicate object keys, `NaN`/`Infinity`, numeric tokens > 64 chars,
+    and out-of-range exponents cleanly as `UsageContractError`
   - Strict integer minor-unit money fields (rejects floats, bools, negatives, and hostile types)
-  - Non-negative canonical decimal integer string `spending.used_pico_usd` (`\\A(0|[1-9][0-9]*)\\Z`)
+  - Non-negative canonical decimal integer string `spending.used_pico_usd` (`\\A(0|[1-9][0-9]*)\\Z`, ASCII)
   - Exact cap enforcement (zero overshoot): `used_minor + reserved_inflight_minor <= monthly_cap_minor`
     AND `remaining_minor == monthly_cap_minor - used_minor - reserved_inflight_minor`
   - Exact cost breakdown reconciliation: `sum(parts) == cost_breakdown_minor.total_minor == spending.used_minor`
@@ -19,14 +20,14 @@ financial, privacy, energy, GHG Protocol, and safe-assistant invariants:
   - Self-balancing Commons Dividend: `lane_enabled == false`, `dividend_status == "enrolled_zero_surplus"`,
     or `verified_usefulness_units == 0` all require `estimated_dividend_credit_minor == 0`;
     and `estimated_dividend_credit_minor <= spending.used_minor // 2`
-  - Exact `Decimal` energy & removal target reconciliation:
-    `abs(energy_wh.total - (measured + allocated + estimated)) <= Decimal("1e-6")`,
-    `target_removal_multiplier > 0`, and
-    `abs(target_removal_gco2e - operating_emissions_gco2e * target_removal_multiplier) <= Decimal("1e-4")`
+  - Exact `fractions.Fraction` energy & removal target reconciliation (bounded finite magnitude <= 1e18):
+    `abs(energy_wh.total - (measured + allocated + estimated)) <= 1e-6`, `target_removal_multiplier > 0`,
+    and `abs(target_removal_gco2e - operating_emissions_gco2e * target_removal_multiplier) <= 1e-4`
   - GHG Protocol honesty & strict public HTTPS receipt URL:
     `target_only_no_retirement_receipt` requires `retired_gco2e == 0`, `retirement_receipt_url is None`,
     and `carbon_removal_minor == 0`; `verified_retirement_receipt_published` requires `retired_gco2e > 0`
-    and a valid public dotted-hostname `https://` URL (rejecting `https:///`, userinfo, IP literals, localhost)
+    and a valid public HTTPS URL with ASCII alphabetic TLD, valid IDNA punycode, host <= 253 chars,
+    no IP literals, no userinfo/ports, and no localhost/internal suffixes
   - Zero-write LLM assistant: `direct_mutation_permitted == false`, `conversational_yes_permitted == false`,
     `confirmation_mechanism == "trusted_ui_single_use_hmac_token"`, `fail_closed_http_status == 503`
 
@@ -37,7 +38,8 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, Overflow
+from fractions import Fraction
 import ipaddress
 import json
 import math
@@ -54,16 +56,23 @@ DEFAULT_FIXTURE_PATH = REPO_ROOT / "catalog" / "fixtures" / "alex-usage-v1.sampl
 SCHEMA_VERSION = "alex.usage.v1"
 EXPECTED_JSON_SCHEMA_DRAFT = "https://json-schema.org/draft/2020-12/schema"
 
-RFC3339_UTC_RE = re.compile(r"\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\Z")
-PERIOD_ID_RE = re.compile(r"\A\d{4}-\d{2}\Z")
-ACCOUNT_ID_RE = re.compile(r"\A[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\Z")
-CURRENCY_RE = re.compile(r"\A[A-Z]{3}\Z")
-NON_NEG_INT_STR_RE = re.compile(r"\A(0|[1-9][0-9]*)\Z")
-PRICE_VERSION_RE = re.compile(r"\Aalex-price-\d{4}-\d{2}-\d{2}-[0-9a-f]{10}\Z")
-GRID_REGION_RE = re.compile(r"\A[A-Z0-9_]{2,32}\Z")
+RFC3339_UTC_RE = re.compile(
+    r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?Z\Z", re.ASCII
+)
+PERIOD_ID_RE = re.compile(r"\A[0-9]{4}-[0-9]{2}\Z", re.ASCII)
+ACCOUNT_ID_RE = re.compile(r"\A[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\Z", re.ASCII)
+CURRENCY_RE = re.compile(r"\A[A-Z]{3}\Z", re.ASCII)
+NON_NEG_INT_STR_RE = re.compile(r"\A(0|[1-9][0-9]*)\Z", re.ASCII)
+PRICE_VERSION_RE = re.compile(
+    r"\Aalex-price-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]{10}\Z", re.ASCII
+)
+GRID_REGION_RE = re.compile(r"\A[A-Z0-9_]{2,32}\Z", re.ASCII)
+CONSENT_VERSION_RE = re.compile(r"\A[!-~](?:[ -~]*[!-~])?\Z", re.ASCII)
+ALPHA_TLD_RE = re.compile(r"\A[A-Za-z]{2,63}\Z", re.ASCII)
 HTTPS_URL_RE = re.compile(
-    r"\Ahttps://[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+(?:/[^\s]*)?\Z"
+    r"\Ahttps://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+"
+    r"[A-Za-z]{2,63}(?:/[!-~]*)?\Z",
+    re.ASCII,
 )
 
 CONTRACT_STATUSES = frozenset({"proposal_contract", "shadow_metering", "live_billing"})
@@ -205,9 +214,15 @@ SUPPORTED_SCHEMA_KEYWORDS = frozenset(
     }
 )
 
-ENERGY_EPSILON = Decimal("1e-6")
-REMOVAL_EPSILON = Decimal("1e-4")
-MAX_FINITE_DECIMAL = Decimal("1e100")
+MAX_JSON_NUMBER_CHARS = 64
+MAX_JSON_EXPONENT = 100
+MAX_INMEM_INT_BITS = 4096
+MAX_DECIMAL_EXPONENT_FOR_FRACTION = 100
+MAX_METRIC_MAGNITUDE = Fraction(10**18)
+MAX_METRIC_SCALE = 18
+
+ENERGY_EPSILON = Fraction(1, 10**6)
+REMOVAL_EPSILON = Fraction(1, 10**4)
 FORBIDDEN_HOST_SUFFIXES = (".localhost", ".local", ".internal")
 
 
@@ -228,13 +243,43 @@ def _no_duplicate_keys_pairs_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any
     return obj
 
 
+def _parse_strict_int(token: str) -> int:
+    if len(token) > MAX_JSON_NUMBER_CHARS:
+        raise UsageContractError(
+            f"JSON integer token exceeds max length {MAX_JSON_NUMBER_CHARS} chars"
+        )
+    try:
+        return int(token)
+    except ValueError as exc:
+        raise UsageContractError(f"Invalid JSON integer token: {exc}") from exc
+
+
+def _parse_strict_float(token: str) -> Decimal:
+    if len(token) > MAX_JSON_NUMBER_CHARS:
+        raise UsageContractError(
+            f"JSON number token exceeds max length {MAX_JSON_NUMBER_CHARS} chars"
+        )
+    try:
+        dec = Decimal(token)
+    except (InvalidOperation, Overflow, ValueError) as exc:
+        raise UsageContractError(f"Invalid JSON number token {token!r}: {exc}") from exc
+    if not dec.is_finite():
+        raise UsageContractError(f"Non-finite JSON number token is forbidden: {token!r}")
+    if dec != 0 and abs(dec.adjusted()) > MAX_JSON_EXPONENT:
+        raise UsageContractError(
+            f"JSON number exponent exceeds safe bound +/-{MAX_JSON_EXPONENT}: {token!r}"
+        )
+    return dec
+
+
 def loads_strict_json(raw: str, *, source: str = "<string>") -> Any:
-    """Parse JSON fail-closed: reject duplicate keys & NaN/Infinity, preserve exact `Decimal` floats."""
+    """Parse JSON fail-closed: reject duplicate keys, NaN/Infinity, huge/overflow numeric tokens."""
     try:
         return json.loads(
             raw,
             parse_constant=_reject_json_constant,
-            parse_float=Decimal,
+            parse_float=_parse_strict_float,
+            parse_int=_parse_strict_int,
             object_pairs_hook=_no_duplicate_keys_pairs_hook,
         )
     except json.JSONDecodeError as exc:
@@ -253,43 +298,104 @@ def _is_strict_bool(value: Any) -> bool:
     return isinstance(value, bool)
 
 
-def _to_finite_decimal(value: Any) -> Decimal | None:
+def _is_safe_int(value: Any) -> bool:
+    return _is_strict_int(value) and value.bit_length() <= MAX_INMEM_INT_BITS
+
+
+def _safe_repr(value: Any) -> str:
+    if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > 1024:
+        return f"<int({value.bit_length()} bits)>"
+    try:
+        rendered = repr(value)
+    except Exception:
+        return f"<{type(value).__name__}>"
+    return rendered if len(rendered) <= 120 else rendered[:117] + "..."
+
+
+def _to_schema_fraction(value: Any) -> tuple[Fraction | None, str | None]:
+    """Convert any JSON number to an exact `Fraction` for schema bounds without silent skipping.
+
+    Returns `(fraction, error_reason)`.
+    - For non-numbers (including `bool`): returns `(None, None)`.
+    - For hostile/overflow/non-finite numbers: returns `(None, reason)` so callers fail closed.
+    """
     if isinstance(value, bool):
-        return None
-    if isinstance(value, Decimal):
-        if not value.is_finite() or abs(value) > MAX_FINITE_DECIMAL:
-            return None
-        return value
+        return None, None
     if isinstance(value, int):
-        try:
-            d = Decimal(value)
-        except (InvalidOperation, ValueError):
-            return None
-        if not d.is_finite() or abs(d) > MAX_FINITE_DECIMAL:
-            return None
-        return d
+        if value.bit_length() > MAX_INMEM_INT_BITS:
+            return None, f"integer exceeds safe bit-length limit ({MAX_INMEM_INT_BITS} bits)"
+        return Fraction(value), None
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            return None, "non-finite Decimal"
+        if value == 0:
+            return Fraction(0), None
+        exp = value.as_tuple().exponent
+        if not isinstance(exp, int):
+            return None, "non-finite Decimal exponent"
+        if abs(value.adjusted()) > MAX_DECIMAL_EXPONENT_FOR_FRACTION or abs(exp) > MAX_DECIMAL_EXPONENT_FOR_FRACTION:
+            return None, f"Decimal exponent exceeds safe bound +/-{MAX_DECIMAL_EXPONENT_FOR_FRACTION}"
+        return Fraction(value), None
     if isinstance(value, float):
         if not math.isfinite(value):
-            return None
+            return None, "non-finite float"
         try:
-            d = Decimal(str(value))
-        except (InvalidOperation, ValueError):
-            return None
-        if not d.is_finite() or abs(d) > MAX_FINITE_DECIMAL:
-            return None
-        return d
-    return None
+            dec = Decimal(str(value))
+        except (InvalidOperation, Overflow, ValueError):
+            return None, "unconvertible float"
+        return _to_schema_fraction(dec)
+    return None, None
+
+
+def _to_metric_fraction(value: Any) -> tuple[Fraction | None, str | None]:
+    """Convert energy/sustainability metric numbers to exact `Fraction` with strict magnitude & scale bounds."""
+    if isinstance(value, bool):
+        return None, "boolean is not a number"
+    if isinstance(value, int):
+        if value.bit_length() > 128:
+            return None, "metric integer exceeds magnitude bound 1e18"
+        frac = Fraction(value)
+        if abs(frac) > MAX_METRIC_MAGNITUDE:
+            return None, "metric value exceeds magnitude bound 1e18"
+        return frac, None
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            return None, "non-finite Decimal"
+        if value == 0:
+            return Fraction(0), None
+        exp = value.as_tuple().exponent
+        if not isinstance(exp, int):
+            return None, "non-finite Decimal exponent"
+        if value.adjusted() > 18:
+            return None, "metric value exceeds magnitude bound 1e18"
+        if exp < -MAX_METRIC_SCALE or exp > 18:
+            return None, f"metric scale exceeds +/-{MAX_METRIC_SCALE} decimal places"
+        frac = Fraction(value)
+        if abs(frac) > MAX_METRIC_MAGNITUDE:
+            return None, "metric value exceeds magnitude bound 1e18"
+        return frac, None
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return None, "non-finite float"
+        try:
+            dec = Decimal(str(value))
+        except (InvalidOperation, Overflow, ValueError):
+            return None, "invalid float"
+        return _to_metric_fraction(dec)
+    return None, f"expected number, got {type(value).__name__}"
 
 
 def _json_value_equal(a: Any, b: Any) -> bool:
-    """Type-aware JSON Schema equality: bools never equal numbers; numbers compare via exact Decimal."""
+    """Type-aware JSON Schema equality: bools never equal numbers; numbers compare via exact Fraction."""
     if isinstance(a, bool) or isinstance(b, bool):
         return type(a) is type(b) and a == b
-    da = _to_finite_decimal(a)
-    db = _to_finite_decimal(b)
-    if da is not None and db is not None:
-        return da == db
-    if (da is None) != (db is None):
+    fa, ea = _to_schema_fraction(a)
+    fb, eb = _to_schema_fraction(b)
+    if ea is not None or eb is not None:
+        return False
+    if fa is not None and fb is not None:
+        return fa == fb
+    if (fa is None) != (fb is None):
         return False
     if isinstance(a, Mapping) and isinstance(b, Mapping):
         if set(a.keys()) != set(b.keys()):
@@ -306,9 +412,10 @@ def _matches_schema_type(instance: Any, expected_type: str) -> bool:
     if expected_type == "boolean":
         return _is_strict_bool(instance)
     if expected_type == "integer":
-        return _is_strict_int(instance)
+        return _is_safe_int(instance)
     if expected_type == "number":
-        return _to_finite_decimal(instance) is not None
+        frac, err = _to_schema_fraction(instance)
+        return frac is not None and err is None
     if expected_type == "string":
         return isinstance(instance, str)
     if expected_type == "object":
@@ -319,18 +426,19 @@ def _matches_schema_type(instance: Any, expected_type: str) -> bool:
 
 
 def _match_schema_pattern(pattern: str, value: str) -> bool:
-    """Match JSON Schema regex without Python's `$`-matches-trailing-newline pitfall."""
+    """Match JSON Schema regex with ASCII parity (re.ASCII) and no trailing-newline bypass."""
     if pattern.startswith("^") and pattern.endswith("$"):
-        return re.fullmatch(pattern[1:-1], value) is not None
+        return re.fullmatch(pattern[1:-1], value, re.ASCII) is not None
     if pattern.endswith("$") and value.endswith("\n"):
         return False
-    return re.search(pattern, value) is not None
+    return re.search(pattern, value, re.ASCII) is not None
 
 
-def _is_valid_public_https_url(value: Any) -> bool:
+def is_valid_public_https_url(value: Any) -> bool:
+    """Validate a public HTTPS URL with strict ASCII alphabetic TLD, valid IDNA punycode, and no IP/local hosts."""
     if not isinstance(value, str):
         return False
-    if any(ord(c) < 0x20 or ord(c) == 0x7F or c.isspace() for c in value):
+    if any(ord(c) < 0x20 or ord(c) == 0x7F or c in "\u2028\u2029" or c.isspace() for c in value):
         return False
     if HTTPS_URL_RE.fullmatch(value) is None:
         return False
@@ -342,9 +450,11 @@ def _is_valid_public_https_url(value: Any) -> bool:
     if parts.port is not None:
         return False
     host = parts.hostname
-    if not host or "." not in host:
+    if not host or "." not in host or len(host) > 253:
         return False
-    lower_host = host.lower().rstrip(".")
+    lower_host = host.lower()
+    if lower_host.endswith("."):
+        return False
     if lower_host == "localhost" or lower_host.endswith(FORBIDDEN_HOST_SUFFIXES):
         return False
     try:
@@ -352,13 +462,34 @@ def _is_valid_public_https_url(value: Any) -> bool:
         return False
     except ValueError:
         pass
+
+    labels = lower_host.split(".")
+    if len(labels) < 2:
+        return False
+    if ALPHA_TLD_RE.fullmatch(labels[-1]) is None:
+        return False
+    for label in labels:
+        if not (1 <= len(label) <= 63):
+            return False
+        if label.startswith("xn--"):
+            try:
+                decoded = label.encode("ascii").decode("idna")
+                if decoded == label:
+                    return False
+                reencoded = decoded.encode("idna").decode("ascii")
+                if reencoded != label:
+                    return False
+            except UnicodeError:
+                return False
     return True
 
 
-def validate_against_schema(
-    instance: Any, schema: Mapping[str, Any], path: str = "$"
-) -> list[str]:
-    """Fail-closed stdlib JSON Schema Draft 2020-12 evaluator covering all contract keywords."""
+def validate_schema_structure(schema: Any, path: str = "$") -> list[str]:
+    """Recursively pre-validate the entire schema tree before evaluating any payload.
+
+    Fails closed if ANY unsupported JSON Schema keyword appears anywhere in the schema
+    (including inside `if`/`then`/`else`, `allOf`, `properties`, `additionalProperties`, or `items`).
+    """
     if not isinstance(schema, Mapping):
         return [f"{path}: schema node must be an object"]
 
@@ -367,23 +498,56 @@ def validate_against_schema(
     if unknown_kw:
         errors.append(f"{path}: unsupported JSON Schema keyword(s) {unknown_kw}")
 
+    props = schema.get("properties")
+    if props is not None:
+        if not isinstance(props, Mapping):
+            errors.append(f"{path}.properties: must be an object")
+        else:
+            for key, sub in props.items():
+                errors.extend(validate_schema_structure(sub, f"{path}.properties.{key}"))
+
+    addl = schema.get("additionalProperties")
+    if addl is not None and not isinstance(addl, bool):
+        errors.extend(validate_schema_structure(addl, f"{path}.additionalProperties"))
+
+    if "items" in schema:
+        errors.extend(validate_schema_structure(schema["items"], f"{path}.items"))
+
+    if "allOf" in schema:
+        all_of = schema["allOf"]
+        if not isinstance(all_of, list):
+            errors.append(f"{path}.allOf: must be an array")
+        else:
+            for idx, sub in enumerate(all_of):
+                errors.extend(validate_schema_structure(sub, f"{path}.allOf[{idx}]"))
+
+    for branch in ("if", "then", "else"):
+        if branch in schema:
+            errors.extend(validate_schema_structure(schema[branch], f"{path}.{branch}"))
+
+    return errors
+
+
+def _eval_schema_node(instance: Any, schema: Mapping[str, Any], path: str) -> list[str]:
+    errors: list[str] = []
+
     if "type" in schema:
         raw_types = schema["type"]
         allowed_types = [raw_types] if isinstance(raw_types, str) else list(raw_types)
         if not any(_matches_schema_type(instance, t) for t in allowed_types):
             errors.append(
-                f"{path}: expected type {raw_types!r}, got {type(instance).__name__} ({instance!r})"
+                f"{path}: expected type {raw_types!r}, got {type(instance).__name__} ({_safe_repr(instance)})"
             )
             return errors
 
     if "const" in schema:
         if not _json_value_equal(instance, schema["const"]):
-            errors.append(f"{path}: expected const {schema['const']!r}, got {instance!r}")
+            errors.append(f"{path}: expected const {_safe_repr(schema['const'])}, got {_safe_repr(instance)}")
 
     if "enum" in schema:
         enum_vals = schema["enum"]
         if not isinstance(enum_vals, list) or not any(_json_value_equal(instance, v) for v in enum_vals):
-            errors.append(f"{path}: value {instance!r} not in enum {enum_vals!r}")
+            errors.append(f"{path}: value {_safe_repr(instance)} not in enum {_safe_repr(enum_vals)}")
 
     if isinstance(instance, str):
         if "minLength" in schema and len(instance) < schema["minLength"]:
@@ -391,26 +555,29 @@ def validate_against_schema(
         if "maxLength" in schema and len(instance) > schema["maxLength"]:
             errors.append(f"{path}: length {len(instance)} > maxLength {schema['maxLength']}")
         if "pattern" in schema and not _match_schema_pattern(schema["pattern"], instance):
-            errors.append(f"{path}: string {instance!r} does not match pattern {schema['pattern']!r}")
+            errors.append(f"{path}: string {_safe_repr(instance)} does not match pattern {schema['pattern']!r}")
 
-    dec_val = _to_finite_decimal(instance)
-    if dec_val is not None:
-        if "minimum" in schema:
-            bound = _to_finite_decimal(schema["minimum"])
-            if bound is None or dec_val < bound:
-                errors.append(f"{path}: value {dec_val} < minimum {schema['minimum']}")
-        if "maximum" in schema:
-            bound = _to_finite_decimal(schema["maximum"])
-            if bound is None or dec_val > bound:
-                errors.append(f"{path}: value {dec_val} > maximum {schema['maximum']}")
-        if "exclusiveMinimum" in schema:
-            bound = _to_finite_decimal(schema["exclusiveMinimum"])
-            if bound is None or dec_val <= bound:
-                errors.append(f"{path}: value {dec_val} <= exclusiveMinimum {schema['exclusiveMinimum']}")
-        if "exclusiveMaximum" in schema:
-            bound = _to_finite_decimal(schema["exclusiveMaximum"])
-            if bound is None or dec_val >= bound:
-                errors.append(f"{path}: value {dec_val} >= exclusiveMaximum {schema['exclusiveMaximum']}")
+    num_frac, num_err = _to_schema_fraction(instance)
+    if num_err is not None:
+        errors.append(f"{path}: invalid numeric value ({num_err})")
+    elif num_frac is not None:
+        for kw, op_desc in (
+            ("minimum", "<"),
+            ("maximum", ">"),
+            ("exclusiveMinimum", "<="),
+            ("exclusiveMaximum", ">="),
+        ):
+            if kw in schema:
+                bound, bound_err = _to_schema_fraction(schema[kw])
+                if bound is None or bound_err is not None:
+                    errors.append(f"{path}: invalid schema bound {kw}={_safe_repr(schema[kw])}")
+                elif (
+                    (kw == "minimum" and num_frac < bound)
+                    or (kw == "maximum" and num_frac > bound)
+                    or (kw == "exclusiveMinimum" and num_frac <= bound)
+                    or (kw == "exclusiveMaximum" and num_frac >= bound)
+                ):
+                    errors.append(f"{path}: value {_safe_repr(instance)} {op_desc} {kw} {_safe_repr(schema[kw])}")
 
     if isinstance(instance, Mapping):
         for req_key in schema.get("required") or []:
@@ -419,7 +586,7 @@ def validate_against_schema(
         props = schema.get("properties") or {}
         for key, prop_schema in props.items():
             if key in instance:
-                errors.extend(validate_against_schema(instance[key], prop_schema, f"{path}.{key}"))
+                errors.extend(_eval_schema_node(instance[key], prop_schema, f"{path}.{key}"))
         addl = schema.get("additionalProperties", True)
         if addl is False:
             extra = sorted(set(instance.keys()) - set(props.keys()))
@@ -427,27 +594,36 @@ def validate_against_schema(
                 errors.append(f"{path}: unexpected additionalProperties {extra}")
         elif isinstance(addl, Mapping):
             for key in sorted(set(instance.keys()) - set(props.keys())):
-                errors.extend(validate_against_schema(instance[key], addl, f"{path}.{key}"))
+                errors.extend(_eval_schema_node(instance[key], addl, f"{path}.{key}"))
 
     if isinstance(instance, list) and "items" in schema:
         item_schema = schema["items"]
         for idx, item in enumerate(instance):
-            errors.extend(validate_against_schema(item, item_schema, f"{path}[{idx}]"))
+            errors.extend(_eval_schema_node(item, item_schema, f"{path}[{idx}]"))
 
     if "allOf" in schema:
-        for idx, sub in enumerate(schema["allOf"]):
-            errors.extend(validate_against_schema(instance, sub, path))
-            _ = idx
+        for sub in schema["allOf"]:
+            errors.extend(_eval_schema_node(instance, sub, path))
 
     if "if" in schema:
-        if_errors = validate_against_schema(instance, schema["if"], path)
+        if_errors = _eval_schema_node(instance, schema["if"], path)
         if not if_errors:
             if "then" in schema:
-                errors.extend(validate_against_schema(instance, schema["then"], path))
+                errors.extend(_eval_schema_node(instance, schema["then"], path))
         elif "else" in schema:
-            errors.extend(validate_against_schema(instance, schema["else"], path))
+            errors.extend(_eval_schema_node(instance, schema["else"], path))
 
     return errors
+
+
+def validate_against_schema(
+    instance: Any, schema: Mapping[str, Any], path: str = "$"
+) -> list[str]:
+    """Fail-closed stdlib JSON Schema Draft 2020-12 evaluator with recursive keyword pre-validation."""
+    struct_errors = validate_schema_structure(schema, path)
+    if struct_errors:
+        return struct_errors
+    return _eval_schema_node(instance, schema, path)
 
 
 def _check_exact_keys(
@@ -481,23 +657,24 @@ def _require_non_neg_int(obj: Mapping[str, Any], key: str, prefix: str, errors: 
     if key not in obj:
         return None
     val = obj[key]
-    if not _is_strict_int(val) or val < 0:
-        errors.append(f"{prefix}.{key}: must be a non-negative integer, got {val!r}")
+    if not _is_safe_int(val) or val < 0:
+        errors.append(f"{prefix}.{key}: must be a bounded non-negative integer, got {_safe_repr(val)}")
         return None
     return val
 
 
-def _require_non_neg_decimal(
+def _require_non_neg_metric(
     obj: Mapping[str, Any], key: str, prefix: str, errors: list[str]
-) -> Decimal | None:
+) -> Fraction | None:
     if key not in obj:
         return None
     val = obj[key]
-    dec = _to_finite_decimal(val)
-    if dec is None or dec < Decimal(0):
-        errors.append(f"{prefix}.{key}: must be a finite non-negative number, got {val!r}")
+    frac, err = _to_metric_fraction(val)
+    if frac is None or err is not None or frac < 0:
+        reason = err or "must be non-negative"
+        errors.append(f"{prefix}.{key}: invalid metric number ({reason})")
         return None
-    return dec
+    return frac
 
 
 def _is_str_in(value: Any, allowed: frozenset[str]) -> bool:
@@ -506,15 +683,15 @@ def _is_str_in(value: Any, allowed: frozenset[str]) -> bool:
 
 def validate_schema_document(schema: Any) -> list[str]:
     """Validate that `alex-usage-v1.schema.json` matches Draft 2020-12 and fail-closed settings."""
-    errors: list[str] = []
+    errors = validate_schema_structure(schema)
     if not isinstance(schema, Mapping):
-        return ["schema root must be a JSON object"]
+        return errors
 
     if schema.get("$schema") != EXPECTED_JSON_SCHEMA_DRAFT:
         errors.append(
             f"$schema must be {EXPECTED_JSON_SCHEMA_DRAFT!r}, got {schema.get('$schema')!r}"
         )
-    if not _is_valid_public_https_url(schema.get("$id")):
+    if not is_valid_public_https_url(schema.get("$id")):
         errors.append(f"$id must be a valid public https:// URI, got {schema.get('$id')!r}")
     if schema.get("type") != "object":
         errors.append("root schema type must be 'object'")
@@ -575,7 +752,7 @@ def validate_schema_document(schema: Any) -> list[str]:
 
 
 def validate_usage_payload(payload: Any) -> list[str]:
-    """Validate an `alex.usage.v1` payload against all semantic & arithmetic hard invariants."""
+    """Validate an `alex.usage.v1` payload against all semantic & exact-rational hard invariants."""
     errors: list[str] = []
     root = _check_exact_keys(payload, ROOT_KEYS, "root", errors)
     if root is None:
@@ -604,7 +781,7 @@ def validate_usage_payload(payload: Any) -> list[str]:
     if period is not None:
         pid = period.get("period_id")
         if not isinstance(pid, str) or PERIOD_ID_RE.fullmatch(pid) is None:
-            errors.append(f"period.period_id: must match YYYY-MM, got {pid!r}")
+            errors.append(f"period.period_id: must match YYYY-MM (ASCII), got {pid!r}")
         else:
             month = int(pid.split("-", 1)[1])
             if not (1 <= month <= 12):
@@ -666,7 +843,7 @@ def validate_usage_payload(payload: Any) -> list[str]:
         pico = spending.get("used_pico_usd")
         if not isinstance(pico, str) or NON_NEG_INT_STR_RE.fullmatch(pico) is None:
             errors.append(
-                f"spending.used_pico_usd: must be non-negative canonical decimal integer string, got {pico!r}"
+                f"spending.used_pico_usd: must be non-negative canonical ASCII decimal integer string, got {pico!r}"
             )
 
         pv = spending.get("price_version")
@@ -741,13 +918,11 @@ def validate_usage_payload(payload: Any) -> list[str]:
 
         consent_ver = commons.get("consent_version")
         if consent_ver is not None and (
-            not isinstance(consent_ver, str)
-            or not consent_ver
-            or consent_ver != consent_ver.strip()
-            or "\n" in consent_ver
-            or "\r" in consent_ver
+            not isinstance(consent_ver, str) or CONSENT_VERSION_RE.fullmatch(consent_ver) is None
         ):
-            errors.append(f"commons.consent_version: must be null or trimmed non-empty string, got {consent_ver!r}")
+            errors.append(
+                f"commons.consent_version: must be null or printable ASCII trimmed string, got {consent_ver!r}"
+            )
 
         div_status = commons.get("dividend_status")
         if not _is_str_in(div_status, DIVIDEND_STATUSES):
@@ -782,9 +957,9 @@ def validate_usage_payload(payload: Any) -> list[str]:
                     f"plan.privacy_lane='private' requires commons.estimated_dividend_credit_minor=0, got {est_credit}"
                 )
         elif privacy_lane == "commons_opt_in" and lane_enabled is True:
-            if not isinstance(consent_ver, str) or not consent_ver.strip():
+            if not isinstance(consent_ver, str) or CONSENT_VERSION_RE.fullmatch(consent_ver) is None:
                 errors.append(
-                    "commons.lane_enabled=true requires a non-empty commons.consent_version"
+                    "commons.lane_enabled=true requires a valid non-empty commons.consent_version"
                 )
             if div_status == "not_enrolled":
                 errors.append(
@@ -818,23 +993,25 @@ def validate_usage_payload(payload: Any) -> list[str]:
                 f"commons.estimated_dividend_credit_minor ({est_credit}) exceeds 50% cap of spending.used_minor ({used_minor // 2})"
             )
 
-    # 8. sustainability (exact Decimal energy & removal target reconciliation + GHG Protocol claim discipline)
+    # 8. sustainability (exact Fraction energy & removal target reconciliation + GHG Protocol discipline)
     sust = _check_exact_keys(root.get("sustainability"), SUSTAINABILITY_KEYS, "sustainability", errors)
     if sust is not None:
         region = sust.get("grid_region")
         if not isinstance(region, str) or GRID_REGION_RE.fullmatch(region) is None:
             errors.append(f"sustainability.grid_region: invalid region {region!r}")
 
-        pue = _to_finite_decimal(sust.get("pue_overhead"))
-        if pue is None or pue < Decimal("1.0"):
-            errors.append(f"sustainability.pue_overhead: must be finite number >= 1.0, got {sust.get('pue_overhead')!r}")
+        pue, pue_err = _to_metric_fraction(sust.get("pue_overhead"))
+        if pue is None or pue_err is not None or pue < Fraction(1):
+            errors.append(
+                f"sustainability.pue_overhead: must be finite number >= 1.0, got {sust.get('pue_overhead')!r}"
+            )
 
         energy = _check_exact_keys(sust.get("energy_wh"), ENERGY_WH_KEYS, "sustainability.energy_wh", errors)
         if energy is not None:
-            e_measured = _require_non_neg_decimal(energy, "measured", "sustainability.energy_wh", errors)
-            e_allocated = _require_non_neg_decimal(energy, "allocated", "sustainability.energy_wh", errors)
-            e_estimated = _require_non_neg_decimal(energy, "estimated", "sustainability.energy_wh", errors)
-            e_total = _require_non_neg_decimal(energy, "total", "sustainability.energy_wh", errors)
+            e_measured = _require_non_neg_metric(energy, "measured", "sustainability.energy_wh", errors)
+            e_allocated = _require_non_neg_metric(energy, "allocated", "sustainability.energy_wh", errors)
+            e_estimated = _require_non_neg_metric(energy, "estimated", "sustainability.energy_wh", errors)
+            e_total = _require_non_neg_metric(energy, "total", "sustainability.energy_wh", errors)
             if (
                 e_measured is not None
                 and e_allocated is not None
@@ -844,32 +1021,32 @@ def validate_usage_payload(payload: Any) -> list[str]:
                 expected_total = e_measured + e_allocated + e_estimated
                 if abs(e_total - expected_total) > ENERGY_EPSILON:
                     errors.append(
-                        f"sustainability.energy_wh.total ({e_total}) != measured + allocated + estimated ({expected_total}) within {ENERGY_EPSILON}"
+                        f"sustainability.energy_wh.total ({e_total}) != measured + allocated + estimated ({expected_total}) within 1e-6"
                     )
 
-        op_emissions = _require_non_neg_decimal(sust, "operating_emissions_gco2e", "sustainability", errors)
-        target_mult = _require_non_neg_decimal(sust, "target_removal_multiplier", "sustainability", errors)
-        if target_mult is not None and target_mult <= Decimal(0):
+        op_emissions = _require_non_neg_metric(sust, "operating_emissions_gco2e", "sustainability", errors)
+        target_mult = _require_non_neg_metric(sust, "target_removal_multiplier", "sustainability", errors)
+        if target_mult is not None and target_mult <= 0:
             errors.append(
                 f"sustainability.target_removal_multiplier: must be strictly > 0, got {target_mult}"
             )
-        target_removal = _require_non_neg_decimal(sust, "target_removal_gco2e", "sustainability", errors)
+        target_removal = _require_non_neg_metric(sust, "target_removal_gco2e", "sustainability", errors)
         if op_emissions is not None and target_mult is not None and target_removal is not None:
             expected_target = op_emissions * target_mult
             if abs(target_removal - expected_target) > REMOVAL_EPSILON:
                 errors.append(
                     f"sustainability.target_removal_gco2e ({target_removal}) != "
-                    f"operating_emissions_gco2e * target_removal_multiplier ({expected_target}) within {REMOVAL_EPSILON}"
+                    f"operating_emissions_gco2e * target_removal_multiplier ({expected_target}) within 1e-4"
                 )
 
-        retired = _require_non_neg_decimal(sust, "retired_gco2e", "sustainability", errors)
+        retired = _require_non_neg_metric(sust, "retired_gco2e", "sustainability", errors)
 
         ret_status = sust.get("retirement_status")
         receipt_url = sust.get("retirement_receipt_url")
         if not _is_str_in(ret_status, RETIREMENT_STATUSES):
             errors.append(f"sustainability.retirement_status: invalid value {ret_status!r}")
         elif ret_status == "target_only_no_retirement_receipt":
-            if retired is not None and retired != Decimal(0):
+            if retired is not None and retired != 0:
                 errors.append(
                     f"sustainability: retirement_status='target_only_no_retirement_receipt' requires retired_gco2e == 0, got {retired}"
                 )
@@ -882,11 +1059,11 @@ def validate_usage_payload(payload: Any) -> list[str]:
                     f"cost_breakdown_minor.carbon_removal_minor must be 0 when retirement_status='target_only_no_retirement_receipt', got {carbon_removal_minor}"
                 )
         elif ret_status == "verified_retirement_receipt_published":
-            if retired is not None and retired <= Decimal(0):
+            if retired is not None and retired <= 0:
                 errors.append(
                     f"sustainability: retirement_status='verified_retirement_receipt_published' requires retired_gco2e > 0, got {retired}"
                 )
-            if not _is_valid_public_https_url(receipt_url):
+            if not is_valid_public_https_url(receipt_url):
                 errors.append(
                     f"sustainability: retirement_status='verified_retirement_receipt_published' requires valid public https:// retirement_receipt_url, got {receipt_url!r}"
                 )

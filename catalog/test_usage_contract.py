@@ -155,15 +155,45 @@ class UsageContractTests(unittest.TestCase):
         errs_allof = vuc.validate_against_schema(self.sample, mutated_allof)
         self.assertTrue(any("currency" in e and "USD" in e for e in errs_allof), errs_allof)
 
-        # Unknown keyword in schema fails closed instead of silently succeeding
+        # Unknown keyword anywhere inside nested if/then/else fails closed via recursive pre-pass
         mutated_kw = copy.deepcopy(self.schema)
         mutated_kw["x_unsupported_guard"] = True
         errs_kw = vuc.validate_against_schema(self.sample, mutated_kw)
         self.assertTrue(any("unsupported JSON Schema keyword" in e for e in errs_kw), errs_kw)
 
+        mutated_if_not = copy.deepcopy(self.schema)
+        mutated_if_not["allOf"].append(
+            {
+                "if": {"not": {"const": 0}},
+                "then": {"properties": {"account": {"properties": {"state_version": {"minimum": 0}}}}},
+            }
+        )
+        self.assertTrue(
+            any("unsupported JSON Schema keyword" in e for e in vuc.validate_schema_document(mutated_if_not))
+        )
+        self.assertTrue(
+            any("unsupported JSON Schema keyword" in e for e in vuc.validate_against_schema(self.sample, mutated_if_not))
+        )
+
+        # Exact integer comparisons above 10^100 never silently skip minimum/maximum bounds
+        errs_hi = vuc.validate_against_schema(10**120, {"type": "integer", "maximum": 10**110})
+        self.assertTrue(any("maximum" in e for e in errs_hi), errs_hi)
+        errs_lo = vuc.validate_against_schema(-(10**120), {"type": "integer", "minimum": 0})
+        self.assertTrue(any("minimum" in e for e in errs_lo), errs_lo)
+        self.assertEqual(
+            vuc.validate_against_schema(10**120, {"type": "integer", "minimum": 10**110, "maximum": 10**130}),
+            [],
+        )
+
     def test_rejects_invalid_https_retirement_receipt_urls(self) -> None:
+        overlong_host = "https://" + ("a" * 60 + ".") * 4 + "example.com/r"  # 255-char host > 253
         bad_urls = (
             "https:///",
+            "https://127.1/r",
+            "https://0x7f.1/r",
+            "https://example.123/r",
+            overlong_host,
+            "https://xn--invalid---.com/r",
             "https://localhost/r/1",
             "https://sub.localhost/r/1",
             "https://service.local/r/1",
@@ -174,8 +204,16 @@ class UsageContractTests(unittest.TestCase):
             "https://registry.example.org:8443/r/1",
             "http://registry.example.org/r/1",
             "https://registry.example.org/r/1\n",
+            "https://registry.example.org/r/1\r",
+            "https://registry.example.org/r/1\u2028x",
             "https://registry.example.org/r/1 ",
         )
+        python_only_host_rejects = {
+            overlong_host,
+            "https://xn--invalid---.com/r",
+            "https://sub.localhost/r/1",
+            "https://service.local/r/1",
+        }
         for bad_url in bad_urls:
             cand = copy.deepcopy(self.sample)
             cand["sustainability"]["retirement_status"] = "verified_retirement_receipt_published"
@@ -186,20 +224,30 @@ class UsageContractTests(unittest.TestCase):
                 any("retirement_receipt_url" in e for e in payload_errs),
                 f"Expected payload rejection for {bad_url!r}, got {payload_errs}",
             )
-            if bad_url not in ("https://127.0.0.1/r/1", "https://198.51.100.1/r/1", "https://sub.localhost/r/1", "https://service.local/r/1"):
+            if bad_url not in python_only_host_rejects:
                 schema_errs = vuc.validate_against_schema(cand, self.schema)
                 self.assertTrue(
                     schema_errs,
                     f"Expected JSON Schema rejection for {bad_url!r}",
                 )
 
-    def test_rejects_trailing_newlines_in_regex_fields(self) -> None:
+        # Valid IDNA punycode label passes both schema and validator
+        valid_idna = copy.deepcopy(self.sample)
+        valid_idna["sustainability"]["retirement_status"] = "verified_retirement_receipt_published"
+        valid_idna["sustainability"]["retired_gco2e"] = Decimal("29.601")
+        valid_idna["sustainability"]["retirement_receipt_url"] = "https://xn--bcher-kva.example.org/r/1"
+        self.assertEqual(vuc.validate_usage_document(valid_idna, self.schema), [])
+
+    def test_rejects_trailing_newlines_and_unicode_regex_parity_bypasses(self) -> None:
         cases = (
             (("spending", "used_pico_usd"), "42\n"),
+            (("spending", "used_pico_usd"), "\uff14\uff12"),
             (("spending", "currency"), "BRL\n"),
             (("account", "account_id"), "acct_sample_private_001\n"),
             (("period", "period_id"), "2026-12\n"),
+            (("period", "period_id"), "\uff12\uff10\uff12\uff16-\uff11\uff12"),
             (("generated_at_utc",), "2026-12-17T15:00:00Z\n"),
+            (("generated_at_utc",), "\uff12\uff10\uff12\uff16-\uff11\uff12-\uff11\uff17T\uff11\uff15:\uff10\uff10:\uff10\uff10Z"),
             (("spending", "price_version"), "alex-price-2026-12-12-0000000000\n"),
             (("sustainability", "grid_region"), "BR\n"),
         )
@@ -211,14 +259,24 @@ class UsageContractTests(unittest.TestCase):
             target[path_keys[-1]] = bad_val
             self.assertTrue(
                 vuc.validate_against_schema(cand, self.schema),
-                f"Schema failed to reject trailing newline on {path_keys}",
+                f"Schema failed to reject {bad_val!r} on {path_keys}",
             )
             self.assertTrue(
                 vuc.validate_usage_payload(cand),
-                f"Validator failed to reject trailing newline on {path_keys}",
+                f"Validator failed to reject {bad_val!r} on {path_keys}",
             )
 
-    def test_strict_json_parsing_rejects_duplicate_keys_nan_and_hostile_types(self) -> None:
+        # Control / line-separator characters in consent_version rejected by both schema and validator
+        for bad_cv in ("v\r2", "v\n", "v\u20282", "v\u20292", " v1", "v1 "):
+            cand = copy.deepcopy(self.sample)
+            cand["plan"]["privacy_lane"] = "commons_opt_in"
+            cand["commons"]["lane_enabled"] = True
+            cand["commons"]["consent_version"] = bad_cv
+            cand["commons"]["dividend_status"] = "enrolled_zero_surplus"
+            self.assertTrue(vuc.validate_against_schema(cand, self.schema), repr(bad_cv))
+            self.assertTrue(vuc.validate_usage_payload(cand), repr(bad_cv))
+
+    def test_strict_json_parsing_rejects_duplicate_keys_nan_hostile_numbers_and_types(self) -> None:
         # Duplicate JSON object keys rejected at parse time
         with self.assertRaises(vuc.UsageContractError):
             vuc.loads_strict_json('{"a": 1, "a": 2}')
@@ -228,6 +286,16 @@ class UsageContractTests(unittest.TestCase):
             vuc.loads_strict_json('{"a": NaN}')
         with self.assertRaises(vuc.UsageContractError):
             vuc.loads_strict_json('{"a": Infinity}')
+
+        # Hostile huge exponents & 4500-digit integer tokens fail cleanly as UsageContractError (never crash)
+        for hostile_json in (
+            '{"x": 1e1000000}',
+            '{"x": 1e999999999999999}',
+            '{"x": 1e400}',
+            '{"x": ' + ("9" * 4500) + "}",
+        ):
+            with self.assertRaises(vuc.UsageContractError):
+                vuc.loads_strict_json(hostile_json)
 
         # Unhashable hostile types ([] and {}) return clean validation errors, never TypeError
         hostile = copy.deepcopy(self.sample)
@@ -239,24 +307,54 @@ class UsageContractTests(unittest.TestCase):
         self.assertTrue(vuc.validate_against_schema(hostile, self.schema))
         self.assertTrue(vuc.validate_usage_payload(hostile))
 
-        # Huge 401-digit number does not raise OverflowError; fails closed with validation error
-        huge_parsed = vuc.loads_strict_json('{"x": 1e400}')["x"]
-        bad_huge = copy.deepcopy(self.sample)
-        bad_huge["sustainability"]["energy_wh"]["measured"] = huge_parsed
-        bad_huge["sustainability"]["energy_wh"]["total"] = huge_parsed
-        self.assertTrue(vuc.validate_against_schema(bad_huge, self.schema))
-        self.assertTrue(vuc.validate_usage_payload(bad_huge))
+        # Direct in-memory Decimal("1e1000000") and 10**5000 fail closed cleanly without raising
+        bad_inmem_dec = copy.deepcopy(self.sample)
+        bad_inmem_dec["sustainability"]["energy_wh"]["measured"] = Decimal("1e1000000")
+        bad_inmem_dec["sustainability"]["energy_wh"]["total"] = Decimal("1e1000000")
+        self.assertTrue(vuc.validate_usage_document(bad_inmem_dec, self.schema))
 
-    def test_decimal_energy_precision_prevents_float64_aliasing_and_checks_removal_target(self) -> None:
-        # 2^53 + 1 aliases 2^53 in IEEE-754 float64, but Decimal detects the 1.0 discrepancy!
+        bad_inmem_int = copy.deepcopy(self.sample)
+        bad_inmem_int["spending"]["used_minor"] = 10**5000
+        self.assertTrue(vuc.validate_usage_document(bad_inmem_int, self.schema))
+
+    def test_exact_fraction_energy_and_removal_target_prevent_precision_aliasing(self) -> None:
+        # 2^53 + 1 aliases 2^53 in IEEE-754 float64 -> rejected via exact Fraction
         raw_alias = (
             '{"measured": 9007199254740992, "allocated": 1, "estimated": 0, "total": 9007199254740992}'
         )
-        aliased_energy = vuc.loads_strict_json(raw_alias)
         cand = copy.deepcopy(self.sample)
-        cand["sustainability"]["energy_wh"] = aliased_energy
+        cand["sustainability"]["energy_wh"] = vuc.loads_strict_json(raw_alias)
         errors = vuc.validate_usage_payload(cand)
         self.assertTrue(any("energy_wh.total" in e for e in errors), errors)
+
+        # 10^28 + 1 aliases 10^28 in default 28-digit Decimal -> rejected fail-closed!
+        cand_10e28 = copy.deepcopy(self.sample)
+        cand_10e28["sustainability"]["energy_wh"] = {
+            "measured": 10**28,
+            "allocated": 1,
+            "estimated": 0,
+            "total": 10**28,
+        }
+        self.assertTrue(vuc.validate_usage_payload(cand_10e28))
+
+        # Exact Fraction catches sub-epsilon-crossing drift even near 10^18 magnitude (24+ digits)
+        cand_near_max = copy.deepcopy(self.sample)
+        cand_near_max["sustainability"]["energy_wh"] = {
+            "measured": Decimal("999999999999999999"),
+            "allocated": Decimal("0.000002"),
+            "estimated": Decimal("0"),
+            "total": Decimal("999999999999999999"),
+        }
+        errs_near = vuc.validate_usage_payload(cand_near_max)
+        self.assertTrue(any("energy_wh.total" in e for e in errs_near), errs_near)
+
+        # Huge removal-target drift caught via exact Fraction
+        cand_drift = copy.deepcopy(self.sample)
+        cand_drift["sustainability"]["operating_emissions_gco2e"] = Decimal("100000000000000000")
+        cand_drift["sustainability"]["target_removal_multiplier"] = Decimal("2")
+        cand_drift["sustainability"]["target_removal_gco2e"] = Decimal("200000000000000001")
+        errs_drift = vuc.validate_usage_payload(cand_drift)
+        self.assertTrue(any("target_removal_gco2e" in e for e in errs_drift), errs_drift)
 
         # target_removal_multiplier == 0 rejected by both schema and validator
         bad_mult = copy.deepcopy(self.sample)
