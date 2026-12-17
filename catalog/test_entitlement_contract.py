@@ -323,6 +323,39 @@ class EntitlementContractTests(unittest.TestCase):
         for err in errs_def:
             self.assertNotIn("canary555", err, f"Secret $defs/$ref name leaked: {err}")
 
+        # 7. Short sk-x / sk-xy tokens and EVERY validate_* early-return path scrub secrets
+        for short_tok in ("sk-x", "sk-xy"):
+            cand_short = copy.deepcopy(self.create_sample)
+            cand_short["device_id"] = short_tok
+            errs_short = vec.validate_create_document(cand_short, self.create_schema)
+            self.assertTrue(errs_short)
+            for err in errs_short:
+                self.assertNotIn(short_tok, err, f"Short secret token leaked: {err}")
+
+        early_secret = "auth_" + "sk-alex-vm-" + "canary777"
+        rec_errs, _ = vec.validate_entitlement_record(None, path=early_secret)
+        self.assertTrue(rec_errs)
+        for err in rec_errs:
+            self.assertNotIn("canary777", err, f"Early return path leaked secret: {err}")
+
+        early_calls = (
+            vec.validate_schema_structure(None, path=early_secret),
+            vec.validate_against_schema(None, {}, path=early_secret),
+            vec.validate_create_schema_document(early_secret),
+            vec.validate_entitlement_schema_document(early_secret),
+            vec.validate_create_payload(early_secret),
+            vec.validate_created_payload(early_secret),
+            vec.validate_list_payload(early_secret),
+            vec.validate_create_document({}, early_secret),
+            vec.validate_created_document({}, early_secret),
+            vec.validate_list_document({}, early_secret),
+        )
+        for idx, errs in enumerate(early_calls):
+            for err in errs:
+                self.assertNotIn(
+                    "canary777", err, f"validate_* early return #{idx} leaked secret: {err}"
+                )
+
     def test_schema_structure_and_doc_validators_reject_malformed_shapes_cleanly(self) -> None:
         malformed_schemas = (
             {"type": "object", "properties": None},

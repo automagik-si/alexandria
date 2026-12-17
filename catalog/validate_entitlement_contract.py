@@ -39,6 +39,7 @@ import argparse
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, Overflow
 from fractions import Fraction
+from functools import wraps
 import ipaddress
 import json
 import math
@@ -179,7 +180,7 @@ class EntitlementContractError(ValueError):
     """Raised when an RFC-0019 schema or payload violates any hard invariant."""
 
 
-EMBEDDED_SECRET_RE = re.compile(r"sk-[A-Za-z0-9_-]{3,}", re.IGNORECASE | re.ASCII)
+EMBEDDED_SECRET_RE = re.compile(r"sk-[A-Za-z0-9_-]+", re.IGNORECASE | re.ASCII)
 
 
 def _is_secret_path(path: str) -> bool:
@@ -204,6 +205,21 @@ def _redact_secret_segment(segment: Any) -> str:
 
 def _sanitize_errors(errors: list[str]) -> list[str]:
     return [EMBEDDED_SECRET_RE.sub("<redacted-secret>", err) for err in errors]
+
+
+def _scrub_returned_errors(fn: Any) -> Any:
+    """Decorator guaranteeing every return path (including early returns) scrubs secret tokens."""
+
+    @wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        result = fn(*args, **kwargs)
+        if isinstance(result, list):
+            return _sanitize_errors(result)
+        if isinstance(result, tuple) and result and isinstance(result[0], list):
+            return (_sanitize_errors(result[0]), *result[1:])
+        return result
+
+    return wrapper
 
 
 def _contains_secret_value(value: Any, *, _depth: int = 0) -> bool:
@@ -477,6 +493,7 @@ def _resolve_local_ref(
     return def_name, target, None
 
 
+@_scrub_returned_errors
 def validate_schema_structure(
     schema: Any,
     path: str = "$",
@@ -855,6 +872,7 @@ def _eval_schema_node(
     return errors
 
 
+@_scrub_returned_errors
 def validate_against_schema(
     instance: Any,
     schema: Mapping[str, Any],
@@ -934,6 +952,7 @@ def _validate_optional_vm_cap_minor(value: Any, path: str, errors: list[str]) ->
     return value
 
 
+@_scrub_returned_errors
 def validate_create_schema_document(schema: Any) -> list[str]:
     """Validate `alex-entitlement-create-v1.schema.json` structural and fail-closed guarantees."""
     errors = validate_schema_structure(schema)
@@ -981,6 +1000,7 @@ def validate_create_schema_document(schema: Any) -> list[str]:
     return _sanitize_errors(errors)
 
 
+@_scrub_returned_errors
 def validate_entitlement_schema_document(schema: Any) -> list[str]:
     """Validate `alex-entitlement-v1.schema.json` structural and fail-closed guarantees."""
     errors = validate_schema_structure(schema)
@@ -1051,6 +1071,7 @@ def validate_entitlement_schema_document(schema: Any) -> list[str]:
     return _sanitize_errors(errors)
 
 
+@_scrub_returned_errors
 def validate_create_payload(payload: Any) -> list[str]:
     """Validate `POST /v1/alex/me/entitlements` request payload (`alex.entitlement.create.v1`)."""
     errors: list[str] = []
@@ -1079,6 +1100,7 @@ def validate_create_payload(payload: Any) -> list[str]:
     return _sanitize_errors(errors)
 
 
+@_scrub_returned_errors
 def validate_entitlement_record(
     record: Any,
     path: str = "entitlement",
@@ -1191,6 +1213,7 @@ def validate_entitlement_record(
     return _sanitize_errors(errors), (ent_id, dev_id, vm_id)
 
 
+@_scrub_returned_errors
 def validate_created_payload(payload: Any) -> list[str]:
     """Validate `POST /v1/alex/me/entitlements` `201 Created` response (`#/$defs/created`)."""
     errors: list[str] = []
@@ -1227,6 +1250,7 @@ def validate_created_payload(payload: Any) -> list[str]:
     return _sanitize_errors(errors)
 
 
+@_scrub_returned_errors
 def validate_list_payload(payload: Any) -> list[str]:
     """Validate `GET /v1/alex/me/entitlements` `200 OK` live list response (`#/$defs/list`)."""
     errors: list[str] = []
@@ -1288,6 +1312,7 @@ def validate_list_payload(payload: Any) -> list[str]:
     return _sanitize_errors(errors)
 
 
+@_scrub_returned_errors
 def validate_create_document(payload: Any, create_schema: Any) -> list[str]:
     if not isinstance(create_schema, Mapping):
         return _sanitize_errors(
@@ -1298,6 +1323,7 @@ def validate_create_document(payload: Any, create_schema: Any) -> list[str]:
     return _sanitize_errors(errors)
 
 
+@_scrub_returned_errors
 def validate_created_document(payload: Any, entitlement_schema: Any) -> list[str]:
     if not isinstance(entitlement_schema, Mapping):
         return _sanitize_errors(
@@ -1316,6 +1342,7 @@ def validate_created_document(payload: Any, entitlement_schema: Any) -> list[str
     return _sanitize_errors(errors)
 
 
+@_scrub_returned_errors
 def validate_list_document(payload: Any, entitlement_schema: Any) -> list[str]:
     if not isinstance(entitlement_schema, Mapping):
         return _sanitize_errors(
