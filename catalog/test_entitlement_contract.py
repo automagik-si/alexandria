@@ -169,6 +169,138 @@ class EntitlementContractTests(unittest.TestCase):
         errs5 = vec.validate_list_payload(bad_future)
         self.assertTrue(any("later than generated_at_utc" in e for e in errs5), errs5)
 
+    def test_rejects_expired_leases_and_expired_keys_in_live_list(self) -> None:
+        # Positive control: renewed 6h-old active entitlement passes cleanly
+        renewed_6h = copy.deepcopy(self.list_sample)
+        renewed_6h["entitlements"][0]["created_at"] = "2026-12-17T09:05:00Z"
+        renewed_6h["entitlements"][0]["lease_expires_at"] = "2026-12-17T15:09:30Z"
+        renewed_6h["entitlements"][0]["key_expires_at"] = "2026-12-18T09:05:00Z"
+        self.assertEqual(vec.validate_list_document(renewed_6h, self.ent_schema), [])
+
+        # Expired pending lease (remaining == 0 and remaining < 0) rejected
+        for expired_pending_ts in ("2026-12-17T15:05:00Z", "2026-12-17T15:04:59Z"):
+            cand = copy.deepcopy(self.list_sample)
+            cand["entitlements"][1]["lease_expires_at"] = expired_pending_ts
+            errs = vec.validate_list_payload(cand)
+            self.assertTrue(
+                any("expired live lease" in e for e in errs),
+                f"Expected expired pending lease rejection for {expired_pending_ts}, got {errs}",
+            )
+
+        # Expired active lease (remaining == 0 and remaining < 0) rejected
+        for expired_active_ts in ("2026-12-17T15:05:00Z", "2026-12-17T15:04:00Z"):
+            cand = copy.deepcopy(self.list_sample)
+            cand["entitlements"][0]["lease_expires_at"] = expired_active_ts
+            errs = vec.validate_list_payload(cand)
+            self.assertTrue(
+                any("expired live lease" in e for e in errs),
+                f"Expected expired active lease rejection for {expired_active_ts}, got {errs}",
+            )
+
+        # Past key_expires_at (key_expires_at == generated_at_utc and < generated_at_utc) rejected
+        for expired_key_ts in ("2026-12-17T15:05:00Z", "2026-12-17T15:04:59Z"):
+            cand = copy.deepcopy(self.list_sample)
+            cand["entitlements"][0]["created_at"] = "2026-12-16T15:05:00Z"
+            cand["entitlements"][0]["lease_expires_at"] = expired_key_ts
+            cand["entitlements"][0]["key_expires_at"] = expired_key_ts
+            errs = vec.validate_list_payload(cand)
+            self.assertTrue(
+                any("expired entitlement key" in e for e in errs),
+                f"Expected expired key_expires_at rejection for {expired_key_ts}, got {errs}",
+            )
+
+    def test_redacts_api_key_and_secret_tokens_in_all_diagnostics(self) -> None:
+        # 1. Trailing-newline valid-format fixture key and short synthetic sk- key never appear in diagnostics
+        secret_tokens = (
+            ("sk-alex-vm-test000000000000000000000000000000000000000\n", "test000000000000000000000000000000000000000"),
+            ("sk-alex-vm-" + "secret123", "secret123"),
+            ("raw-non-sk-leaked-value", "raw-non-sk-leaked-value"),
+        )
+        for bad_api_key, needle in secret_tokens:
+            cand = copy.deepcopy(self.created_sample)
+            cand["api_key"] = bad_api_key
+            all_errs = (
+                vec.validate_against_schema(cand, self.ent_schema)
+                + vec.validate_created_payload(cand)
+                + vec.validate_created_document(cand, self.ent_schema)
+            )
+            self.assertTrue(all_errs)
+            for err in all_errs:
+                self.assertNotIn(needle, err, f"Secret leaked in diagnostic: {err}")
+            self.assertTrue(
+                any("<redacted-secret>" in err for err in all_errs),
+                f"Expected <redacted-secret> marker in diagnostics, got {all_errs}",
+            )
+
+        # 2. Any sk- token placed in an unrelated field or nested container is also redacted
+        leaked_other = "sk-alex-vm-" + "unrelated987654"
+        bad_create = copy.deepcopy(self.create_sample)
+        bad_create["device_id"] = leaked_other
+        errs_other = vec.validate_create_document(bad_create, self.create_schema)
+        self.assertTrue(errs_other)
+        for err in errs_other:
+            self.assertNotIn("unrelated987654", err, f"Secret leaked in create diagnostic: {err}")
+
+        bad_type_obj = copy.deepcopy(self.created_sample)
+        bad_type_obj["entitlement"] = {"api_key": leaked_other}
+        errs_nested = vec.validate_created_document(bad_type_obj, self.ent_schema)
+        self.assertTrue(errs_nested)
+        for err in errs_nested:
+            self.assertNotIn("unrelated987654", err, f"Secret leaked in nested diagnostic: {err}")
+
+    def test_schema_structure_and_doc_validators_reject_malformed_shapes_cleanly(self) -> None:
+        malformed_schemas = (
+            {"type": "object", "properties": None},
+            {"type": "object", "properties": {123: {"type": "string"}}},
+            {"type": "object", "additionalProperties": None},
+            {"type": "object", "additionalProperties": "yes"},
+            {"type": "object", "required": [10**4499]},
+            {"type": "object", "required": "bad"},
+            {"$defs": {"x": None}, "type": "object"},
+            {"$defs": None, "type": "object"},
+            {"type": "array", "items": None},
+            {"oneOf": [None]},
+            {"allOf": []},
+            {"type": "object", "title": 42},
+        )
+        for bad_schema in malformed_schemas:
+            struct_errs = vec.validate_schema_structure(bad_schema)
+            self.assertTrue(
+                struct_errs, f"Expected structure rejection for {vec._safe_repr(bad_schema)}"
+            )
+            eval_errs = vec.validate_against_schema({}, bad_schema)
+            self.assertTrue(
+                eval_errs, f"Expected eval rejection for {vec._safe_repr(bad_schema)}"
+            )
+
+        # Document-level validators must never raise TypeError/AttributeError on malformed schema fields
+        bad_create_doc = copy.deepcopy(self.create_schema)
+        bad_create_doc["required"] = "bad"
+        bad_create_doc["properties"] = None
+        self.assertTrue(vec.validate_create_schema_document(bad_create_doc))
+
+        bad_create_doc_huge = copy.deepcopy(self.create_schema)
+        bad_create_doc_huge["required"] = [10**4499]
+        self.assertTrue(vec.validate_create_schema_document(bad_create_doc_huge))
+
+        bad_ent_doc = copy.deepcopy(self.ent_schema)
+        bad_ent_doc["$defs"]["entitlement"] = "bad"
+        bad_ent_doc["$defs"]["created"] = {"type": "object", "required": 123, "properties": None}
+        bad_ent_doc["$defs"]["list"] = {"type": "object", "required": [10**4499], "properties": "bad"}
+        self.assertTrue(vec.validate_entitlement_schema_document(bad_ent_doc))
+
+    def test_rejects_non_canonical_float_and_scientific_json_integers(self) -> None:
+        for non_canonical in ("1.0", "1e2", "2500.0"):
+            raw = (
+                '{"device_id": "550e8400-e29b-41d4-a716-446655440001",'
+                ' "vm_id": "6ba7b810-9dad-41d1-80b4-00c04fd430c8",'
+                ' "binding_sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",'
+                f' "vm_cap_minor": {non_canonical}}}'
+            )
+            parsed = vec.loads_strict_json(raw)
+            errs = vec.validate_create_document(parsed, self.create_schema)
+            self.assertTrue(errs, f"Expected rejection of non-canonical JSON integer {non_canonical}")
+
     def test_rejects_created_and_list_policy_privacy_scope_and_uniqueness_violations(self) -> None:
         # 1. created must be pending, private, inference:invoke, valid api_key
         for bad_status in ("active", "revoked", "expired"):

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/catalog/schemas/alex-entitlement-v1.schema.json",
   "title": "Alex MicroVM Entitlement Contract (alex.entitlement.v1)",
-  "description": "Executable response contract for POST /v1/alex/me/entitlements (201 created one-time plaintext response) and GET /v1/alex/me/entitlements (live pending/active list response) proposed by RFC-0019.",
+  "description": "Executable response contract for POST /v1/alex/me/entitlements (201 created one-time plaintext response) and GET /v1/alex/me/entitlements (live pending/active list response) proposed by RFC-0019. Alexandria's wire profile requires canonical JSON integer encoding on integer fields (rejecting fractional or scientific notation such as 1.0 or 1e2 as intentional fail-closed hardening beyond Draft 2020-12's mathematical-integer rule).",
   "oneOf": [
     {
       "$ref": "#/$defs/created"
@@ -81,6 +81,7 @@
           "pattern": "^[A-Za-z0-9_-]{43}$"
         },
         "vm_cap_minor": {
+          "description": "Optional per-microVM spending sub-cap in integer currency minor units (0..2^53-1), or null to inherit spending.monthly_cap_minor. Must use canonical JSON integer encoding (no 1.0 or 1e2).",
           "type": [
             "integer",
             "null"

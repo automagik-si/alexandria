@@ -14,7 +14,7 @@
 
 | Surface | Status | Grounded Reality in Repositories / Production |
 | --- | --- | --- |
-| Automagik ID OIDC/OAuth2 provider (`iss: https://id.automagik.si/api/auth`, `EdDSA` `at+jwt`, RFC 8707 resources, `automagik-desktop` client, `/oauth2/userinfo` co-audience) | **Live Evidence** | `automagik-si/automagik`: `apps/id/clients.json`, `apps/id/src/oauth-resources.ts`, and `cli-device-auth.test.ts` already issue `EdDSA`-signed `at+jwt` tokens with resource indicators and `/oauth2/userinfo` co-audience. Dedicated `alex:entitlements:read` / `alex:entitlements:write` scopes are **Proposal (NOT implemented yet)**. |
+| Automagik ID OIDC/OAuth2 provider (`iss: https://id.automagik.si/api/auth`, `EdDSA` `at+jwt`, RFC 8707 resources, `automagik-desktop` client, `/api/auth/oauth2/userinfo` co-audience) | **Live Evidence** | `automagik-si/automagik`: `apps/id/clients.json`, `apps/id/src/oauth-resources.ts`, and `apps/id/test/cli-device-auth.test.ts` (`:87`) already issue `EdDSA`-signed `at+jwt` tokens with resource indicators and `https://id.automagik.si/api/auth/oauth2/userinfo` (`issuer + '/oauth2/userinfo'`) co-audience. **Current deny-list constraint:** `apps/id/test/cli-device-auth.test.ts:177-178` explicitly denies `automagik-desktop` gateway access today until `apps/id/src/oauth-resources.ts` links `automagik-desktop` with the new `alex:entitlements:read` / `alex:entitlements:write` scopes (**Proposal — NOT implemented yet**). |
 | Arca Firecracker Alex template & `service_secret_set` disk persistence gap | **Live Evidence** | `automagik-si/arca`: `templates/alex.json` defines the Alex microVM template; `workload_handlers.rs` (`service_secret_set`) currently persists secrets to host disk storage, making it unsuitable for ephemeral per-VM inference keys. |
 | `alex-agentd` tmpfs key resolution & in-process credential cache | **Live Evidence** | `automagik-si/alex`: `crates/alex-agentd/src/alex_llm.rs` already resolves `/run/arca-secrets/alex_api_key` from tmpfs and caches the loaded credential in-process (requiring a clean daemon restart on key rotation, with **zero `alex` binary changes**). |
 | RFC-0018 orthogonal dimensions, hard privacy non-downgrade & `alex-free` decoupling | **Live Evidence** | Merged in `automagik-si/alexandria`: [RFC-0018](0018-honest-plans-and-usage-contract.md), [`alex-catalog.json`](../../alex-catalog.json) (`alex-free` decoupled from forced Commons consent, `modality: "multimodal_auto"`), and reference VTC scheduler [`runtime/free_access_scheduler.py`](../../runtime/free_access_scheduler.py). |
@@ -31,8 +31,8 @@
    - Each microVM receives its own short-lived, scope-minimized virtual key (`^sk-alex-vm-[A-Za-z0-9_-]{43}$`) injected exclusively into `/run/arca-secrets/alex_api_key` on a `0400`, read-only, `noswap` guest tmpfs mount.
    - Because `automagik-si/alex` (`crates/alex-agentd/src/alex_llm.rs`) already resolves `/run/arca-secrets/alex_api_key`, this design requires **zero changes to the `alex` binary**.
 2. **Decision `2A` — 1:1 Live Entitlement per MicroVM/Device with Optional Per-VM Spend Sub-Cap:**
-   - Each `(device_id, vm_id)` pair may hold **at most one live (`pending` or `active`) entitlement** at a time, and each account is bounded to **`<= 10` live entitlements** concurrently (`maxItems: 10`).
-   - An optional integer `vm_cap_minor` (`0..9007199254740991`, i.e., `0..2^53 - 1`, or `null`/omitted to inherit the account cap) constrains spend for that microVM and is enforced fail-closed at admission against `vm_cap_minor <= account.monthly_cap_minor` (from [RFC-0018](0018-honest-plans-and-usage-contract.md)).
+   - Each `(account_id, device_id, vm_id)` tuple may hold **at most one live (`pending` or `active`) entitlement** at a time (including during 24h rotation via deterministic revoke-before-remint or clean VM-generation replacement), and each account is bounded to **`<= 10` live entitlements** concurrently (`maxItems: 10`).
+   - An optional integer `vm_cap_minor` (`0..9007199254740991`, i.e., `0..2^53 - 1`, or `null`/omitted to inherit the account cap) constrains spend for that microVM and is enforced fail-closed at admission against `vm_cap_minor <= spending.monthly_cap_minor` (from [RFC-0018](0018-honest-plans-and-usage-contract.md)).
 3. **Decision `3A` — Day-1 `Private + spare_capacity` (`$0`) Onboarding:**
    - Every newly authenticated Automagik ID user gets immediate Day-1 inference inside their isolated Arca microVM under `privacy_lane = "private"` and `scheduling = "spare_capacity"` at `$0` — with **zero credit card required** and **zero silent privacy downgrade** ever.
 
@@ -56,7 +56,7 @@ Assume a prompt-injected or compromised tool executing inside a microVM **can re
 4. **Separate Control-Plane Authentication (`/v1/alex/me/entitlements*`):**
    - Accepts **ONLY** Automagik ID OAuth2 JWT Access Tokens with header `typ == "at+jwt"` and `alg == "EdDSA"`, verified against Automagik ID JWKS.
    - Exact issuer check: `iss == "https://id.automagik.si/api/auth"`.
-   - Audience check: `aud` MUST contain `"https://llm.automagik.si"`. Co-audience `"https://id.automagik.si/oauth2/userinfo"` (emitted by Automagik ID) is explicitly permitted; any token lacking `"https://llm.automagik.si"` or carrying unexpected third-party audiences is rejected.
+   - Audience check: `aud` MUST contain `"https://llm.automagik.si"`. Co-audience `"https://id.automagik.si/api/auth/oauth2/userinfo"` (`issuer + '/oauth2/userinfo'`, as emitted by Automagik ID per `apps/id/test/cli-device-auth.test.ts:87`) is explicitly permitted; any token lacking `"https://llm.automagik.si"` or carrying unexpected third-party audiences is rejected.
    - Client restriction (v1): `client_id == "automagik-desktop"`.
    - Dedicated least-privilege scopes:
      * `alex:entitlements:read` → `GET /v1/alex/me/entitlements`
@@ -85,11 +85,11 @@ Assume a prompt-injected or compromised tool executing inside a microVM **can re
 ```
 
 - **Strict monotonicity:** `REVOKED` and `EXPIRED` are terminal states. A late `POST /internal/v1/entitlements/{id}/renew` heartbeat MUST return `409 Conflict` / `410 Gone` and **can NEVER resurrect** a `REVOKED` or `EXPIRED` entitlement.
-- **Canonical identifiers & timestamps:** `entitlement_id`, `device_id`, and `vm_id` use canonical lowercase UUID strings (`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`) to eliminate case-aliasing on uniqueness checks. Timestamps use strict whole-second UTC RFC 3339 (`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`) with real calendar validation and satisfy:
+- **Canonical identifiers, timestamps & integer wire profile:** `entitlement_id`, `device_id`, and `vm_id` use canonical lowercase UUID strings (`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`) to eliminate case-aliasing on uniqueness checks. Alexandria's wire profile also requires **canonical JSON integers** on integer fields such as `vm_cap_minor` (rejecting fractional or scientific-notation encodings like `1.0` or `1e2` as intentional fail-closed hardening beyond JSON Schema Draft 2020-12's lenient mathematical-integer rule). Timestamps use strict whole-second UTC RFC 3339 (`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`) with real calendar validation and satisfy:
   - `created_at <= lease_expires_at <= key_expires_at`
   - `key_expires_at - created_at <= 86400s` (`24h` absolute lifetime)
   - `lease_expires_at - created_at <= 60s` while `status == "pending"`
-  - `lease_expires_at - generated_at_utc <= 300s` for live items returned by `GET /v1/alex/me/entitlements`
+  - For live items returned by `GET /v1/alex/me/entitlements` at `generated_at_utc`: `created_at <= generated_at_utc`, `key_expires_at > generated_at_utc`, `0 < (lease_expires_at - generated_at_utc) <= 60s` for `pending`, and `0 < (lease_expires_at - generated_at_utc) <= 300s` for `active`
 
 ### 4.2 Endpoints & One-Time-Secret Idempotency Resolution
 
@@ -101,10 +101,10 @@ Assume a prompt-injected or compromised tool executing inside a microVM **can re
      * **Identical retry (same `Idempotency-Key`, same account, identical canonical payload within `24h` retention):** Returns **`200 OK`** with **metadata-only** (`entitlement` object, **ZERO plaintext `api_key` replay**). If the Desktop client crashed or lost the `201` body before injecting into Arca, it deterministically calls `DELETE /v1/alex/me/entitlements/{entitlement_id}` and mints a replacement with a fresh `Idempotency-Key`.
      * **Conflicting retry (same `Idempotency-Key` with different request payload):** Fails closed with **`409 Conflict`**.
      * **Idempotency retention window:** `24h` (aligned with maximum key lifetime).
-     * **Concurrency enforcement:** Rejects duplicate live `(device_id, vm_id)` (`409 Conflict`) and accounts already at `10` live entitlements (`429 Too Many Requests`).
+     * **Concurrency enforcement:** Rejects duplicate live `(account_id, device_id, vm_id)` (`409 Conflict`) and accounts already at `10` live entitlements (`429 Too Many Requests`).
 2. **`GET /v1/alex/me/entitlements`** (`alex:entitlements:read`, `Cache-Control: no-store`):
    - Returns **`200 OK`** matching `#/$defs/list` in [`alex-entitlement-v1.schema.json`](../../catalog/schemas/alex-entitlement-v1.schema.json).
-   - Contains **live `pending` and `active` entitlements ONLY** (`maxItems: 10`, unique `entitlement_id`, unique `(device_id, vm_id)`). Never returns `api_key`, `revoked`, or `expired` records.
+   - Contains **live, unexpired `pending` and `active` entitlements ONLY** (`maxItems: 10`, unique `entitlement_id`, unique `(device_id, vm_id)` within the authenticated account, `lease_expires_at > generated_at_utc`, `key_expires_at > generated_at_utc`). Never returns `api_key`, `revoked`, or `expired` records.
 3. **`DELETE /v1/alex/me/entitlements/{id}`** (`alex:entitlements:write`):
    - Idempotently transitions the entitlement to `REVOKED` and returns **`204 No Content`**.
    - **Revocation propagation SLO:** **`<= 5s`** globally across all gateway instances, including immediate termination of **active streaming (`SSE`) inference responses** bound to that entitlement.
@@ -112,7 +112,7 @@ Assume a prompt-injected or compromised tool executing inside a microVM **can re
    - Authenticated strictly by the Arca host egress tunnel identity matching `binding_sha256` (never callable via `sk-alex-vm-*` or user OIDC token).
    - First valid call within `60s` of `created_at` activates `PENDING -> ACTIVE` and extends `lease_expires_at = min(now + 300s, key_expires_at)`.
    - Arca host sends heartbeats every **`90s`** to maintain the **`300s`** sliding lease (tolerating two missed heartbeats before automatic `EXPIRED` cutoff).
-   - **24h Absolute Rotation:** `key_expires_at` is never extended past `created_at + 24h`. Before expiry, Desktop mints a replacement entitlement, Arca atomically reinjects `/run/arca-secrets/alex_api_key` in read-only `noswap` tmpfs, and performs a **clean `alex-agentd` restart** so `crates/alex-agentd/src/alex_llm.rs` reloads the fresh credential from tmpfs without binary changes.
+   - **24h Absolute Rotation (Deterministic Revoke-Before-Remint):** `key_expires_at` is never extended past `created_at + 24h`. To preserve the strict 1:1 unique live `(account_id, device_id, vm_id)` invariant with zero overlap conflicts, rotation at a safe boundary before `key_expires_at` executes deterministically as **revoke-before-remint** (or clean VM-generation replacement under a fresh `vm_id`): Desktop/Arca calls `DELETE /v1/alex/me/entitlements/{old_id}` (releasing the unique live `(account_id, device_id, vm_id)` slot), mints a fresh entitlement via `POST /v1/alex/me/entitlements` with a new `Idempotency-Key`, atomically reinjects `/run/arca-secrets/alex_api_key` into `0400` read-only `noswap` tmpfs, and performs a **clean `alex-agentd` restart** so `crates/alex-agentd/src/alex_llm.rs` reloads the fresh credential from tmpfs without binary changes.
 
 ---
 
@@ -170,7 +170,7 @@ Unmodified alex-agentd (crates/alex-agentd/src/alex_llm.rs)
 | Step | Repository | Deliverable |
 | --- | --- | --- |
 | **1** | `automagik-si/alexandria` *(This PR)* | RFC-0019, `alex-entitlement-create-v1.schema.json`, `alex-entitlement-v1.schema.json`, fixtures, and fail-closed validator/tests. |
-| **2** | `automagik-si/automagik` (ID) | Register `alex:entitlements:read` and `alex:entitlements:write` scopes for `automagik-desktop` with resource `https://llm.automagik.si`, isolated from billing/consent scopes. |
+| **2** | `automagik-si/automagik` (ID) | Update `apps/id/src/oauth-resources.ts` (and corresponding `apps/id/test/cli-device-auth.test.ts:177-178` deny assertions) to link `automagik-desktop` with resource `https://llm.automagik.si` and register `alex:entitlements:read` / `alex:entitlements:write` scopes isolated from billing/consent scopes (preserving `https://id.automagik.si/api/auth/oauth2/userinfo` co-audience behavior). |
 | **3** | `automagik-si/arca` (Gateway) | Implement `/v1/alex/me/entitlements*` and `/internal/v1/entitlements/{id}/renew`, peppered HMAC-SHA-256 store, strict `inference:invoke` allowlist, `binding_sha256` verification, `<= 5s` revocation fanout (incl. active streams), and newcomer-bounded scheduler + daily Wh breaker. |
 | **4** | `automagik-si/arca` (Runtime) | Authenticated `SCM_RIGHTS` IPC, memory-only pipeline bypassing `service_secret_set`, Firecracker `0400` read-only `noswap` tmpfs injection, env override stripping, `90s` renewal loop, `24h` rotation + clean `alex-agentd` restart, fail-closed teardown. |
 | **5** | `automagik-si/automagik` (Desktop) | Native-backend-only OIDC exchange, `Idempotency-Key` UUIDv4 lifecycle, revoke-and-remint recovery on lost `201`, `SCM_RIGHTS` handoff to Arca, and `DELETE` on VM stop/sign-out. |
@@ -186,10 +186,10 @@ Unmodified alex-agentd (crates/alex-agentd/src/alex_llm.rs)
 | **RG-4** | Off-host tunnel binding (`binding_sha256`) | Replaying a valid exfiltrated `sk-alex-vm-*` outside the bound Arca host tunnel fails closed (`401`/`403`). |
 | **RG-5** | One-time-secret idempotency | Duplicate `POST` with identical `Idempotency-Key` returns `200` metadata-only with zero plaintext replay; payload mismatch returns `409`; zero plaintext keys in DB/logs/traces. |
 | **RG-6** | `<= 5s` revocation & stream cutoff | `DELETE /v1/alex/me/entitlements/{id}` cuts off new calls and in-flight SSE streams within `<= 5s`; subsequent `renew` calls fail closed (zero resurrection). |
-| **RG-7** | Activation, lease & `24h` rotation | Unactivated `PENDING` expires at `60s`; unrenewed `ACTIVE` expires at `300s`; `24h` ceiling triggers reinject + clean `alex-agentd` restart with zero `alex` binary changes. |
+| **RG-7** | Activation, lease & `24h` rotation | Unactivated `PENDING` expires at `60s`; unrenewed `ACTIVE` expires at `300s`; `24h` ceiling triggers deterministic revoke-before-remint (preserving unique live `(account_id, device_id, vm_id)`), tmpfs reinject, and clean `alex-agentd` restart with zero `alex` binary changes. |
 | **RG-8** | Zero disk / snapshot / renderer leakage | Forensic scan finds zero `sk-alex-vm-*` bytes on host disk (`service_secret_set` bypassed), guest disk, VM snapshots, swap, env, `argv`, logs, traces, or Desktop renderer memory. |
 | **RG-9** | Sybil & Wh circuit-breaker stress test | Simulated 10k-new-account flood is capped at `<= 20%` free capacity under contention with zero established-user starvation, working daily Wh circuit breaker, and zero `privacy_lane` downgrade. |
-| **RG-10** | Zero-change `alex` & sub-cap enforcement | Unmodified `alex-agentd` passes live end-to-end compat tests; `vm_cap_minor > account.monthly_cap_minor` is rejected fail-closed and concurrent bursts never overshoot either cap. |
+| **RG-10** | Zero-change `alex` & sub-cap enforcement | Unmodified `alex-agentd` passes live end-to-end compat tests; `vm_cap_minor > spending.monthly_cap_minor` is rejected fail-closed and concurrent bursts never overshoot either cap. |
 
 ---
 

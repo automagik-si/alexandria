@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/automagik-si/alexandria/dev/catalog/schemas/alex-entitlement-create-v1.schema.json",
   "title": "Alex MicroVM Entitlement Create Request (alex.entitlement.create.v1)",
-  "description": "Executable request contract for POST /v1/alex/me/entitlements proposed by RFC-0019. Requests a per-microVM scoped inference virtual key bound to an authenticated Automagik ID session, Arca device/VM pair, egress tunnel credential digest, and optional per-VM spend cap.",
+  "description": "Executable request contract for POST /v1/alex/me/entitlements proposed by RFC-0019. Requests a per-microVM scoped inference virtual key bound to an authenticated Automagik ID session, Arca device/VM pair, egress tunnel credential digest, and optional per-VM spend cap. Alexandria's wire profile requires canonical JSON integer encoding on integer fields (rejecting fractional or scientific notation such as 1.0 or 1e2 as intentional fail-closed hardening beyond Draft 2020-12's mathematical-integer rule).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -32,6 +32,7 @@
       "pattern": "^[A-Za-z0-9_-]{43}$"
     },
     "vm_cap_minor": {
+      "description": "Optional per-microVM spending sub-cap in integer currency minor units (0..2^53-1), or null/omitted to inherit spending.monthly_cap_minor. Must use canonical JSON integer encoding (no 1.0 or 1e2).",
       "type": [
         "integer",
         "null"

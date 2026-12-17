@@ -19,7 +19,11 @@ via a fail-closed stdlib recursive schema pre-validator + evaluator supporting `
       * `created_at <= lease_expires_at <= key_expires_at`
       * `key_expires_at - created_at <= 86400s` (24h absolute virtual-key lifetime)
       * `lease_expires_at - created_at <= 60s` when `status == "pending"` (60s activation deadline)
-      * `created_at <= generated_at_utc` and `lease_expires_at - generated_at_utc <= 300s` in `list`
+      * Live `list` unexpired enforcement at `generated_at_utc`: `created_at <= generated_at_utc`,
+        `key_expires_at > generated_at_utc`, `0 < (lease_expires_at - generated_at_utc) <= 60s`
+        for `pending`, and `0 < (lease_expires_at - generated_at_utc) <= 300s` for `active`
+  - Secret redaction: plaintext `api_key` values (and any `sk-*` token or container holding one)
+    are ALWAYS redacted as `<redacted-secret>` in every schema and semantic diagnostic message
   - Privacy & scope hard locks: `privacy_lane == "private"`, `scope == "inference:invoke"`
   - `created` response invariant: `status == "pending"`, valid `api_key`, `api_key_delivery == "one_time_plaintext"`
   - `list` response invariants: live `pending`/`active` ONLY (forbids `revoked`/`expired`),
@@ -175,7 +179,38 @@ class EntitlementContractError(ValueError):
     """Raised when an RFC-0019 schema or payload violates any hard invariant."""
 
 
-def _safe_repr(value: Any) -> str:
+def _is_secret_path(path: str) -> bool:
+    lower = path.lower()
+    return (
+        lower == "api_key"
+        or lower.endswith(".api_key")
+        or lower.endswith("['api_key']")
+        or lower.endswith('["api_key"]')
+    )
+
+
+def _contains_secret_value(value: Any, *, _depth: int = 0) -> bool:
+    if _depth > 8:
+        return True
+    if isinstance(value, str):
+        return value.lstrip().lower().startswith("sk-")
+    if isinstance(value, Mapping):
+        for k, v in value.items():
+            if isinstance(k, str) and k.lower() == "api_key":
+                return True
+            if _contains_secret_value(k, _depth=_depth + 1) or _contains_secret_value(
+                v, _depth=_depth + 1
+            ):
+                return True
+        return False
+    if isinstance(value, (list, tuple)):
+        return any(_contains_secret_value(item, _depth=_depth + 1) for item in value)
+    return False
+
+
+def _safe_repr(value: Any, *, path: str = "") -> str:
+    if _is_secret_path(path) or _contains_secret_value(value):
+        return "<redacted-secret>"
     if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > 1024:
         return f"<int({value.bit_length()} bits)>"
     if isinstance(value, Decimal) and (
@@ -187,6 +222,10 @@ def _safe_repr(value: Any) -> str:
     except Exception:
         return f"<{type(value).__name__}>"
     return rendered if len(rendered) <= 120 else rendered[:117] + "..."
+
+
+def _as_mapping(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
 
 
 def _reject_json_constant(constant: str) -> Any:
@@ -434,7 +473,7 @@ def validate_schema_structure(
     `oneOf`, `allOf`, `if`/`then`/`else`, `properties`, `additionalProperties`, or `items`).
     """
     if not isinstance(schema, Mapping):
-        return [f"{path}: schema node must be an object"]
+        return [f"{path}: schema node must be an object, got {_safe_repr(schema)}"]
 
     if root_schema is None:
         root_schema = schema
@@ -444,18 +483,24 @@ def validate_schema_structure(
     if unknown_kw:
         errors.append(f"{path}: unsupported JSON Schema keyword(s) {unknown_kw}")
 
+    for str_kw in ("$schema", "$id", "title", "description", "format"):
+        if str_kw in schema and not isinstance(schema[str_kw], str):
+            errors.append(f"{path}.{str_kw}: must be a string, got {_safe_repr(schema[str_kw])}")
+
     if "$defs" in schema:
         defs = schema["$defs"]
         if not isinstance(defs, Mapping):
-            errors.append(f"{path}.$defs: must be an object")
+            errors.append(f"{path}.$defs: must be an object, got {_safe_repr(defs)}")
         else:
             for def_name, sub in defs.items():
                 if not isinstance(def_name, str):
-                    errors.append(f"{path}.$defs: definition key must be a string")
+                    errors.append(
+                        f"{path}.$defs: definition key must be a string, got {_safe_repr(def_name)}"
+                    )
                     continue
                 errors.extend(
                     validate_schema_structure(
-                        sub, f"{path}.$defs.{def_name}", root_schema, active_refs
+                        sub, f"{path}.$defs.{_safe_repr(def_name)}", root_schema, active_refs
                     )
                 )
 
@@ -511,7 +556,7 @@ def validate_schema_structure(
     if "pattern" in schema:
         pat = schema["pattern"]
         if not isinstance(pat, str):
-            errors.append(f"{path}.pattern: must be a string")
+            errors.append(f"{path}.pattern: must be a string, got {_safe_repr(pat)}")
         else:
             try:
                 re.compile(pat, re.ASCII)
@@ -521,27 +566,39 @@ def validate_schema_structure(
     if "required" in schema:
         req = schema["required"]
         if not isinstance(req, list) or not all(isinstance(k, str) for k in req):
-            errors.append(f"{path}.required: must be an array of strings")
+            errors.append(f"{path}.required: must be an array of strings, got {_safe_repr(req)}")
 
-    props = schema.get("properties")
-    if props is not None:
+    if "properties" in schema:
+        props = schema["properties"]
         if not isinstance(props, Mapping):
-            errors.append(f"{path}.properties: must be an object")
+            errors.append(f"{path}.properties: must be an object, got {_safe_repr(props)}")
         else:
             for key, sub in props.items():
+                if not isinstance(key, str):
+                    errors.append(
+                        f"{path}.properties: property key must be a string, got {_safe_repr(key)}"
+                    )
+                    continue
                 errors.extend(
                     validate_schema_structure(
                         sub, f"{path}.properties.{_safe_repr(key)}", root_schema, active_refs
                     )
                 )
 
-    addl = schema.get("additionalProperties")
-    if addl is not None and not isinstance(addl, bool):
-        errors.extend(
-            validate_schema_structure(
-                addl, f"{path}.additionalProperties", root_schema, active_refs
+    if "additionalProperties" in schema:
+        addl = schema["additionalProperties"]
+        if isinstance(addl, bool):
+            pass
+        elif isinstance(addl, Mapping):
+            errors.extend(
+                validate_schema_structure(
+                    addl, f"{path}.additionalProperties", root_schema, active_refs
+                )
             )
-        )
+        else:
+            errors.append(
+                f"{path}.additionalProperties: must be a boolean or object, got {_safe_repr(addl)}"
+            )
 
     if "items" in schema:
         errors.extend(
@@ -552,7 +609,7 @@ def validate_schema_structure(
         if comb_kw in schema:
             comb = schema[comb_kw]
             if not isinstance(comb, list) or not comb:
-                errors.append(f"{path}.{comb_kw}: must be a non-empty array")
+                errors.append(f"{path}.{comb_kw}: must be a non-empty array, got {_safe_repr(comb)}")
             else:
                 for idx, sub in enumerate(comb):
                     errors.extend(
@@ -597,14 +654,14 @@ def _eval_schema_node(
         allowed_types = [raw_types] if isinstance(raw_types, str) else list(raw_types)
         if not any(_matches_schema_type(instance, t) for t in allowed_types):
             errors.append(
-                f"{path}: expected type {raw_types!r}, got {type(instance).__name__} ({_safe_repr(instance)})"
+                f"{path}: expected type {_safe_repr(raw_types)}, got {type(instance).__name__} ({_safe_repr(instance, path=path)})"
             )
             return errors
 
     if "const" in schema:
         if not _json_value_equal(instance, schema["const"]):
             errors.append(
-                f"{path}: expected const {_safe_repr(schema['const'])}, got {_safe_repr(instance)}"
+                f"{path}: expected const {_safe_repr(schema['const'])}, got {_safe_repr(instance, path=path)}"
             )
 
     if "enum" in schema:
@@ -613,7 +670,7 @@ def _eval_schema_node(
             _json_value_equal(instance, v) for v in enum_vals
         ):
             errors.append(
-                f"{path}: value {_safe_repr(instance)} not in enum {_safe_repr(enum_vals)}"
+                f"{path}: value {_safe_repr(instance, path=path)} not in enum {_safe_repr(enum_vals)}"
             )
 
     if isinstance(instance, str):
@@ -623,7 +680,7 @@ def _eval_schema_node(
             errors.append(f"{path}: length {len(instance)} > maxLength {schema['maxLength']}")
         if "pattern" in schema and not _match_schema_pattern(schema["pattern"], instance):
             errors.append(
-                f"{path}: string {_safe_repr(instance)} does not match pattern {schema['pattern']!r}"
+                f"{path}: string {_safe_repr(instance, path=path)} does not match pattern {schema['pattern']!r}"
             )
 
     num_frac, num_err = _to_schema_fraction(instance)
@@ -647,7 +704,7 @@ def _eval_schema_node(
                     or (kw == "exclusiveMaximum" and num_frac >= bound)
                 ):
                     errors.append(
-                        f"{path}: value {_safe_repr(instance)} {op_desc} {kw} {_safe_repr(schema[kw])}"
+                        f"{path}: value {_safe_repr(instance, path=path)} {op_desc} {kw} {_safe_repr(schema[kw])}"
                     )
 
     if isinstance(instance, Mapping):
@@ -745,7 +802,9 @@ def _check_exact_keys(
     obj: Any, expected: frozenset[str], path: str, errors: list[str]
 ) -> Mapping[str, Any] | None:
     if not isinstance(obj, Mapping):
-        errors.append(f"{path}: expected object, got {type(obj).__name__} ({_safe_repr(obj)})")
+        errors.append(
+            f"{path}: expected object, got {type(obj).__name__} ({_safe_repr(obj, path=path)})"
+        )
         return None
     actual = set(obj.keys())
     missing = sorted(expected - actual)
@@ -760,19 +819,21 @@ def _check_exact_keys(
 def _parse_utc_seconds_timestamp(value: Any, path: str, errors: list[str]) -> datetime | None:
     if not isinstance(value, str) or RFC3339_UTC_SECONDS_RE.fullmatch(value) is None:
         errors.append(
-            f"{path}: must be strict UTC RFC3339 whole-second timestamp (YYYY-MM-DDTHH:MM:SSZ), got {_safe_repr(value)}"
+            f"{path}: must be strict UTC RFC3339 whole-second timestamp (YYYY-MM-DDTHH:MM:SSZ), got {_safe_repr(value, path=path)}"
         )
         return None
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
-        errors.append(f"{path}: invalid calendar timestamp {_safe_repr(value)} ({exc})")
+        errors.append(f"{path}: invalid calendar timestamp {_safe_repr(value, path=path)} ({exc})")
         return None
 
 
 def _validate_uuid(value: Any, path: str, errors: list[str]) -> str | None:
     if not isinstance(value, str) or UUID_LOWER_RE.fullmatch(value) is None:
-        errors.append(f"{path}: must be canonical lowercase UUID, got {_safe_repr(value)}")
+        errors.append(
+            f"{path}: must be canonical lowercase UUID, got {_safe_repr(value, path=path)}"
+        )
         return None
     return value
 
@@ -780,7 +841,7 @@ def _validate_uuid(value: Any, path: str, errors: list[str]) -> str | None:
 def _validate_binding_sha256(value: Any, path: str, errors: list[str]) -> str | None:
     if not isinstance(value, str) or BINDING_SHA256_RE.fullmatch(value) is None:
         errors.append(
-            f"{path}: must match ^[A-Za-z0-9_-]{{43}}$ (unpadded base64url SHA-256), got {_safe_repr(value)}"
+            f"{path}: must match ^[A-Za-z0-9_-]{{43}}$ (unpadded base64url SHA-256), got {_safe_repr(value, path=path)}"
         )
         return None
     return value
@@ -791,7 +852,7 @@ def _validate_optional_vm_cap_minor(value: Any, path: str, errors: list[str]) ->
         return None
     if not _is_safe_int(value) or not (0 <= value <= MAX_SAFE_INT):
         errors.append(
-            f"{path}: must be null or integer in 0..{MAX_SAFE_INT}, got {_safe_repr(value)}"
+            f"{path}: must be null or integer in 0..{MAX_SAFE_INT}, got {_safe_repr(value, path=path)}"
         )
         return None
     return value
@@ -816,10 +877,12 @@ def validate_create_schema_document(schema: Any) -> list[str]:
     if schema.get("additionalProperties") is not False:
         errors.append("root schema must set additionalProperties=false")
 
-    required = set(schema.get("required") or [])
-    if required != CREATE_REQUIRED_KEYS:
+    raw_required = schema.get("required")
+    if not isinstance(raw_required, list) or not all(isinstance(k, str) for k in raw_required):
+        errors.append(f"root required must be an array of strings, got {_safe_repr(raw_required)}")
+    elif set(raw_required) != CREATE_REQUIRED_KEYS:
         errors.append(
-            f"root required keys mismatch: expected {sorted(CREATE_REQUIRED_KEYS)}, got {sorted(required)}"
+            f"root required keys mismatch: expected {sorted(CREATE_REQUIRED_KEYS)}, got {sorted(set(raw_required))}"
         )
 
     props = schema.get("properties")
@@ -880,23 +943,28 @@ def validate_entitlement_schema_document(schema: Any) -> list[str]:
             errors.append(f"$defs.{def_name} must have type='object'")
         if sub.get("additionalProperties") is not False:
             errors.append(f"$defs.{def_name} must set additionalProperties=false")
-        if set(sub.get("required") or []) != expected_keys:
+        sub_req = sub.get("required")
+        if not isinstance(sub_req, list) or not all(isinstance(k, str) for k in sub_req):
+            errors.append(
+                f"$defs.{def_name}.required must be an array of strings, got {_safe_repr(sub_req)}"
+            )
+        elif set(sub_req) != expected_keys:
             errors.append(f"$defs.{def_name}.required mismatch")
 
-    ent_props = (defs.get("entitlement") or {}).get("properties") or {}
-    if (ent_props.get("privacy_lane") or {}).get("const") != "private":
+    ent_props = _as_mapping(_as_mapping(defs.get("entitlement")).get("properties"))
+    if _as_mapping(ent_props.get("privacy_lane")).get("const") != "private":
         errors.append("$defs.entitlement.properties.privacy_lane must enforce const='private'")
-    if (ent_props.get("scope") or {}).get("const") != "inference:invoke":
+    if _as_mapping(ent_props.get("scope")).get("const") != "inference:invoke":
         errors.append("$defs.entitlement.properties.scope must enforce const='inference:invoke'")
 
-    created_props = (defs.get("created") or {}).get("properties") or {}
-    if (created_props.get("schema_version") or {}).get("const") != SCHEMA_VERSION:
+    created_props = _as_mapping(_as_mapping(defs.get("created")).get("properties"))
+    if _as_mapping(created_props.get("schema_version")).get("const") != SCHEMA_VERSION:
         errors.append(f"$defs.created.properties.schema_version must enforce const={SCHEMA_VERSION!r}")
-    if (created_props.get("api_key_delivery") or {}).get("const") != "one_time_plaintext":
+    if _as_mapping(created_props.get("api_key_delivery")).get("const") != "one_time_plaintext":
         errors.append("$defs.created.properties.api_key_delivery must enforce const='one_time_plaintext'")
 
-    list_props = (defs.get("list") or {}).get("properties") or {}
-    if (list_props.get("schema_version") or {}).get("const") != SCHEMA_VERSION:
+    list_props = _as_mapping(_as_mapping(defs.get("list")).get("properties"))
+    if _as_mapping(list_props.get("schema_version")).get("const") != SCHEMA_VERSION:
         errors.append(f"$defs.list.properties.schema_version must enforce const={SCHEMA_VERSION!r}")
     ent_arr = list_props.get("entitlements")
     if not isinstance(ent_arr, Mapping) or ent_arr.get("maxItems") != MAX_LIVE_ENTITLEMENTS:
@@ -1021,9 +1089,22 @@ def validate_entitlement_record(
             errors.append(
                 f"{path}: created_at ({obj.get('created_at')}) cannot be later than generated_at_utc"
             )
+        if key_dt is not None and key_dt <= generated_at:
+            errors.append(
+                f"{path}: expired entitlement key (key_expires_at {obj.get('key_expires_at')} <= generated_at_utc)"
+            )
         if lease_dt is not None:
             remaining_lease = (lease_dt - generated_at).total_seconds()
-            if remaining_lease > ACTIVE_LEASE_WINDOW_SECONDS:
+            if remaining_lease <= 0:
+                errors.append(
+                    f"{path}: expired live lease (lease_expires_at {obj.get('lease_expires_at')} <= generated_at_utc)"
+                )
+            elif status == "pending" and remaining_lease > PENDING_ACTIVATION_DEADLINE_SECONDS:
+                errors.append(
+                    f"{path}: pending lease_expires_at - generated_at_utc ({remaining_lease:.0f}s) "
+                    f"exceeds {PENDING_ACTIVATION_DEADLINE_SECONDS}s activation deadline"
+                )
+            elif remaining_lease > ACTIVE_LEASE_WINDOW_SECONDS:
                 errors.append(
                     f"{path}: lease_expires_at - generated_at_utc ({remaining_lease:.0f}s) "
                     f"exceeds {ACTIVE_LEASE_WINDOW_SECONDS}s sliding lease window"
@@ -1041,22 +1122,22 @@ def validate_created_payload(payload: Any) -> list[str]:
 
     if root.get("schema_version") != SCHEMA_VERSION:
         errors.append(
-            f"created.schema_version: must be {SCHEMA_VERSION!r}, got {_safe_repr(root.get('schema_version'))}"
+            f"created.schema_version: must be {SCHEMA_VERSION!r}, got {_safe_repr(root.get('schema_version'), path='created.schema_version')}"
         )
     if not _is_str_in(root.get("contract_status"), CONTRACT_STATUSES):
         errors.append(
-            f"created.contract_status: must be one of {sorted(CONTRACT_STATUSES)}, got {_safe_repr(root.get('contract_status'))}"
+            f"created.contract_status: must be one of {sorted(CONTRACT_STATUSES)}, got {_safe_repr(root.get('contract_status'), path='created.contract_status')}"
         )
 
     api_key = root.get("api_key")
     if not isinstance(api_key, str) or API_KEY_RE.fullmatch(api_key) is None:
         errors.append(
-            f"created.api_key: must match ^sk-alex-vm-[A-Za-z0-9_-]{{43}}$, got {_safe_repr(api_key)}"
+            f"created.api_key: must match ^sk-alex-vm-[A-Za-z0-9_-]{{43}}$, got {_safe_repr(api_key, path='created.api_key')}"
         )
 
     if root.get("api_key_delivery") != "one_time_plaintext":
         errors.append(
-            f"created.api_key_delivery: must be 'one_time_plaintext', got {_safe_repr(root.get('api_key_delivery'))}"
+            f"created.api_key_delivery: must be 'one_time_plaintext', got {_safe_repr(root.get('api_key_delivery'), path='created.api_key_delivery')}"
         )
 
     ent_errors, _ = validate_entitlement_record(
