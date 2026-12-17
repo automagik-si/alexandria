@@ -493,21 +493,14 @@ def _resolve_local_ref(
     return def_name, target, None
 
 
-@_scrub_returned_errors
-def validate_schema_structure(
+def _validate_schema_structure(
     schema: Any,
     path: str = "$",
     root_schema: Mapping[str, Any] | None = None,
     active_refs: frozenset[str] = frozenset(),
 ) -> list[str]:
-    """Recursively pre-validate the entire schema tree before evaluating any payload.
-
-    Fails closed if ANY unsupported JSON Schema keyword, invalid keyword shape, dangling `$ref`,
-    external `$ref`, or cyclic `$ref` appears anywhere in the schema (including inside `$defs`,
-    `oneOf`, `allOf`, `if`/`then`/`else`, `properties`, `additionalProperties`, or `items`).
-    """
     if not isinstance(schema, Mapping):
-        return _sanitize_errors([f"{path}: schema node must be an object, got {_safe_repr(schema)}"])
+        return [f"{path}: schema node must be an object, got {_safe_repr(schema)}"]
 
     if root_schema is None:
         root_schema = schema
@@ -533,7 +526,7 @@ def validate_schema_structure(
                     )
                     continue
                 errors.extend(
-                    validate_schema_structure(
+                    _validate_schema_structure(
                         sub, f"{path}.$defs.{_safe_repr(def_name)}", root_schema, active_refs
                     )
                 )
@@ -547,7 +540,7 @@ def validate_schema_structure(
                 errors.append(f"{path}.$ref: cyclic reference to {_safe_repr(schema['$ref'])}")
             else:
                 errors.extend(
-                    validate_schema_structure(
+                    _validate_schema_structure(
                         target,
                         f"{path}->$defs.{_redact_secret_segment(def_name)}",
                         root_schema,
@@ -618,7 +611,7 @@ def validate_schema_structure(
                     )
                     continue
                 errors.extend(
-                    validate_schema_structure(
+                    _validate_schema_structure(
                         sub, f"{path}.properties.{_safe_repr(key)}", root_schema, active_refs
                     )
                 )
@@ -629,7 +622,7 @@ def validate_schema_structure(
             pass
         elif isinstance(addl, Mapping):
             errors.extend(
-                validate_schema_structure(
+                _validate_schema_structure(
                     addl, f"{path}.additionalProperties", root_schema, active_refs
                 )
             )
@@ -640,7 +633,7 @@ def validate_schema_structure(
 
     if "items" in schema:
         errors.extend(
-            validate_schema_structure(schema["items"], f"{path}.items", root_schema, active_refs)
+            _validate_schema_structure(schema["items"], f"{path}.items", root_schema, active_refs)
         )
 
     for comb_kw in ("allOf", "oneOf"):
@@ -651,7 +644,7 @@ def validate_schema_structure(
             else:
                 for idx, sub in enumerate(comb):
                     errors.extend(
-                        validate_schema_structure(
+                        _validate_schema_structure(
                             sub, f"{path}.{comb_kw}[{idx}]", root_schema, active_refs
                         )
                     )
@@ -659,12 +652,28 @@ def validate_schema_structure(
     for branch in ("if", "then", "else"):
         if branch in schema:
             errors.extend(
-                validate_schema_structure(
+                _validate_schema_structure(
                     schema[branch], f"{path}.{branch}", root_schema, active_refs
                 )
             )
 
-    return _sanitize_errors(errors)
+    return errors
+
+
+@_scrub_returned_errors
+def validate_schema_structure(
+    schema: Any,
+    path: str = "$",
+    root_schema: Mapping[str, Any] | None = None,
+    active_refs: frozenset[str] = frozenset(),
+) -> list[str]:
+    """Recursively pre-validate the entire schema tree before evaluating any payload.
+
+    Fails closed if ANY unsupported JSON Schema keyword, invalid keyword shape, dangling `$ref`,
+    external `$ref`, or cyclic `$ref` appears anywhere in the schema (including inside `$defs`,
+    `oneOf`, `allOf`, `if`/`then`/`else`, `properties`, `additionalProperties`, or `items`).
+    """
+    return _validate_schema_structure(schema, path, root_schema, active_refs)
 
 
 def _eval_schema_node(

@@ -389,6 +389,15 @@ class EntitlementContractTests(unittest.TestCase):
             self.assertTrue(vec.validate_created_document(self.created_sample, non_dict_schema))
             self.assertTrue(vec.validate_list_document(self.list_sample, non_dict_schema))
 
+        # Deeply nested (550-level) valid `items` schema inside `$defs` never hits RecursionError
+        deep_items: dict[str, object] = {"type": "string"}
+        for _ in range(550):
+            deep_items = {"type": "array", "items": deep_items}
+        deep_create_schema = copy.deepcopy(self.create_schema)
+        deep_create_schema["$defs"] = {"deep_array": deep_items}
+        self.assertEqual(vec.validate_create_schema_document(deep_create_schema), [])
+        self.assertEqual(vec.validate_create_document(self.create_sample, deep_create_schema), [])
+
         # Document-level validators must never raise TypeError/AttributeError on malformed schema fields
         bad_create_doc = copy.deepcopy(self.create_schema)
         bad_create_doc["required"] = "bad"
