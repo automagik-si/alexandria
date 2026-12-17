@@ -248,6 +248,42 @@ class EntitlementContractTests(unittest.TestCase):
         for err in errs_nested:
             self.assertNotIn("unrelated987654", err, f"Secret leaked in nested diagnostic: {err}")
 
+        # 3. Embedded sk- token inside a longer string (e.g. "Bearer sk-alex-vm-...") is redacted
+        embedded_token = "Bearer " + "sk-alex-vm-" + "XXXX9999embedded"
+        bad_bearer = copy.deepcopy(self.create_sample)
+        bad_bearer["device_id"] = embedded_token
+        errs_bearer = (
+            vec.validate_against_schema(bad_bearer, self.create_schema)
+            + vec.validate_create_payload(bad_bearer)
+            + vec.validate_create_document(bad_bearer, self.create_schema)
+        )
+        self.assertTrue(errs_bearer)
+        for err in errs_bearer:
+            self.assertNotIn("XXXX9999embedded", err, f"Embedded secret leaked: {err}")
+        self.assertTrue(any("<redacted-secret>" in err for err in errs_bearer))
+
+        # 4. Schema-valued additionalProperties with key "api_key": "canary" redacts value
+        addl_schema = {"type": "object", "additionalProperties": {"type": "integer"}}
+        errs_addl = vec.validate_against_schema({"api_key": "canary"}, addl_schema)
+        self.assertTrue(errs_addl)
+        for err in errs_addl:
+            self.assertNotIn("canary", err, f"additionalProperties api_key leaked: {err}")
+        self.assertTrue(any("<redacted-secret>" in err for err in errs_addl))
+
+        # 5. Secret-shaped required key name ("sk-canary") is redacted in schema & doc errors
+        req_secret_schema = {"type": "object", "required": ["sk-" + "canary"]}
+        errs_req_eval = vec.validate_against_schema({}, req_secret_schema)
+        self.assertTrue(errs_req_eval)
+        for err in errs_req_eval:
+            self.assertNotIn("canary", err, f"Required key secret leaked: {err}")
+
+        bad_req_doc = copy.deepcopy(self.create_schema)
+        bad_req_doc["required"] = ["sk-" + "canary"]
+        errs_req_doc = vec.validate_create_schema_document(bad_req_doc)
+        self.assertTrue(errs_req_doc)
+        for err in errs_req_doc:
+            self.assertNotIn("canary", err, f"Schema doc required key secret leaked: {err}")
+
     def test_schema_structure_and_doc_validators_reject_malformed_shapes_cleanly(self) -> None:
         malformed_schemas = (
             {"type": "object", "properties": None},
@@ -262,6 +298,8 @@ class EntitlementContractTests(unittest.TestCase):
             {"oneOf": [None]},
             {"allOf": []},
             {"type": "object", "title": 42},
+            {"type": "object", "required": ["a", "a"]},
+            {"type": "string", "pattern": "a{" + ("9" * 4400) + "}"},
         )
         for bad_schema in malformed_schemas:
             struct_errs = vec.validate_schema_structure(bad_schema)
@@ -272,6 +310,12 @@ class EntitlementContractTests(unittest.TestCase):
             self.assertTrue(
                 eval_errs, f"Expected eval rejection for {vec._safe_repr(bad_schema)}"
             )
+
+        # Non-dict schema roots return clean fail-closed errors without AttributeError
+        for non_dict_schema in (None, "not-a-dict", [], 123):
+            self.assertTrue(vec.validate_create_document(self.create_sample, non_dict_schema))
+            self.assertTrue(vec.validate_created_document(self.created_sample, non_dict_schema))
+            self.assertTrue(vec.validate_list_document(self.list_sample, non_dict_schema))
 
         # Document-level validators must never raise TypeError/AttributeError on malformed schema fields
         bad_create_doc = copy.deepcopy(self.create_schema)

@@ -179,24 +179,33 @@ class EntitlementContractError(ValueError):
     """Raised when an RFC-0019 schema or payload violates any hard invariant."""
 
 
+EMBEDDED_SECRET_RE = re.compile(
+    r"(?:^|[^A-Za-z0-9_])sk-[A-Za-z0-9_-]+", re.IGNORECASE | re.ASCII
+)
+
+
 def _is_secret_path(path: str) -> bool:
-    lower = path.lower()
-    return (
-        lower == "api_key"
-        or lower.endswith(".api_key")
-        or lower.endswith("['api_key']")
-        or lower.endswith('["api_key"]')
-    )
+    if not path:
+        return False
+    seg = path.rsplit(".", 1)[-1]
+    if "[" in seg:
+        seg = seg.rsplit("[", 1)[-1].rstrip("]")
+    seg = seg.strip().strip("'\"").lower()
+    return seg == "api_key" or seg.endswith("api_key")
+
+
+def _is_secret_string(value: str) -> bool:
+    return EMBEDDED_SECRET_RE.search(value) is not None
 
 
 def _contains_secret_value(value: Any, *, _depth: int = 0) -> bool:
     if _depth > 8:
         return True
     if isinstance(value, str):
-        return value.lstrip().lower().startswith("sk-")
+        return _is_secret_string(value)
     if isinstance(value, Mapping):
         for k, v in value.items():
-            if isinstance(k, str) and k.lower() == "api_key":
+            if isinstance(k, str) and _is_secret_path(k):
                 return True
             if _contains_secret_value(k, _depth=_depth + 1) or _contains_secret_value(
                 v, _depth=_depth + 1
@@ -208,8 +217,8 @@ def _contains_secret_value(value: Any, *, _depth: int = 0) -> bool:
     return False
 
 
-def _safe_repr(value: Any, *, path: str = "") -> str:
-    if _is_secret_path(path) or _contains_secret_value(value):
+def _safe_repr(value: Any, *, path: str = "", force_redact: bool = False) -> str:
+    if force_redact or _is_secret_path(path) or _contains_secret_value(value):
         return "<redacted-secret>"
     if isinstance(value, int) and not isinstance(value, bool) and value.bit_length() > 1024:
         return f"<int({value.bit_length()} bits)>"
@@ -560,13 +569,17 @@ def validate_schema_structure(
         else:
             try:
                 re.compile(pat, re.ASCII)
-            except re.error as exc:
+            except (re.error, ValueError, OverflowError) as exc:
                 errors.append(f"{path}.pattern: invalid regex {_safe_repr(pat)} ({exc})")
 
     if "required" in schema:
         req = schema["required"]
         if not isinstance(req, list) or not all(isinstance(k, str) for k in req):
             errors.append(f"{path}.required: must be an array of strings, got {_safe_repr(req)}")
+        elif len(set(req)) != len(req):
+            errors.append(
+                f"{path}.required: duplicate required keys are forbidden ({_safe_repr(req)})"
+            )
 
     if "properties" in schema:
         props = schema["properties"]
@@ -635,8 +648,10 @@ def _eval_schema_node(
     path: str,
     root_schema: Mapping[str, Any],
     active_refs: frozenset[str] = frozenset(),
+    secret_context: bool = False,
 ) -> list[str]:
     errors: list[str] = []
+    in_secret = secret_context or _is_secret_path(path)
 
     if "$ref" in schema:
         def_name, target, ref_err = _resolve_local_ref(schema["$ref"], root_schema)
@@ -646,7 +661,14 @@ def _eval_schema_node(
             errors.append(f"{path}: cyclic $ref {_safe_repr(schema['$ref'])}")
         else:
             errors.extend(
-                _eval_schema_node(instance, target, path, root_schema, active_refs | {def_name})
+                _eval_schema_node(
+                    instance,
+                    target,
+                    path,
+                    root_schema,
+                    active_refs | {def_name},
+                    secret_context=in_secret,
+                )
             )
 
     if "type" in schema:
@@ -654,14 +676,14 @@ def _eval_schema_node(
         allowed_types = [raw_types] if isinstance(raw_types, str) else list(raw_types)
         if not any(_matches_schema_type(instance, t) for t in allowed_types):
             errors.append(
-                f"{path}: expected type {_safe_repr(raw_types)}, got {type(instance).__name__} ({_safe_repr(instance, path=path)})"
+                f"{path}: expected type {_safe_repr(raw_types)}, got {type(instance).__name__} ({_safe_repr(instance, path=path, force_redact=in_secret)})"
             )
             return errors
 
     if "const" in schema:
         if not _json_value_equal(instance, schema["const"]):
             errors.append(
-                f"{path}: expected const {_safe_repr(schema['const'])}, got {_safe_repr(instance, path=path)}"
+                f"{path}: expected const {_safe_repr(schema['const'])}, got {_safe_repr(instance, path=path, force_redact=in_secret)}"
             )
 
     if "enum" in schema:
@@ -670,7 +692,7 @@ def _eval_schema_node(
             _json_value_equal(instance, v) for v in enum_vals
         ):
             errors.append(
-                f"{path}: value {_safe_repr(instance, path=path)} not in enum {_safe_repr(enum_vals)}"
+                f"{path}: value {_safe_repr(instance, path=path, force_redact=in_secret)} not in enum {_safe_repr(enum_vals)}"
             )
 
     if isinstance(instance, str):
@@ -680,7 +702,7 @@ def _eval_schema_node(
             errors.append(f"{path}: length {len(instance)} > maxLength {schema['maxLength']}")
         if "pattern" in schema and not _match_schema_pattern(schema["pattern"], instance):
             errors.append(
-                f"{path}: string {_safe_repr(instance, path=path)} does not match pattern {schema['pattern']!r}"
+                f"{path}: string {_safe_repr(instance, path=path, force_redact=in_secret)} does not match pattern {schema['pattern']!r}"
             )
 
     num_frac, num_err = _to_schema_fraction(instance)
@@ -704,19 +726,25 @@ def _eval_schema_node(
                     or (kw == "exclusiveMaximum" and num_frac >= bound)
                 ):
                     errors.append(
-                        f"{path}: value {_safe_repr(instance, path=path)} {op_desc} {kw} {_safe_repr(schema[kw])}"
+                        f"{path}: value {_safe_repr(instance, path=path, force_redact=in_secret)} {op_desc} {kw} {_safe_repr(schema[kw])}"
                     )
 
     if isinstance(instance, Mapping):
         for req_key in schema.get("required") or []:
             if req_key not in instance:
-                errors.append(f"{path}: missing required key {req_key!r}")
+                errors.append(f"{path}: missing required key {_safe_repr(req_key)}")
         props = schema.get("properties") or {}
         for key, prop_schema in props.items():
             if key in instance:
+                key_secret = in_secret or (isinstance(key, str) and _is_secret_path(key))
                 errors.extend(
                     _eval_schema_node(
-                        instance[key], prop_schema, f"{path}.{key}", root_schema, active_refs
+                        instance[key],
+                        prop_schema,
+                        f"{path}.{key}",
+                        root_schema,
+                        active_refs,
+                        secret_context=key_secret,
                     )
                 )
         addl = schema.get("additionalProperties", True)
@@ -726,9 +754,20 @@ def _eval_schema_node(
                 errors.append(f"{path}: unexpected additionalProperties {extra}")
         elif isinstance(addl, Mapping):
             for key in sorted(set(instance.keys()) - set(props.keys()), key=_safe_repr):
+                key_secret = in_secret or (isinstance(key, str) and _is_secret_path(key))
+                child_path = (
+                    f"{path}.{key}"
+                    if isinstance(key, str) and not _is_secret_string(key)
+                    else f"{path}[{_safe_repr(key)}]"
+                )
                 errors.extend(
                     _eval_schema_node(
-                        instance[key], addl, f"{path}.{_safe_repr(key)}", root_schema, active_refs
+                        instance[key],
+                        addl,
+                        child_path,
+                        root_schema,
+                        active_refs,
+                        secret_context=key_secret,
                     )
                 )
 
@@ -741,18 +780,31 @@ def _eval_schema_node(
             item_schema = schema["items"]
             for idx, item in enumerate(instance):
                 errors.extend(
-                    _eval_schema_node(item, item_schema, f"{path}[{idx}]", root_schema, active_refs)
+                    _eval_schema_node(
+                        item,
+                        item_schema,
+                        f"{path}[{idx}]",
+                        root_schema,
+                        active_refs,
+                        secret_context=in_secret,
+                    )
                 )
 
     if "allOf" in schema:
         for sub in schema["allOf"]:
-            errors.extend(_eval_schema_node(instance, sub, path, root_schema, active_refs))
+            errors.extend(
+                _eval_schema_node(
+                    instance, sub, path, root_schema, active_refs, secret_context=in_secret
+                )
+            )
 
     if "oneOf" in schema:
         branch_errors: list[list[str]] = []
         matches = 0
         for sub in schema["oneOf"]:
-            errs = _eval_schema_node(instance, sub, path, root_schema, active_refs)
+            errs = _eval_schema_node(
+                instance, sub, path, root_schema, active_refs, secret_context=in_secret
+            )
             branch_errors.append(errs)
             if not errs:
                 matches += 1
@@ -765,15 +817,31 @@ def _eval_schema_node(
             errors.append(f"{path}: instance matched {matches} oneOf branches (must match exactly 1)")
 
     if "if" in schema:
-        if_errors = _eval_schema_node(instance, schema["if"], path, root_schema, active_refs)
+        if_errors = _eval_schema_node(
+            instance, schema["if"], path, root_schema, active_refs, secret_context=in_secret
+        )
         if not if_errors:
             if "then" in schema:
                 errors.extend(
-                    _eval_schema_node(instance, schema["then"], path, root_schema, active_refs)
+                    _eval_schema_node(
+                        instance,
+                        schema["then"],
+                        path,
+                        root_schema,
+                        active_refs,
+                        secret_context=in_secret,
+                    )
                 )
         elif "else" in schema:
             errors.extend(
-                _eval_schema_node(instance, schema["else"], path, root_schema, active_refs)
+                _eval_schema_node(
+                    instance,
+                    schema["else"],
+                    path,
+                    root_schema,
+                    active_refs,
+                    secret_context=in_secret,
+                )
             )
 
     return errors
@@ -882,7 +950,7 @@ def validate_create_schema_document(schema: Any) -> list[str]:
         errors.append(f"root required must be an array of strings, got {_safe_repr(raw_required)}")
     elif set(raw_required) != CREATE_REQUIRED_KEYS:
         errors.append(
-            f"root required keys mismatch: expected {sorted(CREATE_REQUIRED_KEYS)}, got {sorted(set(raw_required))}"
+            f"root required keys mismatch: expected {sorted(CREATE_REQUIRED_KEYS)}, got {_safe_repr(sorted(set(raw_required)))}"
         )
 
     props = schema.get("properties")
@@ -1210,13 +1278,17 @@ def validate_list_payload(payload: Any) -> list[str]:
     return errors
 
 
-def validate_create_document(payload: Any, create_schema: Mapping[str, Any]) -> list[str]:
+def validate_create_document(payload: Any, create_schema: Any) -> list[str]:
+    if not isinstance(create_schema, Mapping):
+        return [f"[schema] $: schema node must be an object, got {_safe_repr(create_schema)}"]
     errors = [f"[schema] {e}" for e in validate_against_schema(payload, create_schema)]
     errors.extend(validate_create_payload(payload))
     return errors
 
 
-def validate_created_document(payload: Any, entitlement_schema: Mapping[str, Any]) -> list[str]:
+def validate_created_document(payload: Any, entitlement_schema: Any) -> list[str]:
+    if not isinstance(entitlement_schema, Mapping):
+        return [f"[schema] $: schema node must be an object, got {_safe_repr(entitlement_schema)}"]
     errors = [f"[schema] {e}" for e in validate_against_schema(payload, entitlement_schema)]
     defs = entitlement_schema.get("$defs")
     if isinstance(defs, Mapping) and isinstance(defs.get("created"), Mapping):
@@ -1230,7 +1302,9 @@ def validate_created_document(payload: Any, entitlement_schema: Mapping[str, Any
     return errors
 
 
-def validate_list_document(payload: Any, entitlement_schema: Mapping[str, Any]) -> list[str]:
+def validate_list_document(payload: Any, entitlement_schema: Any) -> list[str]:
+    if not isinstance(entitlement_schema, Mapping):
+        return [f"[schema] $: schema node must be an object, got {_safe_repr(entitlement_schema)}"]
     errors = [f"[schema] {e}" for e in validate_against_schema(payload, entitlement_schema)]
     defs = entitlement_schema.get("$defs")
     if isinstance(defs, Mapping) and isinstance(defs.get("list"), Mapping):
