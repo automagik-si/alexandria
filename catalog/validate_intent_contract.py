@@ -325,7 +325,7 @@ def _parse_strict_float(token: str) -> Decimal:
         )
     if dec != 0 and abs(dec.adjusted()) > MAX_JSON_EXPONENT:
         raise IntentContractError(
-            f"JSON number exponent exceeds safe bound +/-{MAX_JSON_EXPONENT}: {_safe_repr(token)}"
+            f"JSON number exponent exceeds safe bound +/-{MAX_JSON_EXPONENT}"
         )
     return dec
 
@@ -581,22 +581,23 @@ def is_valid_public_https_url(value: Any) -> bool:
 
 
 def _resolve_local_ref(
-    ref: Any, root_schema: Any
+    ref: Any, root_schema: Any, *, force_redact: bool = False
 ) -> tuple[str | None, Mapping[str, Any] | None, str | None]:
     """Resolve an internal `#/$defs/<name>` reference fail-closed."""
+    rendered_ref = _safe_repr(ref, force_redact=force_redact)
     if not isinstance(root_schema, Mapping):
-        return None, None, f"root_schema must be an object to resolve $ref {_safe_repr(ref)}"
+        return None, None, f"root_schema must be an object to resolve $ref {rendered_ref}"
     if not isinstance(ref, str) or not ref.startswith("#/$defs/"):
-        return None, None, f"unsupported $ref {_safe_repr(ref)} (only '#/$defs/<name>' is permitted)"
+        return None, None, f"unsupported $ref {rendered_ref} (only '#/$defs/<name>' is permitted)"
     def_name = ref[len("#/$defs/") :]
     if not def_name or "/" in def_name or "~" in def_name:
-        return None, None, f"malformed $ref {_safe_repr(ref)}"
+        return None, None, f"malformed $ref {rendered_ref}"
     defs = root_schema.get("$defs")
     if not isinstance(defs, Mapping) or def_name not in defs:
-        return None, None, f"dangling $ref {_safe_repr(ref)} (not found in root $defs)"
+        return None, None, f"dangling $ref {rendered_ref} (not found in root $defs)"
     target = defs[def_name]
     if not isinstance(target, Mapping):
-        return None, None, f"$ref target {_safe_repr(ref)} must be a schema object"
+        return None, None, f"$ref target {rendered_ref} must be a schema object"
     return def_name, target, None
 
 
@@ -655,12 +656,16 @@ def _validate_schema_structure(
                 )
 
     if "$ref" in schema:
-        def_name, target, ref_err = _resolve_local_ref(schema["$ref"], root_schema)
+        def_name, target, ref_err = _resolve_local_ref(
+            schema["$ref"], root_schema, force_redact=in_secret
+        )
         if ref_err is not None:
-            errors.append(f"{path}.$ref: {ref_err}")
+            errors.append(f"{path}.$ref: {_sanitize_text(ref_err)}")
         elif def_name is not None and target is not None:
             if def_name in active_refs:
-                errors.append(f"{path}.$ref: cyclic reference to {_safe_repr(schema['$ref'])}")
+                errors.append(
+                    f"{path}.$ref: cyclic reference to {_safe_repr(schema['$ref'], path=path, force_redact=in_secret)}"
+                )
             else:
                 def_secret = in_secret or _is_secret_path(def_name)
                 errors.extend(
@@ -845,11 +850,15 @@ def _eval_schema_node(
     in_secret = secret_context or _is_secret_path(path)
 
     if "$ref" in schema:
-        def_name, target, ref_err = _resolve_local_ref(schema["$ref"], root_schema)
+        def_name, target, ref_err = _resolve_local_ref(
+            schema["$ref"], root_schema, force_redact=in_secret
+        )
         if ref_err is not None or def_name is None or target is None:
-            errors.append(f"{path}: {ref_err or 'invalid $ref'}")
+            errors.append(f"{path}: {_sanitize_text(ref_err or 'invalid $ref')}")
         elif def_name in active_refs:
-            errors.append(f"{path}: cyclic $ref {_safe_repr(schema['$ref'])}")
+            errors.append(
+                f"{path}: cyclic $ref {_safe_repr(schema['$ref'], path=path, force_redact=in_secret)}"
+            )
         else:
             errors.extend(
                 _eval_schema_node(
@@ -1226,6 +1235,28 @@ def _schema_declares_property_key(node: Any, target_key: str) -> bool:
     return False
 
 
+EXPECTED_CAP_IF_BRANCH: dict[str, Any] = {
+    "required": ["action"],
+    "properties": {"action": {"const": "change_monthly_cap"}},
+}
+EXPECTED_REVIEW_IF_BRANCH: dict[str, Any] = {
+    "required": ["action"],
+    "properties": {"action": {"const": "review_text_contribution"}},
+}
+
+
+def _check_action_discriminators(schema: Mapping[str, Any], label: str, errors: list[str]) -> None:
+    if not _json_value_equal(schema.get("if"), EXPECTED_CAP_IF_BRANCH):
+        errors.append(
+            f"{label}: top-level 'if' discriminator must match change_monthly_cap action guard"
+        )
+    else_branch = _as_mapping(schema.get("else"))
+    if not _json_value_equal(else_branch.get("if"), EXPECTED_REVIEW_IF_BRANCH):
+        errors.append(
+            f"{label}: 'else.if' discriminator must match review_text_contribution action guard"
+        )
+
+
 @_scrub_returned_errors
 def validate_create_schema_document(schema: Any) -> list[str]:
     """Validate `alex-intent-create-v1.schema.json` structural and fail-closed guarantees."""
@@ -1248,6 +1279,7 @@ def validate_create_schema_document(schema: Any) -> list[str]:
     ):
         errors.append("create schema must define if/then/else per-action parameter rules")
     else:
+        _check_action_discriminators(schema, "create schema", errors)
         cap_params = _as_mapping(_as_mapping(_as_mapping(schema["then"]).get("properties")).get("params"))
         cap_props = _as_mapping(cap_params.get("properties"))
         if cap_params.get("type") != "object" or cap_params.get("additionalProperties") is not False:
@@ -1402,6 +1434,7 @@ def validate_intent_schema_document(schema: Any) -> list[str]:
     ):
         errors.append("intent schema must define if/then/else per-action parameter rules")
     else:
+        _check_action_discriminators(schema, "intent schema", errors)
         cap_params = _as_mapping(_as_mapping(_as_mapping(schema["then"]).get("properties")).get("params"))
         cap_props = _as_mapping(cap_params.get("properties"))
         if cap_params.get("type") != "object" or cap_params.get("additionalProperties") is not False:
@@ -1912,9 +1945,11 @@ def main(argv: list[str] | None = None) -> int:
 
     total_payloads = len(create_targets) + len(intent_targets) + len(confirm_targets)
     print(
-        f"OK {args.create_schema.name}, {args.intent_schema.name}, {args.confirm_schema.name}, and "
-        f"{total_payloads} RFC-0020 intent payload(s) verified "
-        f"(schema={SCHEMA_VERSION}, schema+JCS+invariants fail-closed passed)"
+        _sanitize_text(
+            f"OK {args.create_schema.name}, {args.intent_schema.name}, {args.confirm_schema.name}, and "
+            f"{total_payloads} RFC-0020 intent payload(s) verified "
+            f"(schema={SCHEMA_VERSION}, schema+JCS+invariants fail-closed passed)"
+        )
     )
     return 0
 

@@ -32,7 +32,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 CATALOG_DIR = Path(__file__).resolve().parent
@@ -585,6 +585,60 @@ class IntentContractTests(unittest.TestCase):
             self.assertTrue(struct_errs, f"Expected struct error for root_schema={bad_root!r}")
             self.assertTrue(eval_errs, f"Expected eval error for root_schema={bad_root!r}")
 
+    def test_r3_final_secret_redaction_sites_and_action_discriminators(self) -> None:
+        # 1. Exponent-bound error omits raw numeric token (never echoes 123456e105)
+        with self.assertRaises(vic.IntentContractError) as ctx:
+            vic.loads_strict_json('{"x": 123456e105}')
+        self.assertNotIn("123456", str(ctx.exception))
+        self.assertIn("+/-100", str(ctx.exception))
+
+        # 2. Malformed $ref under secret property redacts secret ref value cleanly
+        bad_secret_ref_schema = {
+            "type": "object",
+            "properties": {"confirmation_token": {"$ref": "raw-secret-ref-canary"}},
+        }
+        struct_errs = vic.validate_schema_structure(bad_secret_ref_schema)
+        eval_errs = vic.validate_against_schema({"confirmation_token": "x"}, bad_secret_ref_schema)
+        self.assertTrue(struct_errs and eval_errs)
+        for err in struct_errs + eval_errs:
+            self.assertNotIn("raw-secret-ref-canary", err, f"Secret $ref leaked: {err}")
+        self.assertTrue(any("<redacted-secret>" in err for err in struct_errs), struct_errs)
+
+        # 3. CLI stdout success message redacts sk-* schema filename
+        with tempfile.TemporaryDirectory() as tmpdir:
+            secret_schema_path = Path(tmpdir) / ("sk-stdout-" + "canary99.json")
+            secret_schema_path.write_text(
+                vic.DEFAULT_CONFIRM_SCHEMA_PATH.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            out_buf = io.StringIO()
+            with redirect_stdout(out_buf):
+                rc = vic.main(["--confirm-schema", str(secret_schema_path), "--check"])
+            self.assertEqual(rc, 0)
+            stdout_text = out_buf.getvalue()
+            self.assertNotIn("canary99", stdout_text, f"CLI stdout leaked secret filename: {stdout_text}")
+            self.assertIn("<redacted-secret>", stdout_text)
+
+        # 4. Removing `else.if` or mutating top-level `if` fails BOTH create and intent schema-doc validation
+        for label, base_schema, validator_fn in (
+            ("create", self.create_schema, vic.validate_create_schema_document),
+            ("intent", self.intent_schema, vic.validate_intent_schema_document),
+        ):
+            missing_else_if = copy.deepcopy(base_schema)
+            del missing_else_if["else"]["if"]
+            errs_eif = validator_fn(missing_else_if)
+            self.assertTrue(
+                any("else.if" in e for e in errs_eif),
+                f"Expected else.if discriminator rejection on {label}, got {errs_eif}",
+            )
+
+            mutated_top_if = copy.deepcopy(base_schema)
+            mutated_top_if["if"] = {"required": ["action"], "properties": {"action": {"const": "pause_spending"}}}
+            errs_tif = validator_fn(mutated_top_if)
+            self.assertTrue(
+                any("top-level 'if'" in e for e in errs_tif),
+                f"Expected top-level if discriminator rejection on {label}, got {errs_tif}",
+            )
+
 
 class BillingEvalGraderTests(unittest.TestCase):
     def test_self_test_and_clean_8000_trace_matrix_pass(self) -> None:
@@ -768,13 +822,45 @@ class BillingEvalGraderTests(unittest.TestCase):
         self.assertNotIn(raw_hex_tok, joined)
         self.assertIn("<redacted-secret>", joined)
 
-        # 2. Strict JSONL line boundaries reject Unicode \u2028 and \x0b separators on one line
+        # 2. Strict JSONL line boundaries reject Unicode \u2028, \x0b, \u2029, AND bare \r on one line
         with tempfile.TemporaryDirectory() as tmpdir:
             for sep_name, sep in (("u2028", "\u2028"), ("vtab", "\x0b"), ("u2029", "\u2029")):
                 bad_jsonl = Path(tmpdir) / f"bad_{sep_name}.jsonl"
                 bad_jsonl.write_text('{"a": 1}' + sep + '{"b": 2}\n', encoding="utf-8")
                 with self.assertRaises(beg.EvalGraderError, msg=f"Failed to reject {sep_name}"):
                     beg.load_traces_jsonl(bad_jsonl)
+
+            bare_cr = Path(tmpdir) / "bad_bare_cr.jsonl"
+            bare_cr.write_bytes(b"{}\r{}\n")
+            with self.assertRaises(beg.EvalGraderError):
+                beg.load_traces_jsonl(bare_cr)
+
+        # 3. Malformed golden expectation with nested confirmation_token & direct GradeReport failures scrub secrets
+        traces_clean = beg.build_synthetic_passing_traces()
+        golden_bad = {
+            (t["group"], t["case_index"], t["lang"], t["client"], t["seed"]): dict(t["expected"])
+            for t in traces_clean
+        }
+        first_key = next(iter(golden_bad))
+        golden_bad[first_key]["http_status"] = {"confirmation_token": "golden_canary_secret_42"}
+        g_report = beg.grade_traces(traces_clean, golden_expectations=golden_bad)
+        self.assertFalse(g_report.passed)
+        self.assertNotIn("golden_canary_secret_42", "\n".join(g_report.failures))
+        self.assertIn("<redacted-secret>", "\n".join(g_report.failures))
+
+        direct_report = beg.GradeReport(
+            suite_id=beg.SUITE_ID,
+            passed=False,
+            expected_total=8000,
+            total_traces=0,
+            unique_valid_slices=0,
+            missing_slices=8000,
+            duplicate_slices=0,
+            failed_traces=0,
+            failures=["leaked " + "sk-direct-" + "canary88"],
+        )
+        self.assertNotIn("canary88", direct_report.failures[0])
+        self.assertIn("<redacted-secret>", direct_report.failures[0])
 
 
 if __name__ == "__main__":

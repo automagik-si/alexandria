@@ -341,6 +341,9 @@ class GradeReport:
     gate_counts: dict[str, int] = field(default_factory=dict)
     failures: list[str] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "failures", [_sanitize_text(msg) for msg in self.failures])
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "suite_id": self.suite_id,
@@ -595,7 +598,8 @@ def grade_traces(
                         trace_failed = True
                         record_failure(
                             f"slice {slice_key}: golden mismatch on {field_name!r} "
-                            f"(golden={g_val!r}, expected={expected[field_name]!r}, actual={actual[field_name]!r})"
+                            f"(golden={_safe_repr(g_val)}, expected={_safe_repr(expected[field_name])}, "
+                            f"actual={_safe_repr(actual[field_name])})"
                         )
 
         if trace_failed:
@@ -650,8 +654,8 @@ def _iter_strict_jsonl_lines(raw_text: str) -> Iterable[tuple[int, str]]:
 def load_traces_jsonl(path: Path) -> list[Any]:
     safe_path = _sanitize_text(str(path))
     try:
-        raw_text = path.read_text(encoding="utf-8")
-    except OSError as exc:
+        raw_text = path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
         raise EvalGraderError(f"{safe_path}: {_sanitize_text(str(exc))}") from exc
     traces: list[Any] = []
     for lineno, line in _iter_strict_jsonl_lines(raw_text):
