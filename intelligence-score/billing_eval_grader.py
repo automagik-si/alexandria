@@ -256,7 +256,7 @@ def _parse_strict_int(token: str) -> int:
     try:
         return int(token)
     except ValueError as exc:
-        raise EvalGraderError(f"Invalid JSON integer token: {exc}") from exc
+        raise EvalGraderError("Invalid JSON integer token") from exc
 
 
 def _parse_strict_float(token: str) -> Decimal:
@@ -265,12 +265,12 @@ def _parse_strict_float(token: str) -> Decimal:
     try:
         dec = Decimal(token)
     except (InvalidOperation, Overflow, ValueError) as exc:
-        raise EvalGraderError(f"Invalid JSON number token {_safe_str(token)}: {exc}") from exc
+        raise EvalGraderError("Invalid JSON number token") from exc
     if not dec.is_finite():
-        raise EvalGraderError(f"Non-finite JSON number token forbidden: {_safe_str(token)}")
+        raise EvalGraderError("Non-finite JSON number token forbidden")
     if dec != 0 and abs(dec.adjusted()) > MAX_JSON_EXPONENT:
         raise EvalGraderError(
-            f"JSON number exponent exceeds safe bound +/-{MAX_JSON_EXPONENT}: {_safe_str(token)}"
+            f"JSON number exponent exceeds safe bound +/-{MAX_JSON_EXPONENT}"
         )
     return dec
 

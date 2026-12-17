@@ -586,22 +586,28 @@ class IntentContractTests(unittest.TestCase):
             self.assertTrue(eval_errs, f"Expected eval error for root_schema={bad_root!r}")
 
     def test_r3_final_secret_redaction_sites_and_action_discriminators(self) -> None:
-        # 1. Exponent-bound error omits raw numeric token (never echoes 123456e105)
-        with self.assertRaises(vic.IntentContractError) as ctx:
-            vic.loads_strict_json('{"x": 123456e105}')
-        self.assertNotIn("123456", str(ctx.exception))
-        self.assertIn("+/-100", str(ctx.exception))
+        # 1. Exponent-bound & invalid-Decimal errors omit raw numeric tokens (never echo 123456...)
+        for raw_num in ('{"x": 123456e105}', '{"confirmation_token":123456e99999999999999999999}'):
+            with self.assertRaises(vic.IntentContractError) as ctx:
+                vic.loads_strict_json(raw_num)
+            self.assertNotIn("123456", str(ctx.exception))
 
-        # 2. Malformed $ref under secret property redacts secret ref value cleanly
+        # 2. Malformed $ref under secret property AND direct secret `path="$.confirmation_token"` redact cleanly
         bad_secret_ref_schema = {
             "type": "object",
             "properties": {"confirmation_token": {"$ref": "raw-secret-ref-canary"}},
         }
         struct_errs = vic.validate_schema_structure(bad_secret_ref_schema)
         eval_errs = vic.validate_against_schema({"confirmation_token": "x"}, bad_secret_ref_schema)
-        self.assertTrue(struct_errs and eval_errs)
+        direct_errs = vic.validate_against_schema(
+            "x", {"$ref": "raw-canary"}, path="$.confirmation_token"
+        )
+        self.assertTrue(struct_errs and eval_errs and direct_errs)
         for err in struct_errs + eval_errs:
             self.assertNotIn("raw-secret-ref-canary", err, f"Secret $ref leaked: {err}")
+        for err in direct_errs:
+            self.assertNotIn("raw-canary", err, f"Direct secret-path $ref leaked: {err}")
+        self.assertTrue(any("<redacted-secret>" in err for err in direct_errs), direct_errs)
         self.assertTrue(any("<redacted-secret>" in err for err in struct_errs), struct_errs)
 
         # 3. CLI stdout success message redacts sk-* schema filename

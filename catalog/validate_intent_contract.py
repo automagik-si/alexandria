@@ -305,7 +305,7 @@ def _parse_strict_int(token: str) -> int:
     try:
         return int(token)
     except ValueError as exc:
-        raise IntentContractError(f"Invalid JSON integer token: {exc}") from exc
+        raise IntentContractError("Invalid JSON integer token") from exc
 
 
 def _parse_strict_float(token: str) -> Decimal:
@@ -316,13 +316,9 @@ def _parse_strict_float(token: str) -> Decimal:
     try:
         dec = Decimal(token)
     except (InvalidOperation, Overflow, ValueError) as exc:
-        raise IntentContractError(
-            f"Invalid JSON number token {_safe_repr(token)}: {exc}"
-        ) from exc
+        raise IntentContractError("Invalid JSON number token") from exc
     if not dec.is_finite():
-        raise IntentContractError(
-            f"Non-finite JSON number token is forbidden: {_safe_repr(token)}"
-        )
+        raise IntentContractError("Non-finite JSON number token is forbidden")
     if dec != 0 and abs(dec.adjusted()) > MAX_JSON_EXPONENT:
         raise IntentContractError(
             f"JSON number exponent exceeds safe bound +/-{MAX_JSON_EXPONENT}"
@@ -1061,14 +1057,25 @@ def validate_against_schema(
     effective_root = root_schema if root_schema is not None else schema
     if not isinstance(effective_root, Mapping):
         return [f"$: root_schema must be an object, got {_safe_repr(effective_root)}"]
-    struct_errors = _validate_schema_structure(effective_root, "$", effective_root)
+    path_is_secret = _is_secret_path(path)
+    root_path = path if schema is effective_root else "$"
+    struct_errors = _validate_schema_structure(
+        effective_root,
+        root_path,
+        effective_root,
+        secret_context=path_is_secret if schema is effective_root else False,
+    )
     if struct_errors:
         return struct_errors
     if schema is not effective_root:
-        sub_struct_errors = _validate_schema_structure(schema, path, effective_root)
+        sub_struct_errors = _validate_schema_structure(
+            schema, path, effective_root, secret_context=path_is_secret
+        )
         if sub_struct_errors:
             return sub_struct_errors
-    return _eval_schema_node(instance, schema, path, effective_root)
+    return _eval_schema_node(
+        instance, schema, path, effective_root, secret_context=path_is_secret
+    )
 
 
 def _check_exact_keys(
