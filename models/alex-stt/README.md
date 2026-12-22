@@ -16,6 +16,29 @@ Production serving recipe for `alex-stt` behind `https://llm.automagik.si/v1/aud
 - **Direct `:8103`:** `0%` WER on PT-BR WAV (`244 ms` p50) and WhatsApp 32 kbps Ogg/Opus (`220 ms` p50 / `224 ms` p95); 35 s longform Ogg/Opus 2-chunk in `474 ms` (`0%` WER).
 - **Public Gateway (`https://llm.automagik.si/v1/audio/transcriptions`):** WhatsApp Ogg/Opus `verbose_json` `HTTP 200` in `266 ms`; 35 s longform Ogg/Opus `HTTP 200` in `416 ms` (`input_cost_per_second=0.000015`).
 
+## Run it on a CPU
+`server.py` runs without a GPU when these are set:
+
+| Variable | Default | CPU example |
+|---|---|---|
+| `ALEX_STT_DEVICE` | `cuda:0` | `cpu` |
+| `ALEX_STT_THREADS` | `6` | `6` |
+| `ALEX_STT_CPU_BF16` | `0` | `1`, only on CPUs with AVX512-BF16 |
+| `ALEX_STT_ROOT` | `/opt/alex-stt` | folder with the model snapshot |
+| `ALEX_STT_KEY_FILE` | `<root>/api.key` | file with the bearer key |
+
+Start it with `uvicorn server:app --host 127.0.0.1 --port 8103`. `run.sh` and `supervise.py` are for the GPU profile.
+
+Measured 2026-12-22 on a 12-core laptop-class AMD CPU, 6 threads, BF16, about 3.9 GB of RAM, 24 FLEURS pt-BR clips with `language=pt`:
+
+| Audio | WER |
+|---|---|
+| WAV | 5.43% |
+| Opus | 4.63% |
+| G.711 mu-law WAV | 6.07% |
+
+A clip took about 1.0 s (p50; 1.4 s at most), about 13x faster than real time. A 42 s file took 3.3 s. The GPU profile is faster (about 0.22-0.24 s for one 4.6 s clip); accuracy was not compared on the same clips.
+
 ## Files
 - [server.py](server.py) — OpenAI-compatible FastAPI `/v1/audio/transcriptions`, `/v1/models`, `/health`
 - [supervise.py](supervise.py) — `flock` process supervisor + NVML VRAM & sibling watchdog

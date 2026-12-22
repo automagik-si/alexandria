@@ -2,6 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 import hmac
 import logging
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,7 +17,11 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 import torch
 from transformers import AutoModel
 
-ROOT = Path('/opt/alex-stt')
+ROOT = Path(os.environ.get('ALEX_STT_ROOT', '/opt/alex-stt'))
+KEY_FILE = Path(os.environ.get('ALEX_STT_KEY_FILE', ROOT / 'api.key'))
+DEVICE = os.environ.get('ALEX_STT_DEVICE', 'cuda:0')
+THREADS = int(os.environ.get('ALEX_STT_THREADS', '6'))
+CPU_BF16 = os.environ.get('ALEX_STT_CPU_BF16', '0') == '1'
 MODEL = 'alex-stt'
 REPO = 'ai-sage/GigaAM-Multilingual-v2'
 REVISION = 'c9d7aee4afe99fcc50064ac3ebab35d7db6fbc36'
@@ -60,6 +65,26 @@ async def bounded_body(request):
         yield part
 
 
+def prepare_cpu(model):
+    torch.set_num_threads(THREADS)
+    model.float()
+    model.model.cfg.encoder_autocast_dtype = 'float32'
+    if CPU_BF16:
+        # The model only autocasts on CUDA, so wrap the encoder for CPUs with AVX512-BF16.
+        encoder = model.model.encoder
+        forward = encoder.forward
+
+        def autocast_forward(*args, **kwargs):
+            with torch.autocast('cpu', dtype=torch.bfloat16):
+                encoded, lengths = forward(*args, **kwargs)
+            return encoded.float(), lengths
+
+        encoder.forward = autocast_forward
+    LOG.info('model loaded revision=%s torch=%s device=cpu threads=%s bf16=%s',
+             REVISION, torch.__version__, THREADS, CPU_BF16)
+    return model
+
+
 def load_model():
     model = AutoModel.from_pretrained(
         ROOT / f'snapshot-{REVISION}',
@@ -71,6 +96,8 @@ def load_model():
     ).eval()
     # Keep only the formatted output head used by this API.
     del model.model.heads['raw']
+    if DEVICE == 'cpu':
+        return prepare_cpu(model)
     model.model.encoder.to(dtype=torch.bfloat16)
     model.model.cfg.encoder_autocast_dtype = 'bfloat16'
     LOG.info('prepared CPU weights')
@@ -88,7 +115,7 @@ def load_model():
 
 @asynccontextmanager
 async def lifespan(app):
-    app.state.key = (ROOT / 'api.key').read_bytes().strip()
+    app.state.key = KEY_FILE.read_bytes().strip()
     app.state.gate = asyncio.Semaphore(2)
     app.state.model = await asyncio.to_thread(load_model)
     yield
@@ -106,7 +133,7 @@ def require_auth(request):
 
 @app.get('/health')
 async def health():
-    return {'status': 'ok', 'model': MODEL, 'repo': REPO, 'revision': REVISION, 'device': 'cuda:0'}
+    return {'status': 'ok', 'model': MODEL, 'repo': REPO, 'revision': REVISION, 'device': DEVICE}
 
 
 @app.get('/v1/models')
