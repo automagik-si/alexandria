@@ -20,11 +20,12 @@ exec sgl-omni serve \
   --model-path "${DRAMA3_MODEL_PATH:-fishaudio/drama-3-int4}" \
   --host "${DRAMA3_HOST:-127.0.0.1}" \
   --port "${DRAMA3_PORT:-8102}" \
-  --preprocessing.total_reserve_bytes "${DRAMA3_PREPROC_RESERVE:-2GiB}" \
+  --preprocessing.total_reserve_bytes "${DRAMA3_PREPROC_RESERVE:-3584MiB}" \
   --preprocessing.factory.reference_encode_graph_max_seconds "${DRAMA3_PREPROC_REF_GRAPH_MAX_S:-0}" \
-  --tts_engine.gpu_memory_fraction "${DRAMA3_ENGINE_GPU_MEM_FRACTION:-0.75}" \
+  --preprocessing.factory.reference_encode_dtype "${DRAMA3_PREPROC_REF_ENCODE_DTYPE:-float32}" \
+  --tts_engine.gpu_memory_fraction "${DRAMA3_ENGINE_GPU_MEM_FRACTION:-0.72}" \
   --tts_engine.factory.max_running_requests "${DRAMA3_MAX_RUNNING_REQUESTS:-16}" \
   --tts_engine.factory.max_new_tokens "${DRAMA3_MAX_NEW_TOKENS:-1024}" \
-  --vocoder.gpu_memory_fraction "${DRAMA3_VOCODER_GPU_MEM_FRACTION:-0.15}" \
-  --vocoder.factory.stream_slot_count "${DRAMA3_VOCODER_STREAM_SLOT_COUNT:-32}" \
+  --tts_engine.factory.reference_sampling "${DRAMA3_REFERENCE_SAMPLING:-true}" \
+  --vocoder.gpu_memory_fraction "${DRAMA3_VOCODER_GPU_MEM_FRACTION:-0.13}" \
   --vocoder.factory.non_streaming_cuda_graph_max_frames "${DRAMA3_VOCODER_NON_STREAM_GRAPH_MAX_FRAMES:-0}"
