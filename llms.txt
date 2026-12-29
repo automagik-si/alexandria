@@ -8,7 +8,7 @@
 
 ## Core Machine-Readable Feeds
 - [alex-catalog.json](https://raw.githubusercontent.com/automagik-si/alexandria/dev/alex-catalog.json): Canonical `alex-*` model roster (25 public models, 5 internal-only license-gated models, Fair Economics pricing rules, 2x verified carbon removal proposal, Thesis 1 cache-aware auto-router policy).
-- [scrolls.json](https://raw.githubusercontent.com/automagik-si/alexandria/dev/scrolls.json): Master versioned index of all 37 Alexandria scrolls, feeds, negative-result warnings, cognition modules, and commons specs.
+- [scrolls.json](https://raw.githubusercontent.com/automagik-si/alexandria/dev/scrolls.json): Master versioned index of all 45 Alexandria scrolls, feeds, negative-result warnings, cognition modules, and commons specs.
 - [scrolls-manifest.sha256.json](https://raw.githubusercontent.com/automagik-si/alexandria/dev/scrolls-manifest.sha256.json): Anti-erasure cryptographic SHA-256 content manifest covering every canonical Alexandria scroll and license file.
 - [web/open-json/open.json](https://raw.githubusercontent.com/automagik-si/alexandria/dev/web/open-json/open.json): Public `/open.json` transparency feed (Fair Economics, 25 public open-weight roles, live measured receipts, and Charter honesty invariants).
 - [recipes.json](https://raw.githubusercontent.com/automagik-si/alexandria/dev/recipes.json): Community-tested consumer GPU inference recipes (3DMark-style profiles, pure BF16 KV records, VRAM/power/throughput receipts).

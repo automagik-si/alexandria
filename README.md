@@ -139,7 +139,7 @@ Every public role is **license hard-gated in CI** (`Apache-2.0`, `MIT`, `BSD-2/3
 
 Every public price is computed deterministically in integer pico-dollars (`10⁻¹² USD/token`) from measured GPU receipts (`gpu-economics.json`) by [`generate_litellm_pricing.py`](tools/alex-roster/generate_litellm_pricing.py). Launch runs **at cost (`0%` launch margin, `15%` steady-state cap)**; taxes & Brazil `6.38%` intl card IOF are **itemized at checkout**, and **2× Verified Carbon Removal (`Proposal`, `$150/t`, zero crypto)** is tracked transparently without billing until first public retirement ([`carbon_ledger.py`](sustainability/carbon_ledger.py)).
 
-### Core Public Tiers *(Price Version `alex-price-2026-12-06-c92c144a5c`, at-cost launch, taxes/IOF itemized at checkout)*
+### Core Public Tiers *(Price Version `alex-price-2026-12-12-4e64eb4638`, at-cost launch, taxes/IOF itemized at checkout)*
 
 | Model ID | Role | Energy (`Wh/1M`) | 2× Carbon *(Proposal)* | Input / 1M | Cached / 1M | Output / 1M | Dedicated GPU |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -207,7 +207,7 @@ uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tool
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify-all.py
 ```
-Measured `2026-12-06` (`scripts/verify-all.py`): runs **`99` unit tests across `16` suites**, validates **`37` canonical JSON feeds**, **`40` scrolls**, relative Markdown links, Open Intelligence Model Cards, `/open.json`, SHA-256 anti-erasure manifest, FinOps RLVR traces, `bench_receipt_v1` anti-contamination gate, bilingual arena prompt decks, and fail-closed privacy check (`scripts/privacy-check.py`, `0` findings).
+Measured `2026-12-29` (`scripts/verify-all.py`): runs **`310` unit tests across `25` suites**, validates **`69` canonical JSON files**, **`45` scrolls**, relative Markdown links, Open Intelligence Model Cards, `/open.json`, SHA-256 anti-erasure manifest, FinOps RLVR traces, `bench_receipt_v1` anti-contamination gate, bilingual arena prompt decks, and fail-closed privacy check (`scripts/privacy-check.py`, `0` findings).
 
 ---
 
