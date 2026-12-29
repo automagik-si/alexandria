@@ -13,7 +13,7 @@ uv run --project tools/vllm-scope vllm-scope http://127.0.0.1:8000
 
 Or run directly from GitHub without cloning (`uvx`):
 ```bash
-uvx --from "git+https://github.com/namastex888/inference-recipes.git#subdirectory=tools/vllm-scope" \
+uvx --from "git+https://github.com/automagik-si/alexandria.git#subdirectory=tools/vllm-scope" \
   vllm-scope https://your-vllm-server:8000
 ```
 

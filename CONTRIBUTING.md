@@ -1,4 +1,4 @@
-# Contributing to Inference Recipes
+# Contributing to Alexandria
 
 Help build the most trustworthy, reproducible open-source consumer GPU inference matrix across **Inkling-2-Mini**, the **Qwen4** family, and other local models!
 
